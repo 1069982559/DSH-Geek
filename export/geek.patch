@@ -1,5 +1,5 @@
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f44964390611b 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188879f4130 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -107,7 +107,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
 -        targetSdk = 28
 -        versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
 +        targetSdk = if (geekBuild) 34 else 28
-+        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(13)
++        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(17)
 +            else flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
          versionName = flutter.versionName
      }
@@ -121,7 +121,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
              dimension = "abi"
              ndk { abiFilters += "x86_64" }
          }
-@@ -147,13 +168,19 @@ android {
+@@ -147,13 +168,20 @@ android {
  
      sourceSets {
          getByName("main") {
@@ -137,6 +137,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
 -            assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
 -            jniLibs.srcDir(File(runtimeOut, "arm64-v8a/jniLibs"))
 +            if (geekBuild) manifest.srcFile("src/geek/AndroidManifest.xml")
++            if (geekBuild) assets.srcDir("src/geek/assets")
 +            assets.srcDir(File(arm64Runtime, "assets"))
 +            jniLibs.srcDir(File(arm64Runtime, "jniLibs"))
          }
@@ -145,7 +146,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
              assets.srcDir(File(runtimeOut, "x86_64/assets"))
              jniLibs.srcDir(File(runtimeOut, "x86_64/jniLibs"))
          }
-@@ -171,6 +198,7 @@ android {
+@@ -171,6 +199,7 @@ android {
              excludes += "lib/*/libsherpa-onnx-cxx-api.so"
              // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
              keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
@@ -153,7 +154,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
          }
          // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
          resources.excludes += listOf(
-@@ -193,6 +221,14 @@ android {
+@@ -193,6 +222,14 @@ android {
      }
  
      signingConfigs {
@@ -168,7 +169,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
          if (!keyProps.isEmpty) {
              create("release") {
                  storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
-@@ -267,19 +303,33 @@ dependencies {
+@@ -267,19 +304,33 @@ dependencies {
      implementation("androidx.media3:media3-exoplayer:1.8.0")
  }
  
@@ -213,13 +214,15 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f4496
  tasks.withType<Test>().configureEach {
 diff --git a/app/android/app/src/geek/AndroidManifest.xml b/app/android/app/src/geek/AndroidManifest.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee04189f3e3281e15e7b31dddb54e3b991edce05
+index 0000000000000000000000000000000000000000..40426b409bb1360e23dfbe896b801431701f46ca
 --- /dev/null
 +++ b/app/android/app/src/geek/AndroidManifest.xml
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,14 @@
 +<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:tools="http://schemas.android.com/tools">
 +    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
++    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
++    <queries><package android:name="com.termux" /></queries>
 +    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" tools:node="remove" />
 +    <application>
 +        <activity android:name="dev.dshgeek.probe.DemoActivity" android:exported="false"
@@ -229,6 +232,266 @@ index 0000000000000000000000000000000000000000..ee04189f3e3281e15e7b31dddb54e3b9
 +        <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove" />
 +    </application>
 +</manifest>
+diff --git a/app/android/app/src/geek/assets/termux-engine.js b/app/android/app/src/geek/assets/termux-engine.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..565eb7df406d371fbd7d63f30609f9051788966a
+--- /dev/null
++++ b/app/android/app/src/geek/assets/termux-engine.js
+@@ -0,0 +1,142 @@
++// Fixed Termux RUN_COMMAND: node -e <this asset> <port> <peer> <proof>.
++const net = require('node:net');
++const fs = require('node:fs');
++const { timingSafeEqual } = require('node:crypto');
++const [port, peer, proof] = process.argv.slice(1);
++if (process.argv.length !== 4 || !/^[1-9]\d{0,4}$/.test(port) || +port > 65535 ||
++    ![peer, proof].every(s => /^[a-f0-9-]{36}$/.test(s)) || peer === proof) process.exit(2);
++
++const prefix = '/data/data/com.termux/files/usr';
++const socket = net.createConnection(+port, '127.0.0.1', () => socket.write(peer));
++let timer = setTimeout(stop, 5000), engine, stopping = false;
++let received = Buffer.alloc(0);
++
++// Embedded only in the pinned module below. Android denies link(2); publish a
++// synced private copy with a same-filesystem, no-clobber move instead. Stock
++// code still verifies a racing winner's digest and fsyncs the parent chain.
++async function dshGeekPublish(root, source, target) {
++  if (root !== dshGeekHome + '/attachments/v1' ||
++      !(target.startsWith(root + '/file-objects/') || target.startsWith(root + '/files/'))) {
++    return link(source, target);
++  }
++  const parent = dirname(target);
++  if (await dshGeekRealpath(parent) !== parent || await dshGeekRealpath(source) !== source) {
++    throw new Error('Unexpected attachment storage path');
++  }
++  const tmp = join(parent, '.publish-' + randomUUID());
++  await dshGeekCopyFile(source, tmp, constants.COPYFILE_EXCL);
++  try {
++    const file = await open(tmp, constants.O_RDONLY);
++    try { await file.chmod(0o400); await file.sync(); } finally { await file.close(); }
++    await dshGeekMove('/data/data/com.termux/files/usr/bin/mv', ['--no-copy', '-nT', '--', tmp, target]);
++    // mv -n leaves the source intact when the destination already exists.
++    if (dshGeekLstat(tmp, { throwIfNoEntry: false })) {
++      throw Object.assign(new Error('Attachment target exists'), { code: 'EEXIST' });
++    }
++  } finally { await rm(tmp, { force: true }); }
++}
++
++function attachmentImport(home) {
++  const boundary = '/data/data/com.termux'; // Android provisions this directory, not DSH.
++  const cli = prefix + '/lib/dsh-termux';
++  const pkg = cli + '/node_modules/@deepseek-ai/dsh-attachment-local';
++  try {
++    const dir = fs.lstatSync(boundary);
++    if (process.platform !== 'android' || !process.getuid() || !dir.isDirectory() ||
++        dir.uid !== process.getuid() || (dir.mode & 0o077) || !home.startsWith(boundary + '/files/') ||
++        typeof require('node:module').registerHooks !== 'function' ||
++        require(cli + '/package.json').version !== '0.2.2-rc.5-termux.1' ||
++        require(pkg + '/package.json').version !== '0.2.2-rc.5') return [];
++  } catch { return []; } // Unknown installation: use stock behavior.
++
++  // Keep the stock fsync walk (including the app directory itself). Only shorten
++  // it for this launcher's exact engine home, with no symlinked path components.
++  const replacement = `await ensureDurableDirectory(home, home === dshGeekHome &&
++    (await dshGeekRealpath(home)) === home ? ${JSON.stringify(boundary)} : parse(home).root);`;
++  const additions = `import { realpath as dshGeekRealpath, copyFile as dshGeekCopyFile } from 'node:fs/promises';
++    import { lstatSync as dshGeekLstat } from 'node:fs';
++    import { execFile } from 'node:child_process';
++    import { promisify } from 'node:util';
++    const dshGeekMove = promisify(execFile), dshGeekHome = ${JSON.stringify(home)};
++    ${dshGeekPublish}\n`;
++  const preload = `
++    import { registerHooks } from 'node:module';
++    import { createHash } from 'node:crypto';
++    if (process.ppid === ${process.pid} && process.argv[1] === ${JSON.stringify(cli + '/lib/bin.js')}) {
++      registerHooks({ load(url, ctx, next) {
++        const loaded = next(url, ctx);
++        if (url !== ${JSON.stringify('file://' + pkg + '/lib/index.js')} || loaded.format !== 'module' ||
++            loaded.source == null || createHash('sha256').update(loaded.source).digest('hex') !==
++            'ff717f87226b59d6224aff67796b43d5fd72b98d0e74fa91a952affaf3285f9d') return loaded;
++        const source = Buffer.from(loaded.source).toString()
++          .replace('await ensureDurableDirectory(home, parse(home).root);', () => ${JSON.stringify(replacement)})
++          .replace('await link(staged.path, target);', 'await dshGeekPublish(root, staged.path, target);')
++          .replace('await link(source, target);', 'await dshGeekPublish(root, source, target);');
++        return { ...loaded, source: ${JSON.stringify(additions)} + source };
++      }});
++    }`;
++  return ['--import', 'data:text/javascript;base64,' + Buffer.from(preload).toString('base64')];
++}
++
++function signalGroup(signal) {
++  try { process.kill(-engine.pid, signal); } catch (e) {
++    if (e.code !== 'ESRCH') throw e;
++    // A disconnect can beat forkpty's setsid in the child.
++    engine.kill(signal);
++  }
++}
++
++function stop() {
++  if (stopping) return;
++  stopping = true;
++  clearTimeout(timer);
++  socket.destroy();
++  if (engine) {
++    signalGroup('SIGTERM');
++    timer = setTimeout(() => signalGroup('SIGKILL'), 5500);
++  }
++}
++
++for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, stop);
++socket.on('error', stop).on('end', stop).on('close', stop);
++socket.on('data', chunk => {
++  if (stopping || engine || received.length + chunk.length > 36) return stop();
++  received = Buffer.concat([received, chunk]);
++  if (received.length !== 36) return;
++  if (!timingSafeEqual(received, Buffer.from(proof))) return stop();
++  clearTimeout(timer);
++  timer = setTimeout(stop, 90000);
++
++  try {
++    const home = process.env.HOME;
++    const data = home + '/.local/share/dsh-go';
++    const cwd = data + '/root/workspace';
++    fs.mkdirSync(cwd, { recursive: true, mode: 0o700 });
++    if (fs.existsSync(cwd + '/.env')) return stop();
++    const pty = require(prefix + '/lib/dsh-termux/node_modules/node-pty');
++    engine = pty.spawn(prefix + '/bin/setpriv', ['--pdeathsig', 'KILL', prefix + '/bin/node',
++      ...attachmentImport(data + '/engine'),
++      prefix + '/lib/dsh-termux/lib/bin.js', '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], {
++      cwd, env: { HOME: home, PREFIX: prefix, PATH: prefix + '/bin:/system/bin',
++        SHELL: prefix + '/bin/bash', TMPDIR: process.env.TMPDIR || prefix + '/tmp', TERM: 'dumb',
++        DSH_HOME: data + '/engine', DSH_AGENTS_HOME: data + '/agents', DSH_TELEMETRY_DISABLED: '1' },
++    });
++    engine.onExit(() => { engine = null; clearTimeout(timer); stop(); });
++    let partial = '';
++    const output = engine.onData(text => {
++      if (stopping) return;
++      const lines = (partial + text).split('\n');
++      partial = lines.pop();
++      if (partial.length > 65536) return stop();
++      for (const line of lines) {
++        const m = /^dsh web: http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/\?token=([A-Za-z0-9_-]{43})\r?$/.exec(line);
++        if (!m || +m[1] > 65535) continue;
++        clearTimeout(timer);
++        output.dispose(); // Continue draining the PTY, never forward its contents.
++        partial = '';
++        socket.write(`READY ${m[1]} ${m[2]}\n`);
++        return;
++      }
++    });
++  } catch { stop(); }
++});
+diff --git a/app/android/app/src/geek/assets/termux-files.js b/app/android/app/src/geek/assets/termux-files.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..67e6cf282a9ba617c90abfc4e915fd7057048e3e
+--- /dev/null
++++ b/app/android/app/src/geek/assets/termux-files.js
+@@ -0,0 +1,61 @@
++// One authenticated directory listing per RUN_COMMAND. No file-content operation.
++const fs = require('node:fs');
++const net = require('node:net');
++const { timingSafeEqual } = require('node:crypto');
++const [port, peer, proof] = process.argv.slice(1);
++if (process.argv.length !== 4 || !/^[1-9]\d{0,4}$/.test(port) || +port > 65535 ||
++    ![peer, proof].every(s => /^[a-f0-9-]{36}$/.test(s)) || peer === proof) process.exit(2);
++
++function allowed(n) {
++  return typeof n === 'string' && n.length > 0 && Buffer.byteLength(n) <= 255 &&
++    !n.startsWith('.') && n.trim() === n && !/[/\\\p{Cc}\p{Cf}\p{Cs}\u2028\u2029\ufffd]/u.test(n) &&
++    !/^(?:id_(?:rsa|dsa|ecdsa|ed25519).*|credentials(?:\..*)?|secrets?(?:\..*)?)$|\.(?:pem|key|keystore|p12|pfx|jks)$/i.test(n);
++}
++
++function list(parts) {
++  if (!Array.isArray(parts) || parts.length > 24 || !parts.every(allowed)) throw Error();
++  const flags = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
++  let fd = fs.openSync(process.env.HOME, flags);
++  try {
++    // Follow only our live procfs descriptor; never resolve a workspace-controlled symlink.
++    for (const n of ['.local', 'share', 'dsh-go', 'root', 'workspace', ...parts]) {
++      const next = fs.openSync(`/proc/self/fd/${fd}/${n}`, flags);
++      fs.closeSync(fd);
++      fd = next;
++    }
++    const dir = fs.opendirSync(`/proc/self/fd/${fd}`);
++    const rows = [];
++    let more = false, skipped = false;
++    try {
++      for (let count = 0, entry; (entry = dir.readSync()); count++) {
++        if (count === 100) { more = true; break; }
++        const n = entry.name;
++        if (allowed(n)) {
++          const stat = fs.lstatSync(`/proc/self/fd/${fd}/${n}`, { throwIfNoEntry: false });
++          if (stat?.isDirectory()) { rows.push('0' + n); continue; }
++          if (stat?.isFile() && stat.nlink === 1) { rows.push('1' + n); continue; }
++        }
++        skipped = true;
++      }
++    } finally { dir.closeSync(); }
++    return { rows: rows.sort(), more, skipped };
++  } finally { fs.closeSync(fd); }
++}
++
++const socket = net.createConnection({ host: '127.0.0.1', port: +port, allowHalfOpen: true }, () => socket.write(peer));
++const deadline = setTimeout(() => socket.destroy(), 5000);
++const chunks = [];
++let size = 0;
++socket.on('error', () => socket.destroy()).on('close', () => clearTimeout(deadline));
++socket.on('data', chunk => {
++  size += chunk.length;
++  if (size > 16384) socket.destroy();
++  else chunks.push(chunk);
++});
++socket.on('end', () => {
++  if (socket.destroyed) return;
++  const request = Buffer.concat(chunks);
++  if (request.length < 36 || !timingSafeEqual(request.subarray(0, 36), Buffer.from(proof))) return socket.destroy();
++  try { socket.end(JSON.stringify(list(JSON.parse(request.subarray(36).toString('utf8'))))); }
++  catch { socket.end(); } // No paths, OS errors, tokens or file data in diagnostics.
++});
+diff --git a/app/android/app/src/geek/assets/termux-pty.js b/app/android/app/src/geek/assets/termux-pty.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..275df998e2e8fb1bed925493eaa9901d72119ed7
+--- /dev/null
++++ b/app/android/app/src/geek/assets/termux-pty.js
+@@ -0,0 +1,39 @@
++// Fixed RUN_COMMAND entry point. No listener or persistent files in Termux.
++const net = require('node:net');
++const [port, peer, proof] = process.argv.slice(1);
++if (!/^\d{1,5}$/.test(port) || ![peer, proof].every(s => /^[a-f0-9-]{36}$/.test(s))) process.exit(2);
++const prefix = '/data/data/com.termux/files/usr';
++const pty = require(prefix + '/lib/dsh-termux/node_modules/node-pty');
++const socket = net.createConnection(Number(port), '127.0.0.1', () => socket.write(peer));
++let term, data = Buffer.alloc(0);
++socket.setTimeout(5000, () => socket.destroy());
++socket.on('error', () => socket.destroy());
++socket.on('close', () => { if (term) term.kill(); });
++socket.on('data', chunk => {
++  data = Buffer.concat([data, chunk]);
++  if (!term) {
++    if (data.length < proof.length) return;
++    if (!data.subarray(0, proof.length).equals(Buffer.from(proof))) return socket.destroy();
++    data = data.subarray(proof.length);
++    socket.setTimeout(0);
++    term = pty.spawn(prefix + '/bin/bash', ['-i'], {
++      cwd: process.env.HOME, env: {...process.env, TERM: 'dumb'}, cols: 80, rows: 24,
++    });
++    socket.write('PTY1');
++    term.onData(s => { if (!socket.destroyed && !socket.write(s)) term.pause(); });
++    socket.on('drain', () => term.resume());
++    term.onExit(() => { term = null; socket.end(); });
++  }
++  while (data.length >= 3) {
++    const type = data[0], size = data.readUInt16BE(1);
++    if (!size || size > 4096 || !(type === 68 || (type === 82 && size === 4))) return socket.destroy();
++    if (data.length < size + 3) break;
++    if (type === 68) term.write(data.toString('utf8', 3, size + 3));
++    else {
++      const cols = data.readUInt16BE(3), rows = data.readUInt16BE(5);
++      if (!cols || !rows) return socket.destroy();
++      term.resize(cols, rows);
++    }
++    data = data.subarray(size + 3);
++  }
++});
 diff --git a/app/android/app/src/main/AndroidManifest.xml b/app/android/app/src/main/AndroidManifest.xml
 index ba18b9e4aa9fac941b21fa2b9f116e045a7da616..3f0a93ebb9cf0a12aca961a066ba743a2cda521e 100644
 --- a/app/android/app/src/main/AndroidManifest.xml
@@ -459,7 +722,7 @@ index 0000000000000000000000000000000000000000..c7eb6b1e691d9d8cdd543551c572efba
 +    }
 +}
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
-index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92ddbe81536 100644
+index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..8d63080d0187529f1d072fabadd8b004e6570aa2 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
 @@ -1,6 +1,7 @@
@@ -470,7 +733,15 @@ index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92d
  import android.os.Process as AndroidProcess
  import android.system.ErrnoException
  import android.system.Os
-@@ -49,8 +50,9 @@ class DshProcess(
+@@ -41,6 +42,7 @@ class DshProcess(
+     }
+ 
+     @Volatile private var process: Process? = null
++    @Volatile private var termux: TermuxEngine? = null
+     @Volatile private var stopping = false
+     @Volatile private var expectedExit = false
+     @Volatile private var readyReported = false
+@@ -49,8 +51,9 @@ class DshProcess(
      @Volatile private var stopper: Thread? = null
      // Share captured identities across launcher replacement within this app
      // process. Both capture and cleanup use the shared state's monitor.
@@ -481,18 +752,63 @@ index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92d
      }
      private val cleanupKnown get() = cleanupState.known
      var port: Int = DEFAULT_PORT
-@@ -86,6 +88,7 @@ class DshProcess(
+@@ -75,7 +78,8 @@ class DshProcess(
+         private set
+ 
+     val launchDiagnostics = LaunchDiagnostics()
+-    val executionMode: String? get() = launchDiagnostics.currentMode(process?.isAlive == true)
++    val executionMode: String? get() = launchDiagnostics.currentMode(process?.isAlive == true ||
++        (readyReported && !stopping && termux?.closed == false))
+ 
+     var directFallbackReason: String? = null
+         private set
+@@ -85,7 +89,8 @@ class DshProcess(
+      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
       */
      fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
-         check(process == null) { "already started" }
-+        if (BuildConfig.DSH_GEEK_BUILD) return startBionic()
+-        check(process == null) { "already started" }
++        check(process == null && termux == null) { "already started" }
++        if (BuildConfig.DSH_GEEK_BUILD) return if (TermuxEngine.enabled(context)) startTermux() else startBionic()
          // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
          val tawcWanted = tawcEngine && !safe
          val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
-@@ -257,6 +260,54 @@ class DshProcess(
+@@ -257,6 +262,87 @@ class DshProcess(
          if (stopping) stop()
      }
  
++    @Synchronized private fun startTermux() {
++        check(termux == null) { "already started" }
++        launchDiagnostics.selected("termux", null)
++        val host = TermuxEngine()
++        termux = host
++        if (stopping) host.close()
++        waiter = thread(name = "termux-engine", isDaemon = true) {
++            try {
++                host.run(context) { bound, secret ->
++                    synchronized(this) {
++                        if (stopping || host.closed) return@run
++                        port = bound
++                        launchDiagnostics.spawned()
++                        readyReported = true
++                    }
++                    // The controller fences this callback against stop/replacement under its own lock.
++                    listener.onReady(this, "http://127.0.0.1:$bound", secret)
++                }
++            } catch (e: Exception) {
++                synchronized(this) {
++                    if (!stopping && !readyReported) {
++                        startupError = (e as? TermuxEngine.Failure)?.message ?: "Termux engine startup failed"
++                        launchDiagnostics.failed("startFailed")
++                    }
++                }
++            } finally {
++                host.close()
++                val expected = expectedExit
++                listener.onExit(this, if (expected) 0 else -1, expected)
++            }
++        }
++    }
++
 +    private fun startBionic() {
 +        launchDiagnostics.selected("bionic", null)
 +        check(killStrays()) { "bionic runtime cleanup incomplete" }
@@ -544,8 +860,11 @@ index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92d
      /**
       * Direct was asked for and PRoot's fake hard links are the only obstacle: make
       * them real files ([L2sMigration]). Short of room or on an error this start stays
-@@ -338,6 +389,19 @@ class DshProcess(
+@@ -336,8 +422,22 @@ class DshProcess(
+         stopping = true
+         startupSignal.countDown()
          if (expected) expectedExit = true
++        termux?.let { it.close(); return }
          if (stopper != null) return
          val p = process ?: return
 +        if (BuildConfig.DSH_GEEK_BUILD) {
@@ -564,7 +883,7 @@ index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92d
          stopper = thread(name = "dsh-stop", isDaemon = true) {
              try {
                  val node = if (p.isAlive) guestRecord() else null
-@@ -473,7 +537,7 @@ class DshProcess(
+@@ -473,7 +573,7 @@ class DshProcess(
  
      private fun reapStraysLocked(allowObservationGap: Boolean): CleanupResult {
          val myPid = AndroidProcess.myPid()
@@ -594,7 +913,7 @@ index e4aa1c20994c9a61946c4648cdc41561fb3b3632..22fb9eade3f6f798d6d76b2a5fd5ae87
          running = false
          installSink?.let { RuntimeController.get(this).removeSink(it) }
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
-index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c66b374963 100644
+index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdce7ab89a9 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
 @@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
@@ -613,7 +932,42 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
      // A phone draft save may stage only within the ready runtime captured by its button press.
      // Independent of bundled-skill attachment grants; it never borrows their write permission.
      @Volatile private var phoneSkillStoppedGeneration = -1
-@@ -159,7 +161,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -131,25 +133,28 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+ 
+     init {
+         phase = try {
+-            if (installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
++            if (externalTermux || installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
+         } catch (e: Exception) {
+             error = "manifest: ${e.message}"
+             Phase.ERROR
+         }
+     }
+ 
++    private val externalTermux get() = BuildConfig.DSH_GEEK_BUILD && TermuxEngine.enabled(app)
++    private fun canRunTermux() = app.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
++
+     fun addSink(sink: EventSink) = synchronized(sinks) { sinks += sink }
+     fun removeSink(sink: EventSink) = synchronized(sinks) { sinks -= sink }
+ 
+     internal fun shouldAutoStart(autoStart: Boolean): Boolean =
+-        LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
++        (!externalTermux || canRunTermux()) && LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
+ 
+     fun status(): Map<String, Any?> = mapOf(
+         "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
+-        "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
+-        "installedVersion" to runCatching { installer.installedVersion() }.getOrNull(),
+-        "dshVersion" to runCatching { manifest.dshVersion }.getOrNull(),
+-        "nodeVersion" to runCatching { manifest.nodeVersion }.getOrNull(),
++        "bundledVersion" to if (externalTermux) "termux-host" else runCatching { manifest.runtimeVersion }.getOrNull(),
++        "installedVersion" to if (externalTermux) "termux-host" else runCatching { installer.installedVersion() }.getOrNull(),
++        "dshVersion" to if (externalTermux) null else runCatching { manifest.dshVersion }.getOrNull(),
++        "nodeVersion" to if (externalTermux) null else runCatching { manifest.nodeVersion }.getOrNull(),
+         "phase" to phase.wire,
+         "baseUrl" to baseUrl,
+         "token" to token,
+@@ -159,7 +164,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          "safeState" to safeState.wire,
          "safeReason" to safeReason,
          "strikes" to strikes,
@@ -622,7 +976,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          "workspaceRecovery" to workspaceRecovery.enabled,
          "failure" to failure?.toMap(),
          "mainFailure" to mainFailure?.toMap(),
-@@ -201,7 +203,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -201,7 +206,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          )
      }
      private fun tawcEngineUnavailable(): String? =
@@ -631,7 +985,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
  
      private fun directEngineAvailable(): Boolean = runCatching {
          manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
-@@ -272,17 +274,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -272,17 +277,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
              return onDone(RuntimeUpgradeBlocked("running"))
          }
@@ -654,7 +1008,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
                      emit(mapOf("type" to "progress", "step" to "extract", "done" to done, "total" to total))
                  }
                  log("[dsh-app] runtime ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
-@@ -294,9 +299,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -294,9 +302,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                  setPhase(Phase.INSTALLED)
                  main.post { onDone(null) }
              } catch (e: Throwable) {
@@ -672,19 +1026,30 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
                  main.post { onDone(e) }
              }
          }
-@@ -312,6 +322,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -312,6 +325,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          mode: String? = null,
          visualReplies: Boolean = pendingVisualReplies,
      ) {
 +        if (BuildConfig.DSH_GEEK_BUILD) {
 +            check(mode == null || mode == "normal") { "bionic runtime has no guest recovery profile" }
++            if (externalTermux && !canRunTermux()) {
++                error = "Termux RUN_COMMAND permission not granted"; setPhase(Phase.ERROR); return
++            }
 +            check(env.isEmpty() && !phoneStorage) { "bionic runtime does not accept launch overrides or phone storage" }
 +            if (resetting || phase in setOf(Phase.INSTALLING, Phase.STOPPING)) return
 +        }
          pendingPhoneStorage = phoneStorage
          pendingVisualReplies = visualReplies
          if (phase == Phase.RUNNING || phase == Phase.STARTING) {
-@@ -381,7 +396,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -335,6 +356,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+     }
+ 
+     @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
++        if (externalTermux && !canRunTermux()) return false
+         if (resetting || phase == Phase.INSTALLING || phase == Phase.STOPPING) return false
+         val options = serviceRecovery.optionsForStart(recreated) ?: run {
+             if (recreated) note("[dsh-app] service recreation skipped: no recoverable launch options")
+@@ -381,7 +403,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      fun stop() {
          synchronized(this) {
@@ -699,7 +1064,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
              phoneSkillStoppedGeneration = maxOf(phoneSkillStoppedGeneration, runGen)
          }
          managedSkillGate.stop(runGen)
-@@ -416,7 +438,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -416,7 +445,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      )
  
      @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? =
@@ -708,7 +1073,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
              phoneSkillStoppedGeneration < runGen) PhoneSkillOrigin(this, runGen, installer.rootfs) else null
  
      // Read-only generation fence for physical action gates; never acquires the Runtime monitor.
-@@ -565,6 +587,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -565,10 +594,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      @Synchronized internal fun startProcess() {
          if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
@@ -716,7 +1081,12 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          serviceRecovery.beginRun()
          lastLaunch = null
          val problem = try {
-@@ -593,6 +616,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+-            if (installer.isCurrent()) null else "runtime not installed"
++            if (externalTermux || installer.isCurrent()) null else "runtime not installed"
+         } catch (e: Exception) {
+             "runtime check failed: ${e.message}"
+         }
+@@ -593,6 +623,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
              var launched: DshProcess? = null
              var siwcStore: SiwcStoreBridge? = null
              try {
@@ -735,7 +1105,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
                  try {
                      installer.cleanupCommittedUpgrade()
                  } catch (e: Exception) {
-@@ -697,8 +732,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -697,8 +739,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                  launched?.let { p -> p.failStart(e.message ?: e.javaClass.simpleName); p.awaitExit() }
                  synchronized(this) {
                      if (gen != runGen) return@execute
@@ -750,7 +1120,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
                      if (launched?.tawc == true && stopGen < gen && !resetting) {
                          // A tawcroot start that threw: the same fallback as onExit's, unless
                          // onExit (through awaitExit) already took it.
-@@ -733,6 +773,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -733,6 +780,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          if (phase == Phase.INSTALLING) return false
          serviceRecovery.clear()
          stopGen = runGen
@@ -762,7 +1132,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          val p = process
          if (p == null) {
              if (phase == Phase.STARTING) {
-@@ -755,6 +800,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -755,6 +807,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      /** The default network changed: point the guest's resolv.conf at its DNS. */
      internal fun refreshDns(watch: NetworkAccess.Watch, properties: LinkProperties) {
@@ -770,7 +1140,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          val gen = runGen
          val servers = GuestSetup.pickDns(properties.dnsServers)
          worker.execute {
-@@ -791,10 +837,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -791,10 +844,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
       * [keep], which the next install puts back.
       */
      @Synchronized fun reset(keep: Set<ResetKeep> = emptySet(), onDone: (Throwable?) -> Unit) {
@@ -788,7 +1158,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          worker.execute {
              try {
                  process?.let { p ->
-@@ -1138,6 +1191,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -1138,6 +1198,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          DshService.cancelStoppedAlert(app)
          this.baseUrl = baseUrl
          this.token = token
@@ -800,7 +1170,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c6
          if ((phase == Phase.STARTING || phase == Phase.RUNNING) &&
              stopGen < runGen && !resetting) {
              managedSkillGate.ready(runGen, token)
-@@ -1172,11 +1230,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -1172,11 +1237,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
              if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
              else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
              process = null
@@ -887,7 +1257,7 @@ index 187620caf0e650a7a954aa7c8383bcea352a06e8..4637d9806c2bb2d6ddfcf21d735cc72d
              return fromJson(JSONObject(text))
          }
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
-index e0dcf7fddc610a8550d6d51306960cde35adc1c6..690b8b73f9635cd489fc3b124502bc278333e754 100644
+index e0dcf7fddc610a8550d6d51306960cde35adc1c6..f2177536a4a61fbe19bee786090a017d26fe8686 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
 @@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
@@ -898,16 +1268,18 @@ index e0dcf7fddc610a8550d6d51306960cde35adc1c6..690b8b73f9635cd489fc3b124502bc27
  import io.flutter.embedding.engine.plugins.FlutterPlugin
  import io.flutter.embedding.engine.plugins.activity.ActivityAware
  import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-@@ -110,6 +111,18 @@ class RuntimePlugin :
+@@ -110,6 +111,20 @@ class RuntimePlugin :
      }
  
      override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
 +        if (BuildConfig.DSH_GEEK_BUILD) {
 +            when (call.method) {
-+                "guestRoot" -> return result.success(java.io.File(appContext.filesDir, "runtime/rootfs").canonicalPath)
++                "guestRoot" -> return result.success(if (TermuxEngine.enabled(appContext)) "/data/data/com.termux/files/home/.local/share/dsh-go" else java.io.File(appContext.filesDir, "runtime/rootfs").canonicalPath)
++                "install" -> if (TermuxEngine.enabled(appContext)) return result.success(null) else Unit
++                "reset" -> if (TermuxEngine.enabled(appContext)) return result.error("external_host", "Use Termux to manage this host; no data was removed", null) else Unit
 +                "start" -> if (!call.argument<Map<*, *>>("env").isNullOrEmpty() || call.argument<Boolean>("phoneStorage") == true ||
 +                    call.argument<String>("mode") !in listOf(null, "normal")) return result.error("launch_method_unavailable", "Bionic requires a private normal launch", null)
-+                "install", "stop", "reset", "getStatus", "getLogs", "getLogSnapshot", "failureLog", "networkMetered" -> Unit
++                "stop", "getStatus", "getLogs", "getLogSnapshot", "failureLog", "networkMetered" -> Unit
 +                "turnRunning", "publishDiagnostics" -> return result.success(null)
 +                "lastKnownGood" -> return result.success(mapOf("available" to false))
 +                "safePreflight" -> return result.success(emptyList<Any>())
@@ -917,6 +1289,212 @@ index e0dcf7fddc610a8550d6d51306960cde35adc1c6..690b8b73f9635cd489fc3b124502bc27
          when (call.method) {
              "getStatus" -> result.success(controller.status())
              "publishDiagnostics" -> {
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/TermuxEngine.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/TermuxEngine.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..def64a919ffda7ccc3c0b91705ee01320bdd889b
+--- /dev/null
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/TermuxEngine.kt
+@@ -0,0 +1,200 @@
++package io.github.ccch1mneyyy.dsh_app.runtime
++
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.content.pm.PackageManager
++import android.os.SystemClock
++import android.util.Base64
++import org.json.JSONObject
++import java.io.ByteArrayOutputStream
++import java.io.IOException
++import java.net.InetSocketAddress
++import java.net.Proxy
++import java.net.ServerSocket
++import java.net.Socket
++import java.net.SocketTimeoutException
++import java.security.MessageDigest
++import java.util.UUID
++import kotlin.concurrent.thread
++
++/** One launch, never reconnected. Losing the proved control socket stops the helper's own PTY. */
++internal class TermuxEngine {
++    class Failure(message: String) : IOException(message)
++
++    @Volatile var closed = false
++        private set
++    private var listener: ServerSocket? = null
++    private var control: Socket? = null
++    private var probe: Socket? = null
++
++    @Synchronized fun close() {
++        if (closed) return
++        closed = true
++        runCatching { listener?.close() }
++        runCatching { control?.close() }
++        runCatching { probe?.close() }
++    }
++
++    fun run(context: Context, ready: (Int, String) -> Unit) {
++        if (closed) return
++        if (context.checkSelfPermission("com.termux.permission.RUN_COMMAND") != PackageManager.PERMISSION_GRANTED) {
++            throw Failure("Termux RUN_COMMAND permission not granted")
++        }
++        val script = context.assets.open("termux-engine.js").bufferedReader().use { it.readText() }
++        val peer = UUID.randomUUID().toString()
++        val proof = UUID.randomUUID().toString()
++        val expected = peer.toByteArray(Charsets.US_ASCII)
++        ServerSocket().use { server ->
++            synchronized(this) {
++                if (closed) return
++                listener = server
++                server.bind(InetSocketAddress(LOOPBACK, 0), 4)
++            }
++            val command = Intent("com.termux.RUN_COMMAND")
++                .setComponent(ComponentName("com.termux", "com.termux.app.RunCommandService"))
++                .putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/node")
++                .putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
++                .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
++                .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-e", script, server.localPort.toString(), peer, proof))
++            if (closed) return
++            if (context.startForegroundService(command) == null) throw Failure("Termux RUN_COMMAND service unavailable")
++            val until = now() + 15_000
++            while (!closed) {
++                val socket = try {
++                    server.soTimeout = remaining(until)
++                    server.accept()
++                } catch (_: SocketTimeoutException) {
++                    throw Failure("Termux helper did not connect; check allow-external-apps and the Termux installation")
++                }
++                socket.use candidate@{
++                    synchronized(this) {
++                        if (closed) return
++                        control = socket
++                    }
++                    val input = socket.getInputStream()
++                    val supplied = ByteArray(expected.size)
++                    val peerDeadline = minOf(until, now() + 1000)
++                    var n = 0
++                    try {
++                        while (n < supplied.size) {
++                            socket.soTimeout = remaining(peerDeadline)
++                            val count = input.read(supplied, n, supplied.size - n)
++                            if (count < 0) break
++                            n += count
++                        }
++                    } catch (_: IOException) { /* A partial proof isn't a claim on this launch. */ }
++                    if (n != supplied.size || !MessageDigest.isEqual(expected, supplied)) return@candidate
++                    synchronized(this) {
++                        if (closed) return
++                        server.close()
++                        socket.getOutputStream().write(proof.toByteArray(Charsets.US_ASCII))
++                    }
++
++                    val line = StringBuilder()
++                    val readyDeadline = now() + 90_000
++                    while (true) {
++                        socket.soTimeout = remaining(readyDeadline)
++                        val c = input.read()
++                        if (c == 10) break
++                        if (c !in 32..126 || line.length >= 55) throw Failure("Termux helper did not announce an engine")
++                        line.append(c.toChar())
++                    }
++                    val m = READY.matchEntire(line) ?: throw Failure("Invalid Termux readiness announcement")
++                    val port = m.groupValues[1].toInt()
++                    check(port in 1..65535)
++                    val token = m.groupValues[2]
++                    socket.soTimeout = 0
++                    // EOF can arrive during login, not just after ready. Cancel the probe as well.
++                    val monitor = thread(name = "termux-control", isDaemon = true) {
++                        try { input.read() } catch (_: IOException) {} finally { close() }
++                    }
++                    try {
++                        verify(port, token)
++                        if (!closed) ready(port, token)
++                        monitor.join()
++                    } finally {
++                        close()
++                        monitor.join()
++                    }
++                    return
++                }
++            }
++        }
++    }
++
++    private fun verify(port: Int, token: String) {
++        val authority = "$LOOPBACK:$port"
++        val id = UUID.randomUUID().toString()
++        val body = """{"type":"client-request","rpcId":"$id","method":"session/list","payload":{"args":{"_request":{}}}}"""
++        val deadline = now() + 10_000
++
++        // Direct HTTP/1.0, close-delimited. No redirects, proxy, cache, shared cookies or URL logs.
++        fun request(login: Boolean = false, cookie: String? = null): Response = Socket(Proxy.NO_PROXY).use { socket ->
++            synchronized(this) {
++                check(!closed)
++                probe = socket
++            }
++            socket.connect(InetSocketAddress(LOOPBACK, port), remaining(deadline))
++            val wire = buildString {
++                append(if (login) "GET /?token=$token" else "POST /api/session/list")
++                append(" HTTP/1.0\r\nHost: $authority\r\nConnection: close\r\nAccept-Encoding: identity\r\n")
++                if (cookie != null) append("Cookie: $cookie\r\n")
++                if (!login) append("Content-Type: application/json\r\nContent-Length: ${body.length}\r\n")
++                append("\r\n")
++                if (!login) append(body)
++            }
++            socket.getOutputStream().write(wire.toByteArray(Charsets.US_ASCII))
++            val input = socket.getInputStream()
++            val bytes = ByteArrayOutputStream()
++            val block = ByteArray(8192)
++            val limit = if (cookie == null) 16 * 1024 else 1024 * 1024
++            while (true) {
++                socket.soTimeout = remaining(deadline)
++                val n = input.read(block)
++                if (n < 0) break
++                check(bytes.size() + n <= limit)
++                bytes.write(block, 0, n)
++            }
++            val text = bytes.toString("UTF-8")
++            val split = text.indexOf("\r\n\r\n")
++            check(split in 1..16384)
++            val headers = text.substring(0, split).split("\r\n")
++            val code = headers.first().split(' ').getOrNull(1)?.toIntOrNull()
++            Response(code, headers.drop(1).associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() },
++                text.substring(split + 4))
++        }
++
++        try {
++            check(request().code in setOf(401, 403))
++            val login = request(login = true)
++            check(login.code == 303 && login.headers["location"] == "./")
++            val cookie = login.headers["set-cookie"].orEmpty().substringBefore(';')
++            val name = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(authority.toByteArray()),
++                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
++            check(cookie.matches(Regex("dsh-auth-$name=v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")))
++            val response = request(cookie = cookie)
++            check(response.code == 200 && response.headers["content-type"]?.substringBefore(';') == "application/json")
++            val json = JSONObject(response.body)
++            check(json.getString("type") == "server-response" && json.getString("rpcId") == id)
++            val result = json.getJSONObject("result")
++            check(result.get("ok") == true && result.getJSONObject("value").optJSONArray("items") != null)
++        } catch (_: Exception) {
++            throw Failure("Termux core session/list readiness verification failed")
++        }
++    }
++
++    private class Response(val code: Int?, val headers: Map<String, String>, val body: String)
++
++    companion object {
++        private const val LOOPBACK = "127.0.0.1"
++        private val READY = Regex("READY ([1-9][0-9]{0,4}) ([A-Za-z0-9_-]{43})")
++        private fun now() = SystemClock.elapsedRealtime()
++        private fun remaining(deadline: Long): Int = (deadline - now()).takeIf { it > 0 }?.toInt() ?: throw SocketTimeoutException()
++
++        // Flutter caches guestRoot before its first frame. Pin its engine to the same selection.
++        private var selection: Boolean? = null
++        @Synchronized fun enabled(context: Context): Boolean = selection ?: context.getSharedPreferences("termux-host", Context.MODE_PRIVATE)
++            .getBoolean("enabled", false).also { selection = it }
++    }
++}
 diff --git a/app/android/app/src/main/res/xml/shortcuts.xml b/app/android/app/src/main/res/xml/shortcuts.xml
 index 3167b8b908a4e0029869ec079822e02af7e8e61e..e053f95c099ddf2e081de9eb543c9c7cf22c9e44 100644
 --- a/app/android/app/src/main/res/xml/shortcuts.xml
@@ -1627,6 +2205,148 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80d
              SettingsTile(
                icon: AppIcons.remoteHosts,
                tint: SettingsHues.hosts,
+diff --git a/app/test/chat/request_relisten_test.dart b/app/test/chat/request_relisten_test.dart
+index 912555cb57f530adaced2720c6bc3bd437043aaf..63385600b482a4319545563500ac35d4bc6599d9 100644
+--- a/app/test/chat/request_relisten_test.dart
++++ b/app/test/chat/request_relisten_test.dart
+@@ -1,8 +1,15 @@
+ import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
+ 
++import 'package:dsh_app/l10n/l10n.dart';
+ import 'package:dsh_app/state/chat_state.dart';
+ import 'package:dsh_app/state/connection_state.dart';
++import 'package:dsh_app/ui/chat/chat_list.dart';
++import 'package:dsh_app/ui/chat/widgets/approval_card.dart';
++import 'package:dsh_app/ui/theme/theme.dart' show buildLightTheme;
+ import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+@@ -29,7 +36,11 @@ class _Host {
+             }
+           : {'toolName': 'read', 'callId': 'call-$id'},
+     };
+-    pending[id] = frame;
++    deliver(frame);
++  }
++
++  void deliver(Map<String, Object?> frame) {
++    pending[frame['eventId']! as String] = frame;
+     for (final link in links.where((link) => !link.closed)) {
+       link.event(frame);
+     }
+@@ -80,6 +91,7 @@ class _Link implements DshMuxLink {
+   final String clientId;
+   late DshMuxFrameHandler onFrame;
+   String? eventsId;
++  late String followId;
+   bool closed = false;
+ 
+   void item(String stream, Object? value) {
+@@ -110,6 +122,7 @@ class _Link implements DshMuxLink {
+       return;
+     }
+     if (endpoint != 'session/follow') throw StateError('unexpected stream $endpoint');
++    followId = streamId;
+     host.follows++;
+     scheduleMicrotask(
+       () => item(streamId, {
+@@ -196,6 +209,92 @@ class _Harness {
+ void main() {
+   setUp(() => SharedPreferences.setMockInitialValues({}));
+ 
++  for (final (action, write) in [
++    ('Decline', false), ('Decline', true), ('Allow once', true), ('host withdraws', true),
++  ]) {
++    testWidgets('pending ${write ? 'write' : 'bash'} approval: $action after 61 seconds and remount', (tester) async {
++      final frame = File('../packages/dsh_client/test/fixtures/events_approval.jsonl')
++          .readAsLinesSync()
++          .map((line) => jsonDecode(line) as Map<String, Object?>)
++          .singleWhere((value) => value['event'] == 'approval/request');
++      final h = await _Harness.start(tester);
++      AppLocale.use(AppLocale.en);
++      addTearDown(() => AppLocale.use(AppLocale.zhCN));
++      final list = UncontrolledProviderScope(
++        container: h.container,
++        child: MaterialApp(
++          theme: buildLightTheme(),
++          home: const Scaffold(body: ChatList(sessionId: 's', topInset: 0, bottomInset: 0)),
++        ),
++      );
++      await tester.pumpWidget(list);
++      final request = frame['request']! as Map<String, Object?>;
++      if (write) {
++        // An attached write approval, not just a standalone waterfall card.
++        final link = h.host.links.single;
++        link.item(link.followId, {
++          'type': 'event',
++          'event': {
++            'seq': 0, 'time': 1800000000001, 'type': 'tool/call',
++            'data': {
++              'turn': 1, 'step': 1, 'callId': request['callId'], 'name': 'write',
++              'arguments': jsonEncode({
++                'file_path': 'fixture.txt', 'content': 'fixture',
++                'sandbox_permissions': 'workspace-write', 'justification': 'Write the fixture.',
++              }),
++            },
++          },
++        });
++      }
++      h.host.deliver({
++        ...frame, 'agentId': 's',
++        if (write) 'request': {'callId': request['callId'], 'toolName': 'write', 'reason': 'Write the fixture.'},
++      });
++      await h.flush(tester);
++      expect(h.state.openApproval?.eventId, frame['eventId']);
++      await tester.pump(const Duration(milliseconds: 300));
++      await tester.pump();
++      expect(find.byType(ApprovalCard), findsOneWidget);
++      expect(tester.widget<ApprovalCard>(find.byType(ApprovalCard)).request.eventId, frame['eventId']);
++      if (write) {
++        expect(find.text(appL10n.chatApproveWrite), findsOneWidget);
++        expect(tester.widget<ApprovalCard>(find.byType(ApprovalCard)).view?.path, 'fixture.txt');
++      }
++      expect(find.text('Decline'), findsOneWidget);
++      expect(find.text('Allow once'), findsOneWidget);
++      await tester.pump(const Duration(seconds: 61));
++      await tester.pumpWidget(const SizedBox.shrink());
++      await tester.pumpWidget(list);
++      await tester.pump(const Duration(milliseconds: 300));
++      await tester.pump();
++      expect(h.state.autoApprove, isFalse);
++      expect(h.host.answers, isEmpty);
++      expect(find.text('Decline'), findsOneWidget);
++      if (action == 'host withdraws') {
++        h.host.settle(frame['eventId']! as String);
++      } else if (write) {
++        await tester.ensureVisible(find.text(action));
++        await tester.pumpAndSettle();
++        expect(h.host.answers, isEmpty);
++        tester.semantics.tap(find.semantics.byLabel(action));
++      } else {
++        await tester.tap(find.text(action));
++      }
++      await h.flush(tester);
++      await tester.pump(const Duration(seconds: 61));
++      expect(find.byType(ApprovalCard), findsNothing);
++      expect(h.state.openApproval, isNull);
++      expect(h.host.answers, [
++        if (action != 'host withdraws')
++          {
++            'clientId': 'client-1',
++            'eventId': frame['eventId'],
++            'outcome': {'kind': 'result', 'value': action == 'Decline' ? 'rejected' : 'allowed-once'},
++          },
++      ]);
++    });
++  }
++
+   for (final kind in ['question', 'approval']) {
+     for (final alreadyReady in [false, true]) {
+       testWidgets('replacement client drops settled $kind; already ready=$alreadyReady', (tester) async {
 diff --git a/app/tool/full_frontend/build.py b/app/tool/full_frontend/build.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d10be5f9c578051c6544b164ba419af074ab8a66

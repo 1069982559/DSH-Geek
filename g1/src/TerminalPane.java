@@ -2,6 +2,13 @@ package dev.dshgeek.probe;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ComponentName;
+import android.content.Intent;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.security.MessageDigest;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,11 +24,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.DataInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -30,6 +41,8 @@ public final class TerminalPane extends LinearLayout {
     private static final int LIMIT = 65536;
     private final Activity activity;
     private final File project;
+    private final boolean termux;
+    private volatile Socket remote;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayBlockingQueue<byte[]> frames = new ArrayBlockingQueue<>(64);
     private final AtomicBoolean pending = new AtomicBoolean();
@@ -53,8 +66,13 @@ public final class TerminalPane extends LinearLayout {
     };
 
     public TerminalPane(Activity activity, File project) {
+        this(activity, project, false);
+    }
+
+    TerminalPane(Activity activity, File project, boolean termux) {
         super(activity);
         this.activity = activity;
+        this.termux = termux;
         this.project = project.getAbsoluteFile();
         setOrientation(VERTICAL);
         setBackgroundColor(0xff10191b);
@@ -62,12 +80,12 @@ public final class TerminalPane extends LinearLayout {
         setPadding(pad, pad, pad, pad);
         LinearLayout head = new LinearLayout(activity);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("项目终端", 18, 0xffe9f3e9);
+        TextView title = text(termux ? "Termux 独立终端" : "项目终端", 18, 0xffe9f3e9);
         head.addView(title, new LayoutParams(0, -2, 1));
         state = text(label, 13, 0xff98ddc5);
         head.addView(state);
         addView(head);
-        TextView path = text("BASH  /  行模式   ·   " + project.getName(), 12, 0xffb0c2bd);
+        TextView path = text(termux ? "com.termux  /  HOME  ·  行模式" : "BASH  /  行模式   ·   " + project.getName(), 12, 0xffb0c2bd);
         path.setSingleLine();
         addView(path);
 
@@ -199,6 +217,7 @@ public final class TerminalPane extends LinearLayout {
         Thread writer = null;
         try {
             if (closed) return;
+            if (termux) { runTermux(); return; }
             File libs = new File(activity.getApplicationInfo().nativeLibraryDir);
             File home = new File(activity.getFilesDir(), "home");
             if (!home.isDirectory() && !home.mkdirs() && !home.isDirectory()) throw new IOException("无法创建 HOME");
@@ -254,6 +273,61 @@ public final class TerminalPane extends LinearLayout {
         }
     }
 
+    private void runTermux() throws IOException, InterruptedException {
+        final String peer = UUID.randomUUID().toString(), proof = UUID.randomUUID().toString();
+        try { activity.getPackageManager().getApplicationInfo("com.termux", 0); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { throw new IOException("未安装官方 Termux"); }
+        String script;
+        try (InputStream in = activity.getAssets().open("termux-pty.js")) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream(); byte[] block = new byte[4096];
+            for (int n; (n = in.read(block)) >= 0;) buf.write(block, 0, n);
+            script = buf.toString("UTF-8");
+        }
+        String prefix = "/data/data/com.termux/files/usr";
+        Intent launch = new Intent("com.termux.RUN_COMMAND").setComponent(new ComponentName("com.termux", "com.termux.app.RunCommandService"))
+            .putExtra("com.termux.RUN_COMMAND_PATH", prefix + "/bin/node")
+            .putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+            .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
+        // Both one-time credentials go only to the explicit Termux service. Neither side
+        // sends terminal bytes until the other demonstrates possession of its credential.
+        try (ServerSocket server = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))) {
+            launch.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-e", script, Integer.toString(server.getLocalPort()), peer, proof});
+            if (closed) return;
+            if (activity.startForegroundService(launch) == null) throw new IOException("Termux 服务不可用");
+            server.setSoTimeout(300);
+            long until = android.os.SystemClock.elapsedRealtime()+15000;
+            while (!closed && android.os.SystemClock.elapsedRealtime() < until) {
+                Socket accepted;
+                try { accepted = server.accept(); } catch (SocketTimeoutException retry) { continue; }
+                try (Socket socket = accepted) {
+                    socket.setSoTimeout(1000);
+                    byte[] supplied = new byte[36];
+                    try { new DataInputStream(socket.getInputStream()).readFully(supplied); } catch (IOException invalid) { continue; }
+                    if (!MessageDigest.isEqual(peer.getBytes(StandardCharsets.US_ASCII), supplied)) continue;
+                    server.close();
+                    remote = socket;
+                    if (closed) return;
+                    socket.setSoTimeout(5000);
+                    OutputStream out = socket.getOutputStream(); out.write(proof.getBytes(StandardCharsets.US_ASCII));
+                    byte[] ready = new byte[4]; new DataInputStream(socket.getInputStream()).readFully(ready);
+                    if (!"PTY1".equals(new String(ready,StandardCharsets.US_ASCII))) throw new IOException("Termux PTY 握手失败");
+                    socket.setSoTimeout(0);
+                    Thread writer = new Thread(() -> {
+                        try { while (!closed) out.write(frames.take()); }
+                        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                        catch (IOException e) { try { socket.close(); } catch (IOException ignored) {} }
+                    }, "termux-pty-input");
+                    label = "已连接"; refresh(); writer.start();
+                    try (InputStreamReader r = new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)) {
+                        char[] buf = new char[4096]; for (int n; (n = r.read(buf)) != -1;) append(buf,n);
+                    } finally { writer.interrupt(); }
+                    label = "已断开"; return;
+                } finally { remote = null; }
+            }
+            if (!closed) throw new IOException("等待 Termux 超时。请确认 allow-external-apps=true 已生效，且 Termux 已安装 Node 和 dsh-termux 的 node-pty。关闭工作区后可重试。");
+        }
+    }
+
     private static void cancel(Process p) {
         try { p.getErrorStream().close(); } catch (IOException ignored) {}
     }
@@ -262,6 +336,8 @@ public final class TerminalPane extends LinearLayout {
     public synchronized void close() {
         if (closed) return;
         closed = true;
+        Socket socket = remote;
+        if (socket != null) try { socket.close(); } catch (IOException ignored) {}
         frames.clear();
         Process p = helper;
         if (p != null) cancel(p);

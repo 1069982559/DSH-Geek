@@ -28,6 +28,47 @@ For local engineering signing, provision `g1/build/local-probe.keystore.pass` pr
 
 ## Engine Fixture
 
+The selected native Android layout is two apps: `com.termux` owns the DSH backend,
+HOME, PREFIX and packages; `com.dshtermux` hosts the dsh-Go frontend. Its terminal
+should request a separate PTY rather than attach to a Termux UI session. No PRoot,
+container or second package tree is part of this layout. In the v15 Geek build,
+Settings > Hosts > Workspace > Termux terminal requests `RUN_COMMAND` only after
+a tap. A temporary IPv4 loopback listener and the Termux helper each verify a
+separate one-time credential before spawning Bash. Closing the workspace disconnects it.
+This is a line-mode terminal, not a full-screen emulator. v16 adds a main-chat
+engine selector in that workspace. After confirmation and a full app restart,
+the Flutter local host uses an owned stock Termux `dsh --profile web` instance.
+The selection is opt-in because Flutter syncs saved provider credentials to its
+local host. The default remains Bionic; the legacy workspace Chat tab does
+not move. In v17 the native Files tab lists the selected Termux host's default
+workspace, read-only (names, subdirectories and refresh; no content editing).
+It does not track a different workspace selected for an individual session.
+No conversation history is copied. The native Termux HOME/PREFIX
+remain unchanged; this DSH instance keeps data and its default workspace under
+`$HOME/.local/share/dsh-go`. The stock profile supports core chat, not all
+optional Geek bridge endpoints. A failed launch does not fall back to Bionic.
+
+v17 adapts chat file staging for the pinned Termux attachment store, only in the
+engine launched by this app. Staging returns an attachment receipt, not a file in
+the workspace. An unknown module digest keeps upstream behavior. The standalone
+tests `local-api-test/termux-upload-wire.py` and `local-api-test/native-approval.cjs`
+exercise synthetic attachment bytes and explicit write decisions in disposable
+homes, without a paid model or user credentials.
+
+Official Termux must have `allow-external-apps = true` in
+`~/.termux/termux.properties` (apply with `termux-reload-settings`), and the
+user must grant the DSH-Geek app the Android Termux command permission. This
+is broad access to Termux, not a terminal-only grant. No root is required.
+The helper expects the installed Termux `node` and `dsh-termux/node_modules/node-pty`.
+Run `python local-api-test/termux-pty-wire.py <release.apk>` inside Termux to
+check the packaged helper. It does not test Android's permission or IPC policy.
+
+`node local-api-test/shared-termux-pty.cjs` checks only the backend primitive in
+official Termux using its installed DSH `node-pty`. Two new shells share a test
+file and the same tools, but have distinct TTYs, directories and shell state;
+closing one leaves the other responsive. It does not start the DSH service,
+attach to any existing session, or validate Android cold-start and pairing.
+
 See [the separate tester](local-api-test/README.md) for signing, fixture contents, preflight, and opt-in backend checks. Those checks are not end-to-end Flutter frontend tests.
 
 ## Optional ARM64 Compiler

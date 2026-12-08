@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dshtermux.v16test">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <instrumentation android:name=".ChatProbe" android:targetPackage="com.dshtermux" android:targetProcesses="com.dshtermux:input_probe" />
+    <application android:allowBackup="false" android:label="v16 chat probe" />
+</manifest>

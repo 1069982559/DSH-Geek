@@ -2,8 +2,12 @@ package dev.dshgeek.probe;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructStat;
@@ -19,8 +23,17 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileDescriptor;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -28,11 +41,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import static android.system.OsConstants.*;
 
@@ -49,11 +66,20 @@ public class FilePane extends LinearLayout {
     private Version original;
     private EditText editor;
     private boolean busy;
+    final boolean termux;
+    private volatile boolean closed;
+    private volatile ServerSocket listener;
+    private volatile Socket client;
 
     public FilePane(Activity activity, File project) {
+        this(activity, project, false);
+    }
+
+    FilePane(Activity activity, File project, boolean termux) {
         super(activity);
         this.activity = activity;
         this.project = project.toPath().toAbsolutePath();
+        this.termux = termux;
         setOrientation(VERTICAL);
         setPadding(dp(12), dp(8), dp(12), dp(4));
         setBackgroundColor(BG);
@@ -121,20 +147,20 @@ public class FilePane extends LinearLayout {
 
     private <T> void runIO(Callable<T> task, Consumer<T> done) {
         busy = true;
-        message("正在读取或写入…", false);
+        message(termux ? "正在读取 Termux 目录…" : "正在读取或写入…", false);
         new Thread(() -> {
             try {
                 T value = task.call();
                 activity.runOnUiThread(() -> {
                     busy = false;
-                    if (!activity.isDestroyed() && !activity.isFinishing()) done.accept(value);
+                    if (!closed && !activity.isDestroyed() && !activity.isFinishing()) done.accept(value);
                 });
             } catch (Exception e) {
                 activity.runOnUiThread(() -> {
                     busy = false;
-                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    if (closed || activity.isDestroyed() || activity.isFinishing()) return;
                     if (editor != null) editor.setEnabled(true);
-                    message(failure(e), true);
+                    message(termux && !(e instanceof Problem) ? "无法读取 Termux 目录。请确认已安装 Termux 和 Node、允许外部命令，且主页工作目录已存在，然后刷新。" : failure(e), true);
                 });
             }
         }, "project-files").start();
@@ -235,7 +261,7 @@ public class FilePane extends LinearLayout {
     }
 
     private void header() {
-        path.setText("项目 / " + TextUtils.join(" / ", folders) + (name == null ? "" : (folders.isEmpty() ? "" : " / ") + name));
+        path.setText((termux ? "Termux · workspace / " : "项目 / ") + TextUtils.join(" / ", folders) + (name == null ? "" : (folders.isEmpty() ? "" : " / ") + name));
         actions.removeAllViews();
         body.removeAllViews();
     }
@@ -256,13 +282,96 @@ public class FilePane extends LinearLayout {
         int skipped;
     }
 
+    private static int remaining(long deadline) throws SocketTimeoutException {
+        long ms = deadline - SystemClock.elapsedRealtime();
+        if (ms <= 0) throw new SocketTimeoutException();
+        return (int)ms;
+    }
+
+    private Listing termuxListing() throws Exception {
+        if (activity.checkSelfPermission("com.termux.permission.RUN_COMMAND") != PackageManager.PERMISSION_GRANTED)
+            throw new Problem("未获 Termux 执行权限。请检查应用权限后刷新，或切回 Bionic。");
+        String script;
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(activity.getAssets().open("termux-files.js"), StandardCharsets.UTF_8))) {
+            script = in.lines().collect(Collectors.joining("\n"));
+        }
+        String peer = UUID.randomUUID().toString(), proof = UUID.randomUUID().toString();
+        byte[] expected = peer.getBytes(StandardCharsets.US_ASCII);
+        try (ServerSocket server = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))) {
+            listener = server;
+            if (closed) throw new IOException();
+            Intent launch = new Intent("com.termux.RUN_COMMAND").setComponent(new ComponentName("com.termux", "com.termux.app.RunCommandService"))
+                    .putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/node")
+                    .putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                    .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+                    .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-e", script, Integer.toString(server.getLocalPort()), peer, proof});
+            if (activity.startForegroundService(launch) == null) throw new IOException();
+            long until = SystemClock.elapsedRealtime() + 15000;
+            while (!closed) {
+                server.setSoTimeout(remaining(until));
+                try (Socket socket = server.accept()) {
+                    client = socket;
+                    if (closed) throw new IOException();
+                    InputStream in = socket.getInputStream();
+                    byte[] supplied = new byte[expected.length];
+                    long handshake = Math.min(until, SystemClock.elapsedRealtime() + 1000);
+                    int count = 0;
+                    try {
+                        while (count < supplied.length) {
+                            socket.setSoTimeout(remaining(handshake));
+                            int n = in.read(supplied, count, supplied.length - count);
+                            if (n < 0) break;
+                            count += n;
+                        }
+                    } catch (IOException invalid) { continue; }
+                    if (count != supplied.length || !MessageDigest.isEqual(supplied, expected)) continue;
+                    server.close();
+                    socket.getOutputStream().write((proof + new JSONArray(folders)).getBytes(StandardCharsets.UTF_8));
+                    socket.shutdownOutput();
+                    long deadline = SystemClock.elapsedRealtime() + 5000;
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] block = new byte[4096];
+                    while (true) {
+                        socket.setSoTimeout(remaining(deadline));
+                        int n = in.read(block);
+                        if (n < 0) break;
+                        if (buf.size() + n > 65536) throw new IOException();
+                        buf.write(block, 0, n);
+                    }
+                    JSONObject json = new JSONObject(buf.toString("UTF-8"));
+                    JSONArray rows = json.getJSONArray("rows");
+                    if (rows.length() > ENTRIES) throw new IOException();
+                    Listing list = new Listing();
+                    for (int i = 0; i < rows.length(); i++) {
+                        String row = rows.getString(i);
+                        if (row.length() < 2 || "01".indexOf(row.charAt(0)) < 0 || !allowed(row.substring(1))) throw new IOException();
+                        list.rows.add(row);
+                    }
+                    list.more = json.getBoolean("more");
+                    list.skipped = json.getBoolean("skipped") ? 1 : 0;
+                    return list;
+                } finally { client = null; }
+            }
+            throw new IOException();
+        } finally { listener = null; }
+    }
+
+    void closeListing() {
+        closed = true;
+        ServerSocket server = listener;
+        Socket socket = client;
+        try { if (server != null) server.close(); } catch (IOException ignored) {}
+        try { if (socket != null) socket.close(); } catch (IOException ignored) {}
+    }
+
     private void browse() {
         name = null; editor = null; original = null;
         header();
         action("上一级", "up", () -> { folders.remove(folders.size() - 1); browse(); }).setEnabled(!folders.isEmpty());
-        action("新建文件", "new", this::newFile).setEnabled(!archive());
+        if (!termux) action("新建文件", "new", this::newFile).setEnabled(!archive());
         action("刷新", "refresh", this::refresh);
         runIO(() -> {
+            if (termux) return termuxListing();
             Listing list = new Listing();
             try (ParcelFileDescriptor dir = current(); DirectoryStream<Path> stream = Files.newDirectoryStream(new File(pinned(dir)).toPath())) {
                 int count = 0;
@@ -294,8 +403,9 @@ public class FilePane extends LinearLayout {
                 item.setMinHeight(dp(48));
                 item.setSingleLine();
                 item.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                item.setFocusable(true);
                 rows.addView(item);
+                if (termux && !folder) continue;
+                item.setFocusable(true);
                 item.setOnClickListener(v -> {
                     if (busy) return;
                     if (!folder) runIO(() -> load(n), ver -> showFile(n, ver));
@@ -303,7 +413,7 @@ public class FilePane extends LinearLayout {
                     else { folders.add(n); browse(); }
                 });
             }
-            message((list.rows.isEmpty() ? "没有可浏览的项目" : list.rows.size() + " 项")
+            message((termux ? "只读 · 仅显示名称 · " : "") + (list.rows.isEmpty() ? "没有可浏览的项目" : list.rows.size() + " 项")
                     + (list.more ? " · 仅检查前 100 项" : "") + (list.skipped > 0 ? " · 已略过隐藏或不安全的项目" : ""), false);
         });
     }

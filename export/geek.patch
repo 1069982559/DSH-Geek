@@ -1,5 +1,5 @@
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..d4431b5e3434f75a56d2b9b9fa9eeb9e79772053 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dd57ee0c4ce9993009c078b5784f44964390611b 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -107,7 +107,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..d4431b5e3434f75a56d2b9b9fa9eeb9e
 -        targetSdk = 28
 -        versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
 +        targetSdk = if (geekBuild) 34 else 28
-+        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(12)
++        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(13)
 +            else flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
          versionName = flutter.versionName
      }

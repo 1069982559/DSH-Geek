@@ -50,7 +50,9 @@ local-api-test/assets/v11-guard.cjs
 local-api-test/assets/v11.cjs
 local-api-test/assets/v11.yml
 local-api-test/build-export.sh
+local-api-test/check-engine.py
 local-api-test/export/AndroidManifest.xml
+local-api-test/standard-create.cjs
 toolchain/README.md
 toolchain/bin/dart
 toolchain/bin/flutter

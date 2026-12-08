@@ -1,5 +1,15 @@
 # V11/V12 engine fixture
 
+## Standalone v13 regression checks
+
+Run `python3 local-api-test/check-engine.py full-runtime/build/assets/bionic/engine.zip` on a completed payload. It checks ZIP membership and reads the required entries (including CRC verification). Domino's `lib/config.js` is loaded via a relative import in the `turndown` dependency chain: filtering it as a development config can break the standard preset even when the smoke preset works. This check does not restage the runtime or prove session creation.
+
+`local-api-test/standard-create.cjs` is separate from the instrumentation APK. On a compatible, isolated runner with external egress denied, invoke `"$RUNTIME_NODE" local-api-test/standard-create.cjs "$ENGINE_DIR"` with the matching Bionic Node executable, sibling native libraries and a trusted unpacked engine. It starts its own ephemeral loopback server with only the workbench patch and a new temporary home, not the app's running server or saved settings. The engine's fetch preload is a guard, not a network sandbox. No credential, model selection, prompt or UI is part of this check.
+
+The driver registers a temporary workspace, then checks session creation by workspace ID, by a separate cwd, and by an explicit `standard` preset in a third directory. All three must return distinct sessions using `standard`. Only fixed status labels are reported. A passing archive check, protocol stub, or smoke session is not an engine pass; the latter requires `PASS standard_create` against the actual runtime.
+
+## Instrumentation APK
+
 This separate instrumentation APK targets installed engineering builds of `com.dshtermux` with versionCode **11 or 12**, not later versions. It runs in the target app's `:input_probe` process and needs the initialized Bionic payload (`files/runtime/bionic`, bridge 0.4.0) and native executables from that build. It does not install the runtime, drive Flutter chat, or replace the target APK.
 
 ## Package

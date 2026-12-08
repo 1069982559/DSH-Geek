@@ -21,6 +21,11 @@ libicuuc.79.so libncursesw.6.so libreadline.8.so libsqlite3.so libssl.3.so libz.
 GUARD = 'node_modules/@deepseek-ai/dsh-host-webserver/lib/index.js'
 FLOCK = 'node_modules/@deepseek-ai/node-addon-system/lib/flock.js'
 JS = {'.js', '.mjs', '.cjs'}
+RUNTIME_DATA = {
+    'node_modules/@earendil-works/pi-ai/dist/providers/data/.manifest.json',
+    'node_modules/@img/sharp-wasm32/lib/sharp-wasm32-0.35.5.node.wasm',
+    'node_modules/@img/sharp-wasm32/versions.json',
+}
 SKIP = {'test', 'tests', '__tests__', 'fixture', 'fixtures', 'coverage', 'example', 'examples',
         'bench', 'benchmark', 'docs', '__mocks__', '__snapshots__', 'prebuilds'}
 
@@ -56,17 +61,25 @@ def package_files():
                 for item in sorted(nested.iterdir()):
                     if item.is_dir() and not item.name.startswith('.') and not item.is_symlink():
                         pending.extend(sorted(item.iterdir()) if item.name.startswith('@') else [item])
-            dirs[:] = sorted(n for n in dirs if n.lower() not in SKIP and not n.startswith('.')
+            # Bundled skills ship templates with their own docs directories.
+            skill = first and base.relative_to(pkg).parts[:1] == ('skills',)
+            dirs[:] = sorted(n for n in dirs if (n.lower() not in SKIP or skill and n == 'docs') and not n.startswith('.')
                              and not (base / n).is_symlink())
             if first and base == pkg:
                 dirs[:] = [n for n in dirs if n in {'lib', 'locale', 'assets', 'presets', 'dist', 'skills', 'licenses'}]
             for name in sorted(names):
                 p = base / name
-                if name.startswith('.') or p.is_symlink() or not p.is_file():
+                if p.is_symlink() or not p.is_file():
+                    continue
+                if p.relative_to(SRC).as_posix() in RUNTIME_DATA:
+                    yield p
+                    continue
+                if name.startswith('.'):
                     continue
                 rel = p.relative_to(pkg)
                 if (name == 'package.json' or name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE'))
-                    or p.suffix in JS and not re.search(r'(?:^|\.)(?:test|spec|config)\.', name)
+                    or p.suffix in JS and (name in {'config.js', 'spec.js'}
+                                           or not re.search(r'(?:^|\.)(?:test|spec|config)\.', name))
                     or p.suffix == '.json' and (len(rel.parts) > 1 or name in {'db.json', 'codes.json', 'prebuilds.json'})
                     or first and (name.endswith('.patch.yml') or rel.parts[0] in {'assets', 'dist', 'skills', 'locale'}
                                   and p.suffix.lower() in {'.css', '.html', '.webmanifest', '.svg', '.png', '.woff2',
@@ -150,7 +163,9 @@ def stage(tmp):
             put('node_modules/dsh-go-bridge/' + name, data)
         for n in ['owner.cjs', 'workbench.yml']:
             put(n, (HERE / n).read_bytes())
-        for n in [GUARD, FLOCK, 'lib/bin.js', 'node_modules/node-addon-require-builtin/lib/index.js',
+        for n in [GUARD, FLOCK, *RUNTIME_DATA, 'node_modules/@mixmark-io/domino/lib/config.js',
+                  'node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/config.js',
+                  'lib/bin.js', 'node_modules/node-addon-require-builtin/lib/index.js',
                   'node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html',
                   'node_modules/@deepseek-ai/dsh-web-app/presets/standard.patch.yml',
                   'node_modules/@deepseek-ai/dsh-base/cordis.patch.yml']:

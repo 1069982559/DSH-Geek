@@ -1,0 +1,24 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -eu
+umask 077
+root=$(cd -P -- "${BASH_SOURCE[0]%/*}/.." && pwd)
+prefix=/data/data/com.termux/files/usr
+args=()
+for key in ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME JAVA_HOME PUB_HOSTED_URL FLUTTER_STORAGE_BASE_URL; do
+    if [[ -n ${!key:-} ]]; then args+=("$key=${!key}"); fi
+done
+case ${0##*/} in
+    flutter) set -- "$prefix/bin/bash" "$root/flutter/bin/flutter" "$@" ;;
+    dart) set -- "$root/flutter/bin/cache/dart-sdk/bin/dart" "$@" ;;
+    host) : "${1:?usage: host COMMAND [ARGS...]}" ;;
+esac
+exec "$prefix/bin/env" -i "${args[@]}" HOME="$root/home" PREFIX="$prefix" \
+    LD_PRELOAD="$prefix/lib/libtermux-exec.so" \
+    PATH="$root/flutter/bin:$root/bin:${JAVA_HOME:+$JAVA_HOME/bin:}$prefix/bin:/system/bin" \
+    TMPDIR="$root/tmp" TMP="$root/tmp" TEMP="$root/tmp" \
+    XDG_CACHE_HOME="$root/home/.cache" XDG_CONFIG_HOME="$root/home/.config" \
+    XDG_DATA_HOME="$root/home/.local/share" PUB_CACHE="$root/home/.pub-cache" \
+    GRADLE_USER_HOME="$root/home/.gradle" ANDROID_USER_HOME="$root/home/.android" \
+    FLUTTER_ROOT="$root/flutter" FLUTTER_SUPPRESS_ANALYTICS=true DART_SUPPRESS_ANALYTICS=true \
+    CI=true GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 \
+    SSL_CERT_FILE="$prefix/etc/tls/cert.pem" LANG=C.UTF-8 "$@"

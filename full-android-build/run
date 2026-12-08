@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+root=$(cd -P -- "$(dirname -- "$0")" && pwd)
+prefix=/data/data/com.termux/files/usr
+if [[ -x $prefix/bin/bash ]]; then
+    path=$prefix/bin:/system/bin
+    host=(PREFIX="$prefix" LD_PRELOAD="$prefix/lib/libtermux-exec.so" SSL_CERT_FILE="$prefix/etc/tls/cert.pem")
+else
+    path=/usr/local/bin:/usr/bin:/bin
+    host=()
+fi
+java=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
+mkdir -p "$root"/{home,tmp,gradle-home,android-user,sdk,downloads,logs}
+cd "$root"
+exec env -i "${host[@]}" PATH="$java/bin:$root/flutter/bin:$path" JAVA_HOME="$java" \
+    HOME="$root/home" TMPDIR="$root/tmp" TMP="$root/tmp" TEMP="$root/tmp" \
+    JAVA_TOOL_OPTIONS="-Duser.home=$root/home -Djava.io.tmpdir=$root/tmp -XX:-UsePerfData -XX:ActiveProcessorCount=2" \
+    XDG_CACHE_HOME="$root/home/.cache" XDG_CONFIG_HOME="$root/home/.config" XDG_DATA_HOME="$root/home/.local/share" \
+    GRADLE_USER_HOME="$root/gradle-home" ANDROID_USER_HOME="$root/android-user" ANDROID_HOME="$root/sdk" ANDROID_SDK_ROOT="$root/sdk" \
+    FLUTTER_ROOT="$root/flutter" PUB_CACHE="$root/pub-cache" FLUTTER_SUPPRESS_ANALYTICS=true DART_SUPPRESS_ANALYTICS=true \
+    DSH_GEEK_RUNTIME_DIR="$(dirname "$root")/full-runtime/build" DSH_GEEK_WORKSPACE_SRC="$(dirname "$root")/g1/src" \
+    DSH_GEEK_DEBUG_KEYSTORE="$(dirname "$root")/g1/build/local-probe.keystore" \
+    GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 CI=true LANG=C.UTF-8 DSH_MAVEN_MIRRORS=0 DSH_GEEK_BUILD=1 \
+    bash "$root/build.sh" "$@"

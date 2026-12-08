@@ -1,0 +1,7 @@
+/g1/build/
+*.keystore
+__pycache__/
+
+# Baseline is deny-by-default. New files require an explicit path and review.
+*
+!.gitignore

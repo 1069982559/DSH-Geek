@@ -1,0 +1,45 @@
+// Applied only by `run prebuilt-*` to the private staged Android build.
+gradle.beforeProject { p ->
+    if (p.parent != null && p.path != ':app' && p.rootProject.file('local.properties').exists()) {
+        p.buildscript.configurations.named('classpath') {
+            resolutionStrategy.force 'com.android.tools.build:gradle:9.1.1',
+                'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10'
+        }
+        if (p.path == ':jni') p.pluginManager.withPlugin('com.android.library') {
+            p.androidComponents.finalizeDsl { it.defaultConfig.ndk.abiFilters.add('arm64-v8a') }
+        }
+    }
+    if (p.path != ':app' || !p.rootProject.file('local.properties').exists()) return
+    def root = new File(System.getenv('FLUTTER_ROOT')).parentFile
+    def bundle = new File(root.parentFile, 'dsh-go/app/build/full-assets-0a6v3jd_/flutter_assets')
+    def hooks = new File(root, 'hook-out')
+    def stage = p.tasks.register('stageRemoteFlutterArm64Release', Sync) {
+        inputs.file(new File(bundle, 'AssetManifest.bin'))
+        inputs.file(new File(hooks, 'NativeAssetsManifest.json'))
+        inputs.file(new File(hooks, 'native_assets/jniLibs/lib/arm64-v8a/libflutter_sqlite3.so'))
+        inputs.file(new File(root, 'rk-out/libapp.so'))
+        from(new File(root, 'rk-out/libapp.so')) { into 'arm64-v8a'; rename { 'app.so' } }
+        from(bundle) { into 'flutter_assets' }
+        from(new File(hooks, 'NativeAssetsManifest.json')) { into 'flutter_assets' }
+        from(new File(hooks, 'native_assets')) { into 'native_assets' }
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        into(p.layout.buildDirectory.dir('remote-flutter/arm64Release'))
+    }
+    p.pluginManager.withPlugin('com.android.application') {
+        p.androidComponents.finalizeDsl { android ->
+            android.packaging.jniLibs.keepDebugSymbols.add('**/libapp.so')
+        }
+    }
+    // Override the plugin's task registration actions, not their inputs before registration.
+    gradle.projectsEvaluated {
+        ['copyFlutterAssetsArm64Release', 'copyJniLibsflutterBuildArm64Release'].each { name ->
+            p.tasks.named(name) { intermediateDir.set(p.layout.dir(stage.map { it.destinationDir })) }
+        }
+    }
+    gradle.taskGraph.whenReady { graph ->
+        if ((graph.hasTask(':app:assembleArm64Release') && !graph.hasTask(stage.get())) ||
+                graph.allTasks.any { it.name.startsWith('compileFlutterBuild') }) {
+            throw new GradleException('Release assemble does not use the expected remote Flutter producer')
+        }
+    }
+}

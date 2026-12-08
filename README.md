@@ -1,0 +1,39 @@
+# DSH-Geek source baseline
+
+This repository contains the Android/Termux integration sources, not an APK or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
+
+## Recreate the source tree
+
+```sh
+gh repo clone 1069982559/DSH-Geek
+cd DSH-Geek
+bash export/make-export.sh
+git -C dsh-go status --short
+```
+
+The script needs Bash and Git. It fetches just the pinned commit of `ccch1mneyyy/dsh-Go`, checks its ID, then applies the patch to a new detached checkout and its index. The staged changes shown by the last command are expected. It refuses to use an existing `dsh-go` directory. For offline setup, set `UPSTREAM_SOURCE` to an absolute path to a local Git repository containing `export/upstream-revision`'s commit. Upstream's license and third-party notices remain in that checkout.
+
+## Inputs Not Included
+
+| Component | Source entry point | External inputs and limits |
+| --- | --- | --- |
+| G1 native workspace | `bash g1/build-export.sh` | ARM64 Termux, native Node/Bash and modules, Android API 34 JAR (`ANDROID_JAR`), JDK, Clang, patchelf and Android packaging tools. This is an engineering APK, not a reproducible replacement for the pinned signed APK below. |
+| Bionic runtime payload | `python3 full-runtime/stage.py` | Exact signed base APK at `g1/build/DSH-Geek-G1-com.dshtermux.apk`, its pinned native assets, upstream bridge and installed `$PREFIX/lib/dsh-termux` version `0.2.2-rc.5-termux.1`. The script checks its inputs; do not bypass hashes for a locally rebuilt APK. |
+| Lightweight Flutter host | `python3 flutter-host/deps.py --fetch`, then `python3 flutter-host/build-export.py --assets PATH --libapp PATH` | Same pinned G1 APK and matching signer, verified host dependencies, compatible ARM64 product AOT library and Flutter assets. `sample.py` needs an already provisioned toolchain and Pub cache. This is not the full frontend. |
+| Full Android frontend | `bash full-android-build/run` with an explicit phase | Requires JDK, Gradle 9.3.1, matching Android SDK/build-tools, NDK/CMake, Flutter 3.50.1/Dart 3.14.0 and resolved Pub/Maven dependencies. See `full-android-build/build.sh` for the `gradle`, `sdk`, `ndk`, `stage`, `packages` and assembly phases. Prebuilt assembly additionally expects matching generated frontend assets, package resolution, native assets and `full-android-build/rk-out/libapp.so`. No worker or transfer configuration is supplied. |
+
+`toolchain/README.md` documents the ARM64 Flutter distribution and CLI bootstrap. Its references to cached files and logs describe a provisioned machine, not a fresh clone. The full frontend helpers are under `dsh-go/app/tool/` after export. Several paths assume Termux and a prepared SDK/cache; the source export by itself is not a turnkey or bit-for-bit APK build.
+
+For local engineering signing, provision `g1/build/local-probe.keystore.pass` privately (single line, owner-only permissions). The export builders read the file, never a checked-in password. The alias is `probe`; where an existing signature is required, provision the corresponding keystore separately. G1 can generate a new local signer for a standalone test, but it will not match the pinned APK. Neither signer nor password belongs in version control.
+
+## Maintain the Baseline
+
+Coordinate a stable snapshot before refreshing. The root ignores new files by default, including the nested checkout, SDKs, caches, packages, signing material, logs, home directories, device records and worker scripts. Never use a recursive forced add. For a new source file, review it and add its exact path to the appropriate manifest first.
+
+```sh
+candidate=$(mktemp)
+python3 export/refresh-patch.py > "$candidate"
+cmp "$candidate" export/geek.patch
+```
+
+A difference is a candidate change, not approval to publish. The exporter uses a temporary index and object directory, includes new files, and changes the legacy Gradle signing literals to a password-file lookup. It refuses unexpected paths. Review and scan the candidate locally before replacing the tracked patch, then test `make-export.sh` in another fresh checkout. Stage only named paths, compare the index with the manifest and scan both the entire staged diff and its blobs before committing. Treat edits to the original local G1/Flutter signing scripts as changes to port into their `build-export` counterparts; do not stage the originals.

@@ -1,0 +1,23 @@
+- id: webserver
+  config:
+    host: 127.0.0.1
+    port: 0
+- id: web-runtime
+  config:
+    printUrl: true
+    openBrowser: false
+- id: connection
+  config:
+    trustedHosts: []
+- id: approval
+  config:
+    policy: ask
+- id: permission
+  config:
+    defaultPreset: workspace-write
+    presets:
+      read-only: { sandbox: read-only, approval: ask }
+      workspace-write: { sandbox: workspace-write, approval: ask }
+- insert:
+    - id: dsh-go-bridge
+      name: dsh-go-bridge

@@ -1,0 +1,2077 @@
+diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dba169506ccc20b58afcc3b465f433de8de7edab 100644
+--- a/app/android/app/build.gradle.kts
++++ b/app/android/app/build.gradle.kts
+@@ -1,5 +1,6 @@
+ import java.time.OffsetDateTime
+ import java.time.ZoneOffset
++import java.util.Base64
+ import java.util.Properties
+ 
+ plugins {
+@@ -8,8 +9,9 @@ plugins {
+     id("dev.flutter.flutter-gradle-plugin")
+ }
+ 
++val geekBuild = providers.environmentVariable("DSH_GEEK_BUILD").orNull == "1"
+ val keyProps = Properties().apply {
+-    rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
++    if (!geekBuild) rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+ }
+ 
+ // Debug builds use the release key only when it is all there; they are never the build
+@@ -25,18 +27,30 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
+ // Both install next to the released app with the same signing key.
+ val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
+ val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
+-check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
++check(listOf(sideBuild, runBuild, geekBuild).count { it } <= 1) {
++    "Choose only one of DSH_SIDE_BUILD, DSH_RUN_BUILD and DSH_GEEK_BUILD"
++}
++val upstreamId = "io.github.ccch1mneyyy.dsh_app"
++val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
++if (geekBuild) {
++    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_UPDATE_CHANNEL" to "run", "DSH_UPDATE_FEED" to "",
++        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
++    val supplied = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',').filter { it.isNotEmpty() }
++    val retained = supplied.filterNot { Base64.getDecoder().decode(it).decodeToString().substringBefore('=') in fixed }
++    extra["dart-defines"] = (retained + fixed.map { (key, value) ->
++        Base64.getEncoder().encodeToString("$key=$value".toByteArray())
++    }).joinToString(",")
++}
+ val variantSuffix = when {
+     runBuild -> ".run"
+     sideBuild -> ".test"
+     else -> ""
+ }
+-// Static shortcuts name their target package literally; side/run release
+-// resources get a copy naming their own, and run builds also get a distinct
+-// warm amber adaptive-icon background (registered further down).
++// Change the shortcut's installed package, not its class name or action protocol.
+ abstract class VariantResources : DefaultTask() {
+     @get:InputFile abstract val sourceShortcuts: RegularFileProperty
+-    @get:Input abstract val suffix: Property<String>
++    @get:Input abstract val targetPackage: Property<String>
+     @get:Input abstract val generateRunIconBackground: Property<Boolean>
+     @get:OutputDirectory abstract val outputDir: DirectoryProperty
+ 
+@@ -49,7 +63,7 @@ abstract class VariantResources : DefaultTask() {
+         val xmlDir = root.resolve("xml")
+         xmlDir.mkdirs()
+         xmlDir.resolve("shortcuts.xml").writeText(
+-            text.replace(main, "android:targetPackage=\"io.github.ccch1mneyyy.dsh_app${suffix.get()}\""))
++            text.replace(main, "android:targetPackage=\"${targetPackage.get()}\""))
+         if (generateRunIconBackground.get()) {
+             val drawableDir = root.resolve("drawable")
+             drawableDir.mkdirs()
+@@ -85,6 +99,8 @@ abstract class VariantResources : DefaultTask() {
+ 
+ // Per-ABI runtime bundles produced by runtime/build-runtime.sh.
+ val runtimeOut = rootProject.file("../../runtime/out")
++val arm64Runtime = if (geekBuild) file(providers.environmentVariable("DSH_GEEK_RUNTIME_DIR").get())
++    else File(runtimeOut, "arm64-v8a")
+ // libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
+ val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
+ 
+@@ -99,7 +115,7 @@ fun buildMinuteVersionCode(): Int {
+ }
+ 
+ android {
+-    namespace = "io.github.ccch1mneyyy.dsh_app"
++    namespace = upstreamId
+     compileSdk = flutter.compileSdkVersion
+     // The device tests under src/androidTest are AndroidTestCase tests; these platform libraries
+     // carry that API (no longer in android.jar). Device-test classpath only.
+@@ -117,19 +133,24 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = "io.github.ccch1mneyyy.dsh_app"
++        applicationId = baseAppId
+         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
++        buildConfigField("boolean", "DSH_GEEK_BUILD", geekBuild.toString())
++        // Below Geek's minSdk: no unknown-source install permission on any supported device.
++        manifestPlaceholders["installPermissionMaxSdk"] = if (geekBuild) 28 else Int.MAX_VALUE
+         manifestPlaceholders["appLabel"] = when {
++            geekBuild -> "DSH-Geek"
+             runBuild -> "DSH Run"
+             sideBuild -> "DSH Go 测试"
+             else -> "DSH Go"
+         }
+         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
+-        minSdk = 26
++        minSdk = if (geekBuild) 29 else 26
+         // Target 28 like Termux, so the API 29+ exec restriction on app-private
+         // files does not apply to binaries inside the rootfs.
+-        targetSdk = 28
+-        versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
++        targetSdk = if (geekBuild) 34 else 28
++        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(11)
++            else flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
+         versionName = flutter.versionName
+     }
+ 
+@@ -139,7 +160,7 @@ android {
+             dimension = "abi"
+             ndk { abiFilters += "arm64-v8a" }
+         }
+-        create("x64") {
++        if (!geekBuild) create("x64") {
+             dimension = "abi"
+             ndk { abiFilters += "x86_64" }
+         }
+@@ -147,13 +168,19 @@ android {
+ 
+     sourceSets {
+         getByName("main") {
+-            jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
++            if (geekBuild) {
++                java.srcDir("src/geek/java")
++                kotlin.srcDir("src/geek/kotlin")
++            } else {
++                jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
++            }
+         }
+         getByName("arm64") {
+-            assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
+-            jniLibs.srcDir(File(runtimeOut, "arm64-v8a/jniLibs"))
++            if (geekBuild) manifest.srcFile("src/geek/AndroidManifest.xml")
++            assets.srcDir(File(arm64Runtime, "assets"))
++            jniLibs.srcDir(File(arm64Runtime, "jniLibs"))
+         }
+-        getByName("x64") {
++        if (!geekBuild) getByName("x64") {
+             assets.srcDir(File(runtimeOut, "x86_64/assets"))
+             jniLibs.srcDir(File(runtimeOut, "x86_64/jniLibs"))
+         }
+@@ -171,6 +198,7 @@ android {
+             excludes += "lib/*/libsherpa-onnx-cxx-api.so"
+             // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
+             keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
++            if (geekBuild) keepDebugSymbols += "**/libdsh*.so"
+         }
+         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
+         resources.excludes += listOf(
+@@ -193,6 +221,14 @@ android {
+     }
+ 
+     signingConfigs {
++        if (geekBuild) {
++            getByName("debug") {
++                storeFile = file(providers.environmentVariable("DSH_GEEK_DEBUG_KEYSTORE").get())
++                keyAlias = "probe"
++                storePassword = file(storeFile!!.path + ".pass").readText().trimEnd()
++                keyPassword = file(storeFile!!.path + ".pass").readText().trimEnd()
++            }
++        }
+         if (!keyProps.isEmpty) {
+             create("release") {
+                 storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
+@@ -267,19 +303,33 @@ dependencies {
+     implementation("androidx.media3:media3-exoplayer:1.8.0")
+ }
+ 
+-if (variantSuffix.isNotEmpty()) {
+-    val variantResources = tasks.register<VariantResources>("variantResources") {
+-        sourceShortcuts.set(file("src/main/res/xml/shortcuts.xml"))
+-        suffix.set(variantSuffix)
+-        generateRunIconBackground.set(runBuild)
+-        outputDir.set(layout.buildDirectory.dir(if (runBuild) "generated/run-res" else "generated/side-res"))
+-    }
+-    // Generated resources sit above main's; only release builds may be side/run builds.
+-    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
++if (geekBuild || variantSuffix.isNotEmpty()) {
++    // Geek also needs the correct package in debug/profile, not just release.
++    val selector = androidComponents.selector()
++    androidComponents.onVariants(if (geekBuild) selector.all() else selector.withBuildType("release")) { variant ->
++        val variantResources = tasks.register<VariantResources>("${variant.name}VariantResources") {
++            sourceShortcuts.set(file("src/main/res/xml/shortcuts.xml"))
++            targetPackage.set(baseAppId + variantSuffix)
++            generateRunIconBackground.set(runBuild)
++        }
+         variant.sources.res?.addGeneratedSourceDirectory(variantResources, VariantResources::outputDir)
+     }
+ }
+ 
++if (geekBuild) {
++    // Only production workspace sources; do not compile or merge the G1 probe/runner app.
++    val javaDir = layout.buildDirectory.dir("generated/geek-workspace/java")
++    val workspaceSources = tasks.register<Sync>("stageGeekWorkspaceJava") {
++        from(providers.environmentVariable("DSH_GEEK_WORKSPACE_SRC").get()) {
++            include("AgentTurn.java", "CredentialStore.java", "ChatPane.java", "DemoActivity.java",
++                "FilePane.java", "TerminalPane.java")
++        }
++        into(javaDir)
++    }
++    android.sourceSets.getByName("arm64").java.srcDir(javaDir.get().asFile)
++    tasks.named("preBuild") { dependsOn(workspaceSources) }
++}
++
+ // Test classes share no files or ports, and each fork is its own JVM. Half the cores:
+ // a fork per core starved the timing-sensitive concurrency tests on a 4-core runner.
+ tasks.withType<Test>().configureEach {
+diff --git a/app/android/app/src/geek/AndroidManifest.xml b/app/android/app/src/geek/AndroidManifest.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee04189f3e3281e15e7b31dddb54e3b991edce05
+--- /dev/null
++++ b/app/android/app/src/geek/AndroidManifest.xml
+@@ -0,0 +1,12 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:tools="http://schemas.android.com/tools">
++    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
++    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" tools:node="remove" />
++    <application>
++        <activity android:name="dev.dshgeek.probe.DemoActivity" android:exported="false"
++            android:theme="@android:style/Theme.Material.NoActionBar"
++            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
++            android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
++        <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove" />
++    </application>
++</manifest>
+diff --git a/app/android/app/src/main/AndroidManifest.xml b/app/android/app/src/main/AndroidManifest.xml
+index ba18b9e4aa9fac941b21fa2b9f116e045a7da616..3f0a93ebb9cf0a12aca961a066ba743a2cda521e 100644
+--- a/app/android/app/src/main/AndroidManifest.xml
++++ b/app/android/app/src/main/AndroidManifest.xml
+@@ -51,7 +51,8 @@
+     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+ 
+     <!-- In-app update: installs the downloaded APK through a PackageInstaller session (update/). -->
+-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
++    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"
++        android:maxSdkVersion="${installPermissionMaxSdk}" />
+ 
+     <!-- libadb-android declares no targetSdk, so the merger implies READ_PHONE_STATE ("读取手机状态");
+          nothing here reads it. -->
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
+index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..3e55cfe997a2cd90f79191c19fd30c81b97036ce 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
+@@ -221,6 +221,20 @@ class MainActivity : FlutterActivity() {
+         appChannel!!.setMethodCallHandler { call, result ->
+             when (call.method) {
+                 "getTimeZoneId" -> result.success(TimeZone.getDefault().id)
++                "openGeekWorkspace" -> {
++                    if (!BuildConfig.DSH_GEEK_BUILD) return@setMethodCallHandler result.notImplemented()
++                    val target = ComponentName(packageName, "dev.dshgeek.probe.DemoActivity")
++                    try {
++                        if (packageManager.getActivityInfo(target, 0).exported) {
++                            result.error("workspace_not_private", "Workspace activity must not be exported", null)
++                        } else {
++                            startActivity(Intent("dev.dshgeek.probe.OPEN_BIONIC_WORKSPACE").setComponent(target))
++                            result.success(null)
++                        }
++                    } catch (_: PackageManager.NameNotFoundException) {
++                        result.error("workspace_unavailable", "Workspace activity is not registered", null)
++                    }
++                }
+                 "companionAssistantStatus" -> result.success(mapOf(
+                     "selected" to CompanionAssistant.selected(this),
+                     "sharePage" to CompanionAssistant.sharePage(this),
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..57ef6a8ff985766b16d2d53f07b936b062e688ce
+--- /dev/null
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
+@@ -0,0 +1,183 @@
++package io.github.ccch1mneyyy.dsh_app.runtime
++
++import android.content.Context
++import android.util.Base64
++import org.json.JSONObject
++import java.io.File
++import java.net.InetSocketAddress
++import java.net.Socket
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption
++import java.security.DigestInputStream
++import java.security.MessageDigest
++import java.util.zip.ZipInputStream
++
++/** The signed APK supplies the archive and its digest. Only JS/data are unpacked. */
++internal object BionicRuntime {
++    private const val ARCHIVE = "bionic/engine.zip"
++    private const val BRIDGE = "node_modules/dsh-go-bridge/lib/index.js"
++    private val announcement = Regex("dsh web: http://127\\.0\\.0\\.1:([1-9][0-9]{0,4})/\\?token=([A-Za-z0-9_-]{43})")
++
++    fun manifest(app: Context): RuntimeManifest {
++        val json = app.assets.open("bionic/bundle.json").bufferedReader().use { JSONObject(it.readText()) }
++        val hash = json.getString("sha256")
++        require(hash.matches(Regex("[a-f0-9]{64}")) && json.getLong("unpackedBytes") in 1L..(1L shl 30))
++        require(json.getString("bridgeVersion") == "0.4.0")
++        return RuntimeManifest(hash, "arm64-v8a", emptyList(), json.getString("dshVersion"), "24.23.0", emptyList(), emptyMap(), json)
++    }
++
++    fun installedVersion(dir: File): String? {
++        if (!listOf("lib/bin.js", "owner.cjs", "workbench.yml", BRIDGE).all { File(dir, it).isFile }) return null
++        return File(dir, ".bundle").takeIf { it.isFile && it.length() == 64L }?.readText()
++    }
++
++    fun install(app: Context, dir: File, manifest: RuntimeManifest, cancelCheck: () -> Unit, progress: (Long, Long) -> Unit) {
++        val total = manifest.raw.getLong("unpackedBytes")
++        nativeDir(app)
++        val stage = File(dir.parentFile, "bionic.staging")
++        stage.deleteRecursivelySafely()
++        check(stage.mkdirs()) { "cannot prepare bionic staging" }
++        try {
++            check(stage.usableSpace >= total + 128L * 1024 * 1024) { "not enough room for bionic runtime" }
++            val buffer = ByteArray(65536)
++            val digest = MessageDigest.getInstance("SHA-256")
++            var written = 0L
++            var reported = 0L
++            app.assets.open(ARCHIVE).use { asset ->
++                val hashed = DigestInputStream(asset.buffered(), digest)
++                ZipInputStream(hashed).use { zip ->
++                    while (true) {
++                        val entry = zip.nextEntry ?: break
++                        cancelCheck()
++                        require(!entry.isDirectory && entry.name.split('/').none { it.isEmpty() || it == "." || it == ".." })
++                        val dest = File(stage, entry.name)
++                        dest.parentFile!!.mkdirs()
++                        check(dest.createNewFile()) { "duplicate bionic archive entry" }
++                        dest.outputStream().use { out ->
++                            while (true) {
++                                val n = zip.read(buffer)
++                                if (n < 0) break
++                                written += n
++                                require(written <= total)
++                                out.write(buffer, 0, n)
++                            }
++                        }
++                        if (written - reported >= (2L shl 20)) {
++                            progress(written, total)
++                            reported = written
++                        }
++                    }
++                    // ZipInputStream stops at the central directory; hash the whole signed asset.
++                    while (hashed.read(buffer) >= 0) {}
++                }
++            }
++            val actual = digest.digest().joinToString("") { "%02x".format(it) }
++            check(written == total && actual == manifest.runtimeVersion) { "bionic archive integrity check failed" }
++            File(stage, ".bundle").writeText(actual)
++            check(installedVersion(stage) == actual) { "incomplete bionic runtime" }
++            cancelCheck()
++            // The payload is disposable; user home/workspace are never in this directory.
++            dir.deleteRecursivelySafely()
++            Files.move(stage.toPath(), dir.toPath(), StandardCopyOption.ATOMIC_MOVE)
++            progress(total, total)
++        } finally {
++            stage.deleteRecursivelySafely()
++        }
++    }
++
++    private fun nativeDir(app: Context): File {
++        val lib = File(app.applicationInfo.nativeLibraryDir)
++        for (name in listOf("libdshnode.so", "libdshbash.so", "libdshbuiltin.so", "libdshflock.so")) {
++            val file = File(lib, name)
++            check(file.isFile && file.canRead() && file.canExecute()) { "missing extracted $name" }
++        }
++        return lib
++    }
++
++    fun command(app: Context, dir: File, root: File, manifest: RuntimeManifest): ProcessBuilder {
++        check(installedVersion(dir) == manifest.runtimeVersion) { "bionic runtime not installed" }
++        val lib = nativeDir(app)
++        val home = File(root, "root")
++        val workspace = File(home, "workspace")
++        val tmp = File(root, "tmp")
++        for (folder in listOf(workspace, tmp)) check(folder.mkdirs() || folder.isDirectory)
++        val bin = File(dir, "bin")
++        check(!Files.isSymbolicLink(bin.toPath())) { "invalid bionic bin directory" }
++        check(bin.mkdir() || bin.isDirectory)
++        // The APK install path may change after an update even when the JS digest is unchanged.
++        for ((name, target) in mapOf("node" to "libdshnode.so", "bash" to "libdshbash.so")) {
++            val link = File(bin, name).toPath()
++            Files.deleteIfExists(link)
++            Files.createSymbolicLink(link, File(lib, target).toPath())
++        }
++        return ProcessBuilder(File(lib, "libdshnode.so").path, "--require", File(dir, "owner.cjs").path,
++            File(dir, "lib/bin.js").path, "web", "--patch", File(dir, "workbench.yml").path,
++            "--host", "127.0.0.1", "--port", "0", "--no-open").directory(workspace).apply {
++            environment().apply {
++                clear()
++                put("HOME", home.path)
++                put("DSH_HOME", File(home, ".dsh").path)
++                put("TMPDIR", tmp.path)
++                put("LD_LIBRARY_PATH", lib.path)
++                put("PATH", "${bin.path}:/system/bin")
++                put("SHELL", File(lib, "libdshbash.so").path)
++                put("DSH_TELEMETRY_DISABLED", "1")
++                put("DSH_GO_RUNTIME_ROOT", dir.canonicalPath)
++            }
++            redirectError(File("/dev/null"))
++        }
++    }
++
++    fun endpoint(line: String): Pair<Int, String>? {
++        val match = announcement.matchEntire(line) ?: return null
++        val port = match.groupValues[1].toInt()
++        return if (port in 1..65535) port to match.groupValues[2] else null
++    }
++
++    // Direct sockets: no redirects, system proxy, process-wide CookieHandler or HTTP cache.
++    fun verify(port: Int, token: String, version: String) {
++        val authority = "127.0.0.1:$port"
++        fun <T> get(path: String, cookie: String? = null, inspect: (Int, Map<String, String>, java.io.BufferedReader) -> T): T =
++            Socket().use { socket ->
++                socket.connect(InetSocketAddress("127.0.0.1", port), 2000)
++                socket.soTimeout = 3000
++                val auth = if (cookie == null) "" else "Cookie: $cookie\r\n"
++                socket.getOutputStream().write("GET $path HTTP/1.0\r\nHost: $authority\r\n${auth}Connection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
++                val reader = socket.getInputStream().bufferedReader(Charsets.US_ASCII)
++                val code = reader.readLine()?.substringAfter(' ')?.substringBefore(' ')?.toIntOrNull() ?: error("invalid HTTP status")
++                val headers = mutableMapOf<String, String>()
++                while (true) {
++                    val line = reader.readLine() ?: error("incomplete HTTP response")
++                    if (line.isEmpty()) break
++                    check(headers.size < 64 && line.length <= 8192)
++                    headers[line.substringBefore(':').lowercase()] = line.substringAfter(':').trim()
++                }
++                inspect(code, headers, reader)
++            }
++        val route = "/dsh-go/v1/capabilities"
++        get(route) { code, headers, _ -> check(code in setOf(401, 403) && headers["x-dsh-go-guard"] == "reject") }
++        val cookie = get("/?token=$token") { code, headers, _ ->
++            check(code == 303 && headers["location"] == "./")
++            val name = "dsh-auth-" + Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(authority.toByteArray()),
++                Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
++            val value = headers["set-cookie"].orEmpty().substringBefore(';')
++            check(value.matches(Regex("$name=v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")))
++            value
++        }
++        get(route, cookie) { code, headers, reader ->
++            check(code == 200 && headers["content-type"].orEmpty().startsWith("application/json"))
++            val body = StringBuilder()
++            while (body.length < 4096) {
++                val c = reader.read()
++                if (c == -1) break
++                body.append(c.toChar())
++            }
++            check(body.length < 4096)
++            val json = JSONObject(body.toString())
++            val caps = json.getJSONArray("capabilities")
++            check(json.getInt("v") == 1 && json.getString("bridge") == version &&
++                (0 until caps.length()).map { caps.getString(it) }.toSet() ==
++                    setOf("inventory", "occupancy", "plugin-config", "session-deletion"))
++        }
++    }
++}
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
+index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..6d1a69b2e54cc8407be05c4ff6bed92ddbe81536 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
+@@ -1,6 +1,7 @@
+ package io.github.ccch1mneyyy.dsh_app.runtime
+ 
+ import android.content.Context
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import android.os.Process as AndroidProcess
+ import android.system.ErrnoException
+ import android.system.Os
+@@ -49,8 +50,9 @@ class DshProcess(
+     @Volatile private var stopper: Thread? = null
+     // Share captured identities across launcher replacement within this app
+     // process. Both capture and cleanup use the shared state's monitor.
++    private val ownershipRoot = if (BuildConfig.DSH_GEEK_BUILD) File(rootfs.parentFile, "bionic") else rootfs
+     private val cleanupState by lazy {
+-        RuntimeProcessOwnership.cleanupState(rootfs.canonicalPath, AndroidProcess.myUid())
++        RuntimeProcessOwnership.cleanupState(ownershipRoot.canonicalPath, AndroidProcess.myUid())
+     }
+     private val cleanupKnown get() = cleanupState.known
+     var port: Int = DEFAULT_PORT
+@@ -86,6 +88,7 @@ class DshProcess(
+      */
+     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+         check(process == null) { "already started" }
++        if (BuildConfig.DSH_GEEK_BUILD) return startBionic()
+         // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
+         val tawcWanted = tawcEngine && !safe
+         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
+@@ -257,6 +260,54 @@ class DshProcess(
+         if (stopping) stop()
+     }
+ 
++    private fun startBionic() {
++        launchDiagnostics.selected("bionic", null)
++        check(killStrays()) { "bionic runtime cleanup incomplete" }
++        val builder = BionicRuntime.command(context, ownershipRoot, rootfs, manifest)
++        val p = synchronized(this) {
++            if (stopping) null else builder.start().also { process = it; launchDiagnostics.spawned() }
++        }
++        if (p == null) {
++            listener.onExit(this, 0, true)
++            return
++        }
++        // Only the fixed-format announcement is consumed. No child output (including credentials)
++        // goes to logcat, runtime logs or channel diagnostics.
++        val pump = thread(name = "bionic-stdout", isDaemon = true) {
++            try {
++                p.inputStream.bufferedReader().useLines { lines -> lines.forEach { line ->
++                    if (!readyReported && !stopping) BionicRuntime.endpoint(line)?.let { (bound, secret) ->
++                        BionicRuntime.verify(bound, secret, manifest.raw.getString("bridgeVersion"))
++                        synchronized(this) {
++                            if (stopping || !p.isAlive) return@let
++                            port = bound
++                            readyReported = true
++                            startupSignal.countDown()
++                        }
++                        listener.onReady(this, "http://127.0.0.1:$bound", secret)
++                    }
++                } }
++            } catch (_: Exception) {
++                if (!stopping && p.isAlive) failStart("bionic readiness verification failed")
++            }
++        }
++        waiter = thread(name = "bionic-exit", isDaemon = true) {
++            val code = p.waitFor()
++            startupSignal.countDown()
++            // A descendant may retain stdout; reap it before joining the reader.
++            val closing = synchronized(this) { process = null; stopper }
++            closing?.join()
++            if (!killStrays()) startupError = "bionic cleanup incomplete"
++            pump.join(4000)
++            listener.onExit(this, code, expectedExit)
++        }
++        thread(name = "bionic-start-deadline", isDaemon = true) {
++            if (!startupSignal.await(TOKEN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) synchronized(this) {
++                if (!readyReported && !stopping && p.isAlive) failStart("bionic readiness timed out")
++            }
++        }
++    }
++
+     /**
+      * Direct was asked for and PRoot's fake hard links are the only obstacle: make
+      * them real files ([L2sMigration]). Short of room or on an error this start stays
+@@ -338,6 +389,19 @@ class DshProcess(
+         if (expected) expectedExit = true
+         if (stopper != null) return
+         val p = process ?: return
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            stopper = thread(name = "bionic-stop", isDaemon = true) {
++                try {
++                    p.outputStream.close() // owner.cjs converts EOF to graceful shutdown
++                    if (!waitExit(p, 5000)) p.destroy()
++                } finally {
++                    if (!waitExit(p, 1000)) p.destroyForcibly()
++                    p.waitFor()
++                    killStrays()
++                }
++            }
++            return
++        }
+         stopper = thread(name = "dsh-stop", isDaemon = true) {
+             try {
+                 val node = if (p.isAlive) guestRecord() else null
+@@ -473,7 +537,7 @@ class DshProcess(
+ 
+     private fun reapStraysLocked(allowObservationGap: Boolean): CleanupResult {
+         val myPid = AndroidProcess.myPid()
+-        val roots = setOf(rootfs.absolutePath, rootfs.canonicalPath)
++        val roots = setOf(ownershipRoot.absolutePath, ownershipRoot.canonicalPath)
+         val deadline = System.nanoTime() + 2_000_000_000L
+         var first = true
+         while (true) {
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
+index e4aa1c20994c9a61946c4648cdc41561fb3b3632..22fb9eade3f6f798d6d76b2a5fd5ae876abd92cb 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
+@@ -19,6 +19,7 @@ import android.os.IBinder
+ import android.os.Looper
+ import android.os.PowerManager
+ import io.github.ccch1mneyyy.dsh_app.MainActivity
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import io.github.ccch1mneyyy.dsh_app.R
+ import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
+ import io.github.ccch1mneyyy.dsh_app.phone.PhoneNotificationMarker
+@@ -128,6 +129,7 @@ class DshService : Service() {
+     }
+ 
+     override fun onDestroy() {
++        if (BuildConfig.DSH_GEEK_BUILD && running) RuntimeController.get(this).stopProcess()
+         protection.detach(this)
+         running = false
+         installSink?.let { RuntimeController.get(this).removeSink(it) }
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
+index c51088de081654d64ddc4077daa9ae9862604f55..2ead8d59988b9ecace35daa08cf9f1c66b374963 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
+@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
+ 
+ import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
+ import io.github.ccch1mneyyy.dsh_app.R
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import android.content.Context
+ import io.github.ccch1mneyyy.dsh_app.performance.PerformancePolicy
+ import android.content.Intent
+@@ -101,6 +102,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+     @Volatile private var runGen = 0
+     @Volatile private var stopGen = -1
+     @Volatile private var resetting = false
++    @Volatile private var cancelBionicInstall = false
+     // A phone draft save may stage only within the ready runtime captured by its button press.
+     // Independent of bundled-skill attachment grants; it never borrows their write permission.
+     @Volatile private var phoneSkillStoppedGeneration = -1
+@@ -159,7 +161,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         "safeState" to safeState.wire,
+         "safeReason" to safeReason,
+         "strikes" to strikes,
+-        "autoSafe" to autoSafe(),
++        "autoSafe" to (!BuildConfig.DSH_GEEK_BUILD && autoSafe()),
+         "workspaceRecovery" to workspaceRecovery.enabled,
+         "failure" to failure?.toMap(),
+         "mainFailure" to mainFailure?.toMap(),
+@@ -201,7 +203,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         )
+     }
+     private fun tawcEngineUnavailable(): String? =
+-        TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
++        if (BuildConfig.DSH_GEEK_BUILD) "bionicOnly" else TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
+ 
+     private fun directEngineAvailable(): Boolean = runCatching {
+         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
+@@ -272,17 +274,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
+             return onDone(RuntimeUpgradeBlocked("running"))
+         }
++        cancelBionicInstall = false
+         setPhase(Phase.INSTALLING)
+         worker.execute {
+             try {
+                 log("[dsh-app] unpacking runtime ${manifest.runtimeVersion} (${manifest.abi})", "system")
+                 val started = System.currentTimeMillis()
+-                if (installer.rootfs.exists() &&
++                if ((BuildConfig.DSH_GEEK_BUILD || installer.rootfs.exists()) &&
+                     !DshProcess(app, manifest, installer.rootfs, this).killStrays()) {
+                     throw RuntimeUpgradeBlocked("running")
+                 }
+                 if (dropKept) log("[dsh-app] installing without what could not be kept", "system")
+-                installer.install(dropKept) { done, total ->
++                installer.install(dropKept, cancelCheck = {
++                    if (cancelBionicInstall) throw java.util.concurrent.CancellationException("bionic install cancelled")
++                }) { done, total ->
+                     emit(mapOf("type" to "progress", "step" to "extract", "done" to done, "total" to total))
+                 }
+                 log("[dsh-app] runtime ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
+@@ -294,9 +299,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+                 setPhase(Phase.INSTALLED)
+                 main.post { onDone(null) }
+             } catch (e: Throwable) {
+-                error = "install failed: ${e.message}"
+-                log("[dsh-app] ${error}", "system")
+-                setPhase(Phase.ERROR)
++                if (BuildConfig.DSH_GEEK_BUILD && e is java.util.concurrent.CancellationException) {
++                    error = null
++                    setPhase(if (runCatching { installer.isCurrent() }.getOrDefault(false)) Phase.INSTALLED else Phase.NOT_INSTALLED)
++                } else {
++                    error = "install failed: ${e.message}"
++                    log("[dsh-app] ${error}", "system")
++                    setPhase(Phase.ERROR)
++                }
+                 main.post { onDone(e) }
+             }
+         }
+@@ -312,6 +322,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         mode: String? = null,
+         visualReplies: Boolean = pendingVisualReplies,
+     ) {
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            check(mode == null || mode == "normal") { "bionic runtime has no guest recovery profile" }
++            check(env.isEmpty() && !phoneStorage) { "bionic runtime does not accept launch overrides or phone storage" }
++            if (resetting || phase in setOf(Phase.INSTALLING, Phase.STOPPING)) return
++        }
+         pendingPhoneStorage = phoneStorage
+         pendingVisualReplies = visualReplies
+         if (phase == Phase.RUNNING || phase == Phase.STARTING) {
+@@ -381,7 +396,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+ 
+     fun stop() {
+         synchronized(this) {
++            if (BuildConfig.DSH_GEEK_BUILD && phase == Phase.INSTALLING) {
++                cancelBionicInstall = true
++                return
++            }
+             serviceRecovery.clear()
++            if (BuildConfig.DSH_GEEK_BUILD && phase in setOf(Phase.STARTING, Phase.RUNNING)) {
++                stopProcess()
++            }
+             phoneSkillStoppedGeneration = maxOf(phoneSkillStoppedGeneration, runGen)
+         }
+         managedSkillGate.stop(runGen)
+@@ -416,7 +438,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+     )
+ 
+     @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? =
+-        if (phase == Phase.RUNNING && !runSafe && !resetting && stopGen < runGen &&
++        if (!BuildConfig.DSH_GEEK_BUILD && phase == Phase.RUNNING && !runSafe && !resetting && stopGen < runGen &&
+             phoneSkillStoppedGeneration < runGen) PhoneSkillOrigin(this, runGen, installer.rootfs) else null
+ 
+     // Read-only generation fence for physical action gates; never acquires the Runtime monitor.
+@@ -565,6 +587,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+ 
+     @Synchronized internal fun startProcess() {
+         if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
++        if (BuildConfig.DSH_GEEK_BUILD && phase == Phase.STARTING) return
+         serviceRecovery.beginRun()
+         lastLaunch = null
+         val problem = try {
+@@ -593,6 +616,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+             var launched: DshProcess? = null
+             var siwcStore: SiwcStoreBridge? = null
+             try {
++                if (BuildConfig.DSH_GEEK_BUILD) {
++                    val p = synchronized(this) {
++                        if (stopGen >= gen || gen != runGen) return@execute
++                        DshProcess(app, manifest, installer.rootfs, this).also {
++                            launched = it
++                            process = it
++                            lastLaunch = it.launchDiagnostics
++                        }
++                    }
++                    p.start(emptyMap())
++                    return@execute
++                }
+                 try {
+                     installer.cleanupCommittedUpgrade()
+                 } catch (e: Exception) {
+@@ -697,8 +732,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+                 launched?.let { p -> p.failStart(e.message ?: e.javaClass.simpleName); p.awaitExit() }
+                 synchronized(this) {
+                     if (gen != runGen) return@execute
++                    if (BuildConfig.DSH_GEEK_BUILD && stopGen >= gen && launched?.startupError == null) {
++                        process = null
++                        if (!resetting) setPhase(Phase.INSTALLED)
++                        return@execute
++                    }
+                     process = null
+-                    PhoneControl.get(app).onEngineStopped()
++                    if (!BuildConfig.DSH_GEEK_BUILD) PhoneControl.get(app).onEngineStopped()
+                     if (launched?.tawc == true && stopGen < gen && !resetting) {
+                         // A tawcroot start that threw: the same fallback as onExit's, unless
+                         // onExit (through awaitExit) already took it.
+@@ -733,6 +773,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         if (phase == Phase.INSTALLING) return false
+         serviceRecovery.clear()
+         stopGen = runGen
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            baseUrl = null
++            token = null
++            if (phase == Phase.STOPPING && process == null) return true
++        }
+         val p = process
+         if (p == null) {
+             if (phase == Phase.STARTING) {
+@@ -755,6 +800,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+ 
+     /** The default network changed: point the guest's resolv.conf at its DNS. */
+     internal fun refreshDns(watch: NetworkAccess.Watch, properties: LinkProperties) {
++        if (BuildConfig.DSH_GEEK_BUILD) return
+         val gen = runGen
+         val servers = GuestSetup.pickDns(properties.dnsServers)
+         worker.execute {
+@@ -791,10 +837,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+      * [keep], which the next install puts back.
+      */
+     @Synchronized fun reset(keep: Set<ResetKeep> = emptySet(), onDone: (Throwable?) -> Unit) {
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            if (resetting || phase == Phase.INSTALLING) return onDone(IllegalStateException("runtime busy"))
++            token = null
++            baseUrl = null
++            process?.stop()
++        }
+         serviceRecovery.clear()
+         stopGen = runGen
+         resetting = true
+         setPhase(Phase.STOPPING)
++        if (BuildConfig.DSH_GEEK_BUILD) DshService.stopSelfIfRunning(app, runGen, serviceRecovery.runStopOwner)
+         worker.execute {
+             try {
+                 process?.let { p ->
+@@ -1138,6 +1191,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         DshService.cancelStoppedAlert(app)
+         this.baseUrl = baseUrl
+         this.token = token
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            log("[dsh-app] authenticated bionic bridge ready", "system")
++            setPhase(Phase.RUNNING)
++            return
++        }
+         if ((phase == Phase.STARTING || phase == Phase.RUNNING) &&
+             stopGen < runGen && !resetting) {
+             managedSkillGate.ready(runGen, token)
+@@ -1172,11 +1230,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+             if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
+             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
+             process = null
+-            PhoneControl.get(app).onEngineStopped()
++            if (!BuildConfig.DSH_GEEK_BUILD) PhoneControl.get(app).onEngineStopped()
+             baseUrl = null
+             token = null
+             healthyAt = null
+             log("[dsh-app] DSH exited with code $code", "system")
++            if (BuildConfig.DSH_GEEK_BUILD) {
++                error = source.startupError ?: if (expected || stopGen >= runGen) null else "bionic runtime exited (code $code)"
++                if (!resetting) setPhase(if (error == null) Phase.INSTALLED else Phase.ERROR)
++                DshService.stopSelfIfRunning(app, runGen, serviceRecovery.runStopOwner)
++                return
++            }
+             if (source.tawc && readyAt == null && !expected && stopGen < runGen) {
+                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
+                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt
+index ead8e005010fa85e4ae86795f8ccf32c549b2497..773df509d640f7b71d706c64106aa5bf2c829b3a 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt
+@@ -3,6 +3,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
+ import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
+ import io.github.ccch1mneyyy.dsh_app.R
+ import android.content.Context
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import android.content.res.AssetManager
+ import java.io.File
+ import java.nio.channels.FileChannel
+@@ -36,6 +37,7 @@ class RuntimeInstaller(
+ ) {
+     val baseDir = File(context.filesDir, "runtime")
+     val rootfs = File(baseDir, "rootfs")
++    val payload = File(baseDir, "bionic")
+     private val versionFile = File(baseDir, "rootfs.version")
+     private val staging = File(baseDir, "staging")
+     private val retiredDir = File(context.filesDir, "runtime.reset")
+@@ -44,7 +46,8 @@ class RuntimeInstaller(
+     private val engineUpgrade = EngineUpgrade(baseDir, sync)
+ 
+     fun installedVersion(): String? =
+-        if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
++        if (BuildConfig.DSH_GEEK_BUILD) BionicRuntime.installedVersion(payload)
++        else if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
+ 
+     fun isCurrent(): Boolean = installedVersion() == manifest.runtimeVersion
+ 
+@@ -56,9 +59,15 @@ class RuntimeInstaller(
+      * Fails with [KeepFailed] when what a reset kept cannot go back; [dropKept] then gives up
+      * whatever cannot and installs anyway.
+      */
+-    fun install(dropKept: Boolean = false, onProgress: (Long, Long) -> Unit) {
++    fun install(dropKept: Boolean = false, cancelCheck: () -> Unit = {}, onProgress: (Long, Long) -> Unit) {
+         // A reset killed halfway finishes first, so what it keeps is in runtime-keep for the restore.
+         settleReset(baseDir, retiredDir, keepDir, dropKept, sync)
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            check(rootfs.mkdirs() || rootfs.isDirectory)
++            restoreKept(keepDir, rootfs, dropKept)
++            BionicRuntime.install(context, payload, manifest, cancelCheck, onProgress)
++            return
++        }
+         baseDir.mkdirs()
+         // The transaction owns its payload outside staging. Finish it before any
+         // cleanup, including when a different APK resumes this install.
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeManifest.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeManifest.kt
+index 187620caf0e650a7a954aa7c8383bcea352a06e8..4637d9806c2bb2d6ddfcf21d735cc72d4691682a 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeManifest.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeManifest.kt
+@@ -1,6 +1,7 @@
+ package io.github.ccch1mneyyy.dsh_app.runtime
+ 
+ import android.content.Context
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import org.json.JSONObject
+ 
+ data class RuntimeArchive(
+@@ -33,6 +34,7 @@ data class RuntimeManifest(
+         const val ASSET_DIR = "runtime"
+ 
+         fun load(context: Context): RuntimeManifest {
++            if (BuildConfig.DSH_GEEK_BUILD) return BionicRuntime.manifest(context)
+             val text = context.assets.open("$ASSET_DIR/manifest.json").bufferedReader().use { it.readText() }
+             return fromJson(JSONObject(text))
+         }
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
+index e0dcf7fddc610a8550d6d51306960cde35adc1c6..690b8b73f9635cd489fc3b124502bc278333e754 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
+@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
+ import java.util.concurrent.atomic.AtomicBoolean
+ import android.provider.Settings
+ import io.github.ccch1mneyyy.dsh_app.MainActivity
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import io.flutter.embedding.engine.plugins.FlutterPlugin
+ import io.flutter.embedding.engine.plugins.activity.ActivityAware
+ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+@@ -110,6 +111,18 @@ class RuntimePlugin :
+     }
+ 
+     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
++        if (BuildConfig.DSH_GEEK_BUILD) {
++            when (call.method) {
++                "guestRoot" -> return result.success(java.io.File(appContext.filesDir, "runtime/rootfs").canonicalPath)
++                "start" -> if (!call.argument<Map<*, *>>("env").isNullOrEmpty() || call.argument<Boolean>("phoneStorage") == true ||
++                    call.argument<String>("mode") !in listOf(null, "normal")) return result.error("launch_method_unavailable", "Bionic requires a private normal launch", null)
++                "install", "stop", "reset", "getStatus", "getLogs", "getLogSnapshot", "failureLog", "networkMetered" -> Unit
++                "turnRunning", "publishDiagnostics" -> return result.success(null)
++                "lastKnownGood" -> return result.success(mapOf("available" to false))
++                "safePreflight" -> return result.success(emptyList<Any>())
++                else -> return result.notImplemented()
++            }
++        }
+         when (call.method) {
+             "getStatus" -> result.success(controller.status())
+             "publishDiagnostics" -> {
+diff --git a/app/android/app/src/main/res/xml/shortcuts.xml b/app/android/app/src/main/res/xml/shortcuts.xml
+index 3167b8b908a4e0029869ec079822e02af7e8e61e..e053f95c099ddf2e081de9eb543c9c7cf22c9e44 100644
+--- a/app/android/app/src/main/res/xml/shortcuts.xml
++++ b/app/android/app/src/main/res/xml/shortcuts.xml
+@@ -2,8 +2,8 @@
+ <!-- Long-press on the launcher icon: 新对话 and 语音输入 (static), then up to three recent
+      conversations (dynamic, shortcuts/ShortcutsPlugin.kt). All go through the non-exported
+      shortcuts/EntryActivity; launchers start shortcuts as this app, so it needs no export.
+-     targetPackage is the applicationId; side test builds (the side option of build-apk.sh) get a copy
+-     with their own, written by app/build.gradle.kts. -->
++     targetPackage is the applicationId; app/build.gradle.kts rewrites it for side/run releases
++     and all Geek builds. The class and action names belong to the shared frontend. -->
+ <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+     <shortcut
+         android:shortcutId="new_chat"
+diff --git a/app/android/settings.gradle.kts b/app/android/settings.gradle.kts
+index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb3431919add0 100644
+--- a/app/android/settings.gradle.kts
++++ b/app/android/settings.gradle.kts
+@@ -25,7 +25,7 @@ pluginManagement {
+ 
+ plugins {
+     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
+-    id("com.android.application") version "9.1.0" apply false
++    id("com.android.application") version (if (System.getenv("DSH_GEEK_BUILD") == "1") "9.1.1" else "9.1.0") apply false
+     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+ }
+ 
+diff --git a/app/lib/main_offline.dart b/app/lib/main_offline.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..ad4f95f4a25340831c62d57a74e331e393afc5a2
+--- /dev/null
++++ b/app/lib/main_offline.dart
+@@ -0,0 +1,483 @@
++import 'dart:async';
++import 'dart:convert';
++
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++
++import 'l10n/l10n.dart';
++import 'themes/accent.dart';
++import 'themes/palette.dart';
++import 'themes/semantic_colors.dart';
++import 'ui/chat/secret_mask.dart';
++import 'ui/chat/widgets/composer_row.dart';
++import 'ui/chat/widgets/whale_tail.dart';
++import 'ui/settings/appearance/hue_slider.dart';
++import 'ui/theme/app_icons.dart';
++import 'ui/theme/shapes.dart';
++import 'ui/theme/typography.dart';
++
++Future<void> main() async {
++  final binding = WidgetsFlutterBinding.ensureInitialized();
++  final locale = AppLocale.resolve(null, binding.platformDispatcher.locales);
++  AppLocale.use(locale);
++  final json = await rootBundle.loadString('assets/demo/demo_${locale.languageCode}.arb');
++  runApp(OfflineChatApp(Map<String, String>.from(jsonDecode(json) as Map), locale));
++}
++
++class OfflineChatApp extends StatefulWidget {
++  const OfflineChatApp(this.copy, this.locale, {super.key});
++  final Map<String, String> copy;
++  final Locale locale;
++  @override
++  State<OfflineChatApp> createState() => _OfflineChatAppState();
++}
++
++class _OfflineChatAppState extends State<OfflineChatApp> {
++  double hue = 267;
++  bool? dark;
++
++  @override
++  Widget build(BuildContext context) {
++    final accent = AppAccent.derive(AppAccent.hueColor(hue % 360));
++    ThemeData theme(Brightness brightness) => ThemeData(
++      textTheme: AppType.textTheme,
++      colorScheme: brightness == Brightness.dark ? DshPalette.darkScheme(accent) : DshPalette.lightScheme(accent),
++      extensions: [DshColors.forAccent(brightness, accent)],
++    );
++    return MaterialApp(
++      title: widget.copy['title']!,
++      locale: widget.locale,
++      supportedLocales: AppLocale.supported,
++      localizationsDelegates: L10n.localizationsDelegates,
++      theme: theme(Brightness.light),
++      darkTheme: theme(Brightness.dark),
++      themeMode: dark == null
++          ? ThemeMode.system
++          : dark!
++          ? ThemeMode.dark
++          : ThemeMode.light,
++      home: _Home(
++        copy: widget.copy,
++        hue: hue,
++        onHue: (v) => setState(() => hue = v),
++        onDark: (v) => setState(() => dark = v),
++      ),
++    );
++  }
++}
++
++class _Turn {
++  _Turn(this.message);
++  final String message;
++  String? reply;
++  String? notice;
++}
++
++class _Home extends StatefulWidget {
++  const _Home({required this.copy, required this.hue, required this.onHue, required this.onDark});
++  final Map<String, String> copy;
++  final double hue;
++  final ValueChanged<double> onHue;
++  final ValueChanged<bool> onDark;
++  @override
++  State<_Home> createState() => _HomeState();
++}
++
++class _HomeState extends State<_Home> with WidgetsBindingObserver {
++  static const channel = MethodChannel('com.dshtermux/workspace');
++  final draft = TextEditingController();
++  final turns = <_Turn>[];
++  final scroll = ScrollController();
++  _Turn? pending;
++  bool cancelling = false;
++  int page = 0, credentialCheck = 0;
++  String? credentialHint = 'checking'; // null only after native confirms a saved key.
++  Completer<bool>? approval;
++  DialogRoute<bool>? dialog;
++  String t(String key) => widget.copy[key]!;
++
++  @override
++  void initState() {
++    super.initState();
++    WidgetsBinding.instance.addObserver(this);
++    channel.setMethodCallHandler(hostCall);
++    refreshKey();
++  }
++
++  @override
++  void didChangeAppLifecycleState(AppLifecycleState state) {
++    if (state == AppLifecycleState.resumed) {
++      refreshKey();
++    } else {
++      dismissApproval();
++    }
++  }
++
++  Future<void> refreshKey() async {
++    final generation = ++credentialCheck;
++    setState(() => credentialHint = 'checking');
++    String? hint;
++    try {
++      if (await channel.invokeMethod<bool>('hasCredential').timeout(const Duration(seconds: 5)) != true)
++        hint = 'no_key';
++    } on Exception {
++      hint = 'missing';
++    }
++    if (mounted && generation == credentialCheck) setState(() => credentialHint = hint);
++  }
++
++  Future<Object?> hostCall(MethodCall call) async {
++    if (call.method == 'dismissApproval') {
++      dismissApproval();
++      return null;
++    }
++    if (call.method != 'approveRead') throw MissingPluginException();
++    final args = call.arguments;
++    final name = args is Map ? args['name'] : null;
++    if (name is! String ||
++        name.isEmpty ||
++        !mounted ||
++        pending == null ||
++        approval != null ||
++        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
++      return false;
++
++    final answer = approval = Completer<bool>();
++    final route = dialog = DialogRoute<bool>(
++      context: context,
++      builder: (_) => AlertDialog(
++        scrollable: true,
++        shape: AppShape.dialog,
++        title: Text(t('approval')),
++        content: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: [
++            Text(name, style: AppType.mono(size: 16)),
++            const SizedBox(height: 12),
++            Text(t('disclosure')),
++          ],
++        ),
++        actions: [
++          TextButton(
++            autofocus: true,
++            onPressed: () {
++              if (approval == answer) dismissApproval();
++            },
++            child: Text(t('reject')),
++          ),
++          FilledButton(
++            onPressed: () {
++              if (approval == answer)
++                dismissApproval(allow: WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed);
++            },
++            child: Text(t('allow')),
++          ),
++        ],
++      ),
++    );
++    Navigator.of(context).push(route).then((_) {
++      if (approval == answer) dismissApproval();
++    });
++    final timer = Timer(const Duration(seconds: 60), () {
++      if (approval == answer) dismissApproval();
++    });
++    try {
++      return await answer.future;
++    } finally {
++      timer.cancel();
++    }
++  }
++
++  void dismissApproval({bool allow = false, bool disposing = false}) {
++    final route = dialog;
++    final answer = approval;
++    approval = null;
++    dialog = null;
++    answer?.complete(allow && route?.isCurrent == true);
++    void remove() {
++      if (route != null && route.isActive) route.navigator!.removeRoute(route);
++    }
++
++    if (disposing) {
++      WidgetsBinding.instance.addPostFrameCallback((_) => remove());
++    } else {
++      remove();
++    }
++  }
++
++  // Only a suffix of whole, successful exchanges is replayed. Budget the
++  // encoded payload (including escaping), not the number of visible glyphs.
++  List<Map<String, String>> history() {
++    final result = <Map<String, String>>[];
++    var budget = 24 * 1024;
++    for (final turn in turns.reversed) {
++      if (turn.notice != null || turn.reply == null) continue;
++      final pair = [
++        {'role': 'user', 'content': turn.message},
++        {'role': 'assistant', 'content': turn.reply!},
++      ];
++      budget -= utf8.encode(jsonEncode(pair)).length;
++      if (budget < 0 || turn.reply!.length > 8192) break;
++      result.insertAll(0, pair);
++      if (result.length == 16) break;
++    }
++    return result;
++  }
++
++  Future<void> send() async {
++    final message = draft.text.trim();
++    if (pending != null || cancelling || credentialHint != null || message.isEmpty || message.length > 4096) return;
++    final args = {'message': message, 'history': history()};
++    final turn = _Turn(message);
++    setState(() {
++      turns.add(turn);
++      if (turns.length > 32) turns.removeAt(0);
++      pending = turn;
++      draft.clear();
++    });
++    FocusManager.instance.primaryFocus?.unfocus();
++    if (scroll.hasClients) scroll.jumpTo(0);
++    try {
++      final result = await channel.invokeMethod<Object?>('sendTurn', args).timeout(const Duration(minutes: 6));
++      if (!mounted || pending != turn) return;
++      switch (result) {
++        case {'status': 'reply', 'text': String reply} when reply.isNotEmpty && reply.length <= 65536:
++          turn.reply = reply;
++        case {'status': 'denied', 'text': String reason}:
++          turn.notice = 'denied';
++          if (reason.isNotEmpty && reason.length <= 4096) turn.reply = reason;
++        default:
++          turn.notice = 'failed';
++      }
++    } on TimeoutException {
++      if (mounted && pending == turn) await cancel(notice: 'failed');
++    } on PlatformException catch (e) {
++      if (!mounted || pending != turn) return;
++      turn.notice = switch (e.code) {
++        'no_key' || 'busy' || 'cancelled' => e.code,
++        _ => 'failed',
++      };
++      if (e.code == 'no_key') {
++        credentialCheck++;
++        credentialHint = 'no_key';
++      }
++    } on MissingPluginException {
++      turn.notice = 'missing';
++    } finally {
++      if (mounted && pending == turn) {
++        dismissApproval();
++        setState(() => pending = null);
++      }
++    }
++  }
++
++  Future<void> cancel({String notice = 'cancelled'}) async {
++    final turn = pending;
++    if (turn == null) return;
++    dismissApproval();
++    setState(() {
++      pending = null;
++      cancelling = true;
++      turn.notice = notice;
++    });
++    try {
++      await channel.invokeMethod<void>('cancelTurn').timeout(const Duration(seconds: 5));
++    } on Exception {
++      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('failed'))));
++    } finally {
++      if (mounted) setState(() => cancelling = false);
++    }
++  }
++
++  void reset() {
++    if (pending != null) unawaited(cancel());
++    setState(() {
++      turns.clear();
++      draft.clear();
++    });
++  }
++
++  Future<void> workspace() async {
++    try {
++      await channel.invokeMethod<void>('openWorkspace');
++    } on Exception {
++      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('workspaceFailed'))));
++    }
++  }
++
++  @override
++  void dispose() {
++    WidgetsBinding.instance.removeObserver(this);
++    channel.setMethodCallHandler(null);
++    dismissApproval(disposing: true);
++    if (pending != null) unawaited(channel.invokeMethod<void>('cancelTurn').catchError((Object _) {}));
++    draft.dispose();
++    scroll.dispose();
++    super.dispose();
++  }
++
++  Widget turnRow(BuildContext context, _Turn turn) {
++    final colors = Theme.of(context).colorScheme;
++    final style = AppType.chatBody(context, color: colors.onSurface);
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: [
++        Align(
++          alignment: Alignment.centerRight,
++          child: Semantics(
++            container: true,
++            label: t('user'),
++            child: DecoratedBox(
++              decoration: ShapeDecoration(shape: AppShape.bubble, color: colors.surfaceContainerHighest),
++              child: Padding(
++                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
++                child: SecretText(turn.message, style: style),
++              ),
++            ),
++          ),
++        ),
++        const SizedBox(height: AppSpace.inTurn),
++        if (turn.notice != null || turn == pending)
++          Semantics(
++            liveRegion: true,
++            child: Text(t(turn.notice ?? 'pending'), style: Theme.of(context).textTheme.labelLarge),
++          ),
++        if (turn.reply != null)
++          Semantics(
++            container: true,
++            liveRegion: true,
++            label: turn.notice == null ? t('assistant') : null,
++            child: SecretText(turn.reply!, style: style),
++          ),
++        const SizedBox(height: AppSpace.betweenTurns),
++      ],
++    );
++  }
++
++  Widget chat(BuildContext context) {
++    final theme = Theme.of(context);
++    return Column(
++      children: [
++        Expanded(
++          child: ListView.builder(
++            controller: scroll,
++            reverse: true,
++            padding: const EdgeInsets.all(AppSpace.gutter),
++            itemCount: turns.length + 1,
++            itemBuilder: (context, index) {
++              if (index < turns.length) return turnRow(context, turns[turns.length - index - 1]);
++              return Padding(
++                padding: const EdgeInsets.only(bottom: 24),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(t('model'), style: AppType.display()),
++                    const SizedBox(height: 8),
++                    Text(t('intro')),
++                  ],
++                ),
++              );
++            },
++          ),
++        ),
++        if (credentialHint case final hint?)
++          Padding(
++            padding: const EdgeInsets.symmetric(horizontal: 16),
++            child: Row(
++              children: [
++                Expanded(
++                  child: Semantics(liveRegion: true, child: Text(t(hint), style: theme.textTheme.bodySmall)),
++                ),
++                IconButton(onPressed: workspace, tooltip: t('workspace'), icon: const Icon(AppIcons.openExternal)),
++              ],
++            ),
++          ),
++        Container(
++          margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
++          padding: const EdgeInsets.fromLTRB(18, 4, 4, 4),
++          decoration: ShapeDecoration(shape: AppShape.dialog, color: theme.colorScheme.surfaceContainerHigh),
++          child: ComposerRow(
++            field: TextField(
++              controller: draft,
++              minLines: 1,
++              maxLines: 4,
++              maxLength: 4096,
++              inputFormatters: [TextInputFormatter.withFunction((old, next) => next.text.length <= 4096 ? next : old)],
++              enableIMEPersonalizedLearning: false,
++              decoration: InputDecoration(border: InputBorder.none, labelText: t('message'), counterText: ''),
++              onChanged: (_) => setState(() {}),
++            ),
++            sendKey: IconButton.filled(
++              tooltip: t(pending != null ? 'cancel' : 'send'),
++              onPressed: pending != null
++                  ? () => cancel()
++                  : cancelling || credentialHint != null || draft.text.trim().isEmpty || draft.text.trim().length > 4096
++                  ? null
++                  : send,
++              icon: Icon(pending == null ? AppIcons.send : AppIcons.stopGenerating),
++            ),
++          ),
++        ),
++      ],
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    return Scaffold(
++      appBar: AppBar(
++        title: Row(
++          children: [
++            WhaleTail(still: pending == null, color: whaleColorFor(theme.brightness)),
++            const SizedBox(width: 8),
++            Text(t('title'), style: AppType.wordmark()),
++          ],
++        ),
++        actions: [
++          if (page == 0) IconButton(onPressed: reset, tooltip: t('reset'), icon: const Icon(Icons.clear_all)),
++          IconButton(onPressed: workspace, tooltip: t('workspace'), icon: const Icon(AppIcons.openExternal)),
++        ],
++      ),
++      body: SafeArea(
++        child: Center(
++          child: ConstrainedBox(
++            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
++            child: IndexedStack(
++              index: page,
++              children: [
++                chat(context),
++                ListView(
++                  padding: const EdgeInsets.all(20),
++                  children: [
++                    Text(t('hue'), style: theme.textTheme.titleMedium),
++                    HueSlider(hue: widget.hue, brightness: theme.brightness, onChanged: widget.onHue),
++                    SwitchListTile(
++                      contentPadding: EdgeInsets.zero,
++                      title: Text(t('dark')),
++                      value: theme.brightness == Brightness.dark,
++                      onChanged: widget.onDark,
++                    ),
++                    Text(t('note'), style: theme.textTheme.bodySmall),
++                  ],
++                ),
++              ],
++            ),
++          ),
++        ),
++      ),
++      bottomNavigationBar: NavigationBar(
++        selectedIndex: page,
++        onDestinationSelected: (v) {
++          FocusManager.instance.primaryFocus?.unfocus();
++          setState(() => page = v);
++        },
++        destinations: [
++          NavigationDestination(icon: const Icon(AppIcons.chat), label: t('chat')),
++          NavigationDestination(icon: const Icon(Icons.palette_outlined), label: t('settings')),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/app/lib/runtime/local_paths.dart b/app/lib/runtime/local_paths.dart
+index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19eec62687a 100644
+--- a/app/lib/runtime/local_paths.dart
++++ b/app/lib/runtime/local_paths.dart
+@@ -17,8 +17,7 @@ class LocalPaths {
+ 
+   static String? _root;
+ 
+-  /// The directory that stands for `/` on HarmonyOS. Null on Android, where
+-  /// the guest root moves with the install ([GuestFs.local] looks it up).
++  /// Physical layout root for a native engine. Null for guest-based Android builds.
+   static String? get root => _root;
+ 
+   /// Whether the engine sees real paths and has no guest around it.
+@@ -34,7 +33,8 @@ class LocalPaths {
+   /// iOS). Without an answer the paths stay Android's and the engine refuses them,
+   /// which shows up as a failed session rather than a wrong folder.
+   static Future<void> load({bool? ohos, MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
+-    if (!(ohos ?? (Platform.operatingSystem == 'ohos' || Platform.isIOS))) return;
++    const geek = String.fromEnvironment('DSH_GEEK_BUILD') == '1';
++    if (!(ohos ?? (Platform.operatingSystem == 'ohos' || Platform.isIOS || (geek && Platform.isAndroid)))) return;
+     try {
+       final root = await channel.invokeMethod<String>('guestRoot');
+       if (root != null && root.startsWith('/')) _root = root;
+diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
+index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb692564a8 100644
+--- a/app/lib/ui/chat/composer.dart
++++ b/app/lib/ui/chat/composer.dart
+@@ -27,6 +27,7 @@ import '../theme/theme.dart';
+ import 'voice/voice_controller.dart';
+ import 'voice/voice_widgets.dart';
+ import 'widgets/quote_chip.dart' show ClosingTrayChild;
++import 'widgets/composer_row.dart';
+ 
+ /// The editor's line height, as a multiple of its font size.
+ const _lineHeight = 1.45;
+@@ -661,16 +662,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+               ),
+             );
+             final row = footer == null
+-                ? Row(
+-                    crossAxisAlignment: CrossAxisAlignment.end,
+-                    children: [
+-                      if (leadingKey != null) ...[leadingKey, const SizedBox(width: 8)],
+-                      Expanded(child: field),
+-                      const SizedBox(width: 8),
+-                      accessorySlot,
+-                      sendKey,
+-                    ],
+-                  )
++                ? ComposerRow(field: field, leading: leadingKey, accessory: accessorySlot, sendKey: sendKey)
+                 : _ComposerRows(
+                     open: _open,
+                     onRestWidthChanged: _onRestWidthChanged,
+diff --git a/app/lib/ui/chat/question_reply.dart b/app/lib/ui/chat/question_reply.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..921f10b2c9b2f20712cef4dbd28f913147b31f13
+--- /dev/null
++++ b/app/lib/ui/chat/question_reply.dart
+@@ -0,0 +1 @@
++typedef QuestionReply = ({String id, String question, String answer});
+diff --git a/app/lib/ui/chat/secret_mask.dart b/app/lib/ui/chat/secret_mask.dart
+index 9f441afd33df512f569a70b8fbfd4907399b347e..b6f6fb82f949921464112712d20270a9a4878426 100644
+--- a/app/lib/ui/chat/secret_mask.dart
++++ b/app/lib/ui/chat/secret_mask.dart
+@@ -9,7 +9,7 @@ import 'package:flutter/rendering.dart';
+ 
+ import '../../diagnostics/secret_mask.dart';
+ import '../../l10n/l10n.dart';
+-import '../theme/theme.dart';
++import '../theme/typography.dart';
+ 
+ export '../../diagnostics/secret_mask.dart';
+ 
+diff --git a/app/lib/ui/chat/tool_view.dart b/app/lib/ui/chat/tool_view.dart
+index 40c6881cb97e331149ee144ae9a62b8328fd797e..0cd265e29cb5b176b65d779255f3319908b5b42a 100644
+--- a/app/lib/ui/chat/tool_view.dart
++++ b/app/lib/ui/chat/tool_view.dart
+@@ -9,6 +9,9 @@ import 'dsh_ui/dsh_ui_plugin.dart';
+ import '../../state/sessions_state.dart' show localWorkspaceDir;
+ import 'render/code_block.dart' show languageForPath;
+ import 'render/diff_view.dart';
++import 'question_reply.dart';
++
++export 'question_reply.dart';
+ 
+ /// 插件工具的原生卡片(结果 meta 里的 `dsh-go/view`,见
+ /// `docs/design/native-plugins-views.md` §8):null = 没有;
+@@ -35,8 +38,6 @@ MediaMeta? toolMedia(ToolChatItem item) {
+ 
+ final _media = Expando<(MediaMeta?,)>('media');
+ 
+-typedef QuestionReply = ({String id, String question, String answer});
+-
+ final _questionReplies = Expando<List<QuestionReply>>('question replies');
+ 
+ /// A durable receipt, only from a successful question tool's saved answer.
+diff --git a/app/lib/ui/chat/widgets/composer_row.dart b/app/lib/ui/chat/widgets/composer_row.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..32b3d2bec47e2d6ce3c0206bf31329e8aae1defd
+--- /dev/null
++++ b/app/lib/ui/chat/widgets/composer_row.dart
+@@ -0,0 +1,25 @@
++// SPDX-FileCopyrightText: 2026 CikeSeven
++// SPDX-License-Identifier: MIT
++// See THIRD_PARTY_NOTICES.md.
++
++import 'package:flutter/widgets.dart';
++
++/// The single-row composer, without the optional expanding footer.
++class ComposerRow extends StatelessWidget {
++  const ComposerRow({super.key, required this.field, required this.sendKey, this.leading, this.accessory});
++
++  final Widget field, sendKey;
++  final Widget? leading, accessory;
++
++  @override
++  Widget build(BuildContext context) => Row(
++    crossAxisAlignment: CrossAxisAlignment.end,
++    children: [
++      if (leading != null) ...[leading!, const SizedBox(width: 8)],
++      Expanded(child: field),
++      const SizedBox(width: 8),
++      ?accessory,
++      sendKey,
++    ],
++  );
++}
+diff --git a/app/lib/ui/chat/widgets/question_reply_card.dart b/app/lib/ui/chat/widgets/question_reply_card.dart
+index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee1633ff6756 100644
+--- a/app/lib/ui/chat/widgets/question_reply_card.dart
++++ b/app/lib/ui/chat/widgets/question_reply_card.dart
+@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
+ 
+ import '../../../l10n/l10n.dart';
+ import '../../theme/app_icons.dart';
+-import '../../theme/theme.dart';
++import '../../theme/shapes.dart';
++import '../../theme/typography.dart';
++import '../question_reply.dart';
+ import '../secret_mask.dart';
+-import '../tool_view.dart';
+ 
+ /// Readable answers from the saved tool result; no optimistic user message.
+ class QuestionReplyCard extends StatelessWidget {
+diff --git a/app/lib/ui/settings/appearance/hue_slider.dart b/app/lib/ui/settings/appearance/hue_slider.dart
+index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80211ae768 100644
+--- a/app/lib/ui/settings/appearance/hue_slider.dart
++++ b/app/lib/ui/settings/appearance/hue_slider.dart
+@@ -3,7 +3,7 @@
+ import 'package:flutter/material.dart';
+ 
+ import '../../../l10n/l10n.dart';
+-import '../../theme/theme.dart';
++import '../../theme/accent.dart';
+ 
+ /// The hue wheel and the hue track: guarded colours every 15°, per brightness.
+ List<Color> hueWheelColors(Brightness brightness) => _wheels[brightness] ??= [
+diff --git a/app/lib/ui/settings/settings_screen.dart b/app/lib/ui/settings/settings_screen.dart
+index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80de3951c61 100644
+--- a/app/lib/ui/settings/settings_screen.dart
++++ b/app/lib/ui/settings/settings_screen.dart
+@@ -1,6 +1,7 @@
+ import 'dart:async';
+ 
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
+@@ -293,6 +294,22 @@ class SettingsScreen extends ConsumerWidget {
+               value: StatusChip(tone: engine.tone, label: engine.label),
+               onTap: () => _push(context, const EngineScreen()),
+             ),
++            if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1' && ref.watch(operatingSystemProvider) == 'android')
++              SettingsTile(
++                icon: AppIcons.workspace,
++                tint: SettingsHues.hosts,
++                title: l10n.viewWorkspace,
++                value: Text(l10n.commonThisPhone),
++                onTap: () async {
++                  try {
++                    await const MethodChannel('dsh/app').invokeMethod<void>('openGeekWorkspace');
++                  } on Exception {
++                    if (context.mounted) {
++                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.viewArtifactOpenFailed)));
++                    }
++                  }
++                },
++              ),
+             SettingsTile(
+               icon: AppIcons.remoteHosts,
+               tint: SettingsHues.hosts,
+diff --git a/app/tool/full_frontend/build.py b/app/tool/full_frontend/build.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d10be5f9c578051c6544b164ba419af074ab8a66
+--- /dev/null
++++ b/app/tool/full_frontend/build.py
+@@ -0,0 +1,128 @@
++"""Offline Termux frontend build. Run: python3 tool/full_frontend/build.py [release|debug|assets]."""
++
++import filecmp
++import os
++import resource
++import shlex
++import shutil
++import signal
++import subprocess
++import sys
++import tempfile
++import time
++from pathlib import Path
++
++
++here = Path(__file__).resolve().parent
++app = here.parents[1]
++tool = app.parents[1] / 'toolchain'
++sdk = tool / 'flutter/bin/cache'
++dart = sdk / 'dart-sdk/bin'
++engine = sdk / 'artifacts/engine'
++mode = sys.argv[1] if len(sys.argv) == 2 else 'release'
++if mode not in ('debug', 'release', 'assets') or len(sys.argv) > 2:
++    sys.exit(__doc__)
++run = Path(tempfile.mkdtemp(prefix=f'full-{mode}-', dir=app / 'build'))
++stage = run / 'app'
++stage.mkdir()
++print(f'Build directory: {run}', flush=True)
++
++
++def memory():
++    return {v[0][:-1]: int(v[1]) // 1024 for line in Path('/proc/meminfo').read_text().splitlines()
++            if (v := line.split())[0] in ('MemAvailable:', 'SwapFree:')}
++
++
++def child_limits():
++    os.nice(15)
++    Path('/proc/self/oom_score_adj').write_text('900')
++    os.sched_setaffinity(0, {max(os.sched_getaffinity(0))})
++    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++
++
++def build(label, *args, limit=360):
++    args = list(map(str, (tool / 'bin/host', *args)))
++    (run / f'{label}.cmd').write_text(shlex.join(args) + '\n')
++    print(label, flush=True)
++    mem = memory()
++    if mem['MemAvailable'] < 1100 or mem['SwapFree'] < 1152:
++        sys.exit(f'Not starting {label}: {mem} MiB')
++    with (run / f'{label}.log').open('w') as log, (run / f'{label}.resources').open('w') as stats:
++        start = time.monotonic()
++        p = subprocess.Popen(args, cwd=stage, stdout=log, stderr=subprocess.STDOUT,
++                             preexec_fn=child_limits, start_new_session=True)
++        try:
++            while p.poll() is None:
++                elapsed = int(time.monotonic() - start)
++                mem = memory()
++                print(elapsed, mem, file=stats, flush=True)
++                if elapsed >= limit or mem['MemAvailable'] < 640 or mem['SwapFree'] < 768:
++                    reason = f'Stopping {label} after {elapsed}s: {mem} MiB'
++                    print(reason, file=log, flush=True)
++                    sys.exit(reason)
++                time.sleep(0.5)
++        finally:
++            if p.poll() is None:
++                os.killpg(p.pid, signal.SIGKILL)
++                p.wait()
++        if p.returncode:
++            sys.exit(f'{label} exited {p.returncode}: {log.name}')
++
++
++# Copy worktree bytes (including ignored generated l10n and untracked imports),
++# never hardlink source or let a generator write through to the original.
++for name in ('lib', 'assets', 'shaders'):
++    shutil.copytree(app / name, stage / name)
++for name in ('pubspec.yaml', 'pubspec.lock', 'l10n.yaml'):
++    shutil.copy2(app / name, stage / name)
++shutil.copytree(app.parent / 'packages', run / 'packages',
++                ignore=shutil.ignore_patterns('.dart_tool', 'build', '.git'))
++for key in ('PUB_HOSTED_URL', 'FLUTTER_STORAGE_BASE_URL', 'ANDROID_HOME', 'ANDROID_SDK_ROOT',
++            'ANDROID_NDK_HOME', 'JAVA_HOME'):
++    os.environ.pop(key, None)
++build('pub', dart / 'dart', 'pub', 'get', '--offline', limit=60)
++generator = [dart / 'dartvm', '--old_gen_heap_size=768',
++             f'--packages={tool}/flutter/packages/flutter_tools/.dart_tool/package_config.json',
++              here / 'generate.dart', run]
++if mode == 'assets':
++    build('assets', *generator, 'assets', limit=180)
++    sys.exit(0)
++cached = app / 'build/full-src/app'
++registrant = Path('.dart_tool/flutter_build/dart_plugin_registrant.dart')
++l10n = Path('lib/l10n')
++inputs = [Path('.dart_tool/package_config.json'), Path('pubspec.yaml'), Path('l10n.yaml'),
++          *(path.relative_to(stage) for path in (stage / l10n).glob('*.arb')),
++          *(path.relative_to(cached) for path in (cached / l10n).glob('*.arb')),
++          *(path.relative_to(cached) for path in (cached / l10n / 'gen').glob('*.dart'))]
++if (cached / registrant).is_file() and all(
++    (cached / path).is_file() and (stage / path).is_file()
++    and filecmp.cmp(cached / path, stage / path, shallow=False) for path in inputs
++):
++    (stage / registrant).parent.mkdir(exist_ok=True)
++    shutil.copy2(cached / registrant, stage / registrant)
++    print('Reused full-src registrant and matching staged localizations', flush=True)
++else:
++    build('generate', *generator, 'generate', limit=120)
++
++reg = (stage / '.dart_tool/flutter_build/dart_plugin_registrant.dart').as_uri()
++product = mode == 'release'
++platform = engine / 'common' / ('flutter_patched_sdk_product' if product else 'flutter_patched_sdk')
++kernel = [dart / 'dartaotruntime', '--old_gen_heap_size=1408', '--new_gen_semi_max_size=8',
++          dart / 'snapshots/gen_kernel_aot.dart.snapshot', '--target=flutter',
++          '--platform', platform / 'platform_strong.dill', '--packages', stage / '.dart_tool/package_config.json',
++          '-Ddart.vm.profile=false', f'-Ddart.vm.product={str(product).lower()}',
++          f'-Dflutter.dart_plugin_registrant={reg}', '--target-os=android', '--no-embed-sources']
++entry = 'package:dsh_app/main.dart'
++raw = run / ('product.dill' if product else 'kernel_blob.bin')
++build('kernel', *kernel, '--no-aot', '--no-support-mirrors',
++      '--link-platform' if product else '--no-link-platform',
++      *([] if product else ['--enable-asserts']), '--source', reg,
++      '--source', 'package:flutter/src/dart_plugin_registrant.dart', '--output', raw, entry)
++if product:
++    build('transform', *kernel, '--from-dill', raw, '--aot', '--tfa',
++          '--recorded-usages-file', run / 'recorded_uses.json', '--output', run / 'app.dill', entry)
++    build('snapshot', engine / 'android-arm64-release/linux-arm64/gen_snapshot',
++          '--old_gen_heap_size=1920', '--snapshot_kind=app-aot-elf', '--strip',
++          f'--elf={run}/libapp.so.part', run / 'app.dill')
++    (run / 'libapp.so.part').rename(run / 'libapp.so')
++build('assets', *generator, 'assets', limit=120)
+diff --git a/app/tool/full_frontend/generate.dart b/app/tool/full_frontend/generate.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..3389ef5a84d9909bcda6b8528620369a23903093
+--- /dev/null
++++ b/app/tool/full_frontend/generate.dart
+@@ -0,0 +1,43 @@
++import 'dart:io';
++
++import 'package:flutter_tools/src/base/template.dart';
++import 'package:flutter_tools/src/build_info.dart';
++import 'package:flutter_tools/src/build_system/build_system.dart';
++import 'package:flutter_tools/src/build_system/targets/assets.dart';
++import 'package:flutter_tools/src/build_system/targets/dart_plugin_registrant.dart';
++import 'package:flutter_tools/src/build_system/targets/localizations.dart';
++import 'package:flutter_tools/src/cache.dart';
++import 'package:flutter_tools/src/context_runner.dart';
++import 'package:flutter_tools/src/globals.dart' as g;
++import 'package:flutter_tools/src/isolated/mustache_template.dart';
++import 'package:flutter_tools/src/isolated/native_assets/dart_hook_result.dart';
++
++Future<void> main(List<String> args) async {
++  if (args.length != 2 || !{'generate', 'assets'}.contains(args.last)) {
++    throw ArgumentError('Expected OUTPUT_DIR followed by generate or assets');
++  }
++  Cache.flutterRoot = Platform.environment['FLUTTER_ROOT']!;
++  await runInContext(() async {
++    final project = g.fs.currentDirectory;
++    final output = g.fs.directory(args.first);
++    final root = g.fs.directory(Cache.flutterRoot);
++    final env = Environment(
++      projectDir: project, packageConfigPath: project.childFile('.dart_tool/package_config.json').path,
++      outputDir: output, cacheDir: root.childDirectory('bin/cache'), flutterRootDir: root,
++      fileSystem: g.fs, logger: g.logger, artifacts: g.artifacts!, processManager: g.processManager,
++      platform: g.platform, analytics: g.analytics, generateDartPluginRegistry: true,
++      defines: {kTargetPlatform: 'android-arm64', kBuildMode: 'release', 'TreeShakeIcons': 'false'},
++    );
++    env.buildDir.createSync(recursive: true);
++    if (args.last == 'generate') {
++      await const GenerateLocalizationsTarget().build(env);
++      await const DartPluginRegistrantTarget().build(env);
++      return;
++    }
++    // Frontend assets only. Native hook outputs belong to the Android build.
++    await copyAssets(env, output.childDirectory('flutter_assets'),
++        dartHookResult: DartHooksResult.empty(), targetPlatform: TargetPlatform.android,
++        buildMode: BuildMode.release);
++  }, overrides: {TemplateRenderer: () => const MustacheTemplateRenderer()});
++  exit(0);
++}
+diff --git a/app/tool/offline_frontend/build.sh b/app/tool/offline_frontend/build.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8b3a63a98ea8f0faf027514af756f3ee6b5e437
+--- /dev/null
++++ b/app/tool/offline_frontend/build.sh
+@@ -0,0 +1,24 @@
++#!/data/data/com.termux/files/usr/bin/bash
++set -euo pipefail
++here=$(cd "$(dirname "$0")" && pwd)
++app=$(cd "$here/../.." && pwd)
++tool=$(cd "$app/../../toolchain" && pwd)
++stage=$app/build/offline-src
++out=$app/build/offline-arm64
++log=$app/build/frontend-logs
++mkdir -p "$stage/assets/demo" "$stage/assets/licenses" "$log" "$out"
++ln -sfn "$app/lib" "$stage/lib"
++ln -sfn "$here/test" "$stage/test"
++ln -sfn "$app/assets/whale" "$stage/assets/whale"
++ln -sfn "$app/assets/fonts" "$stage/assets/fonts"
++cp "$app/../LICENSE" "$app/../THIRD_PARTY_NOTICES.md" "$app/assets/fonts/OFL.txt" "$stage/assets/licenses/"
++cp "$here"/demo_*.arb "$stage/assets/demo/"
++cp "$here/pubspec.yaml" "$stage/"
++cd "$stage"
++unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME JAVA_HOME PUB_HOSTED_URL FLUTTER_STORAGE_BASE_URL
++timeout -k 5 60 "$tool/bin/flutter" pub get --offline > "$log/offline-pub.log" 2>&1
++timeout -k 5 240 "$tool/bin/flutter" assemble --no-version-check --verbose --resource-pool-size=1 \
++  --output="$out" -dTargetFile=lib/main_offline.dart -dBuildMode=release \
++  -dTargetPlatform=android-arm64 -dTreeShakeIcons=false android_aot_bundle_release_android-arm64 \
++  > "$log/offline-assemble.log" 2>&1
++cp "$out/arm64-v8a/app.so" "$out/arm64-v8a/libapp.so"
+diff --git a/app/tool/offline_frontend/demo_en.arb b/app/tool/offline_frontend/demo_en.arb
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd33945866ffaa01037d959d9085eecd45c5f68a
+--- /dev/null
++++ b/app/tool/offline_frontend/demo_en.arb
+@@ -0,0 +1,30 @@
++{
++  "title": "DSH Go",
++  "chat": "Chat",
++  "settings": "Appearance",
++  "model": "deepseek-flash",
++  "intro": "This chat uses only deepseek-flash with the key saved in the native workspace. Conversations stay in memory and are not saved.",
++  "checking": "Checking for a saved key…",
++  "no_key": "Save a DeepSeek API key in the native workspace to send a message.",
++  "missing": "The native chat bridge is unavailable.",
++  "busy": "The workspace is busy. Try again shortly.",
++  "cancelled": "Turn cancelled.",
++  "failed": "The turn did not finish. Check the workspace and try again.",
++  "denied": "File access denied",
++  "pending": "Waiting for a reply…",
++  "message": "Message",
++  "send": "Send message",
++  "cancel": "Cancel turn",
++  "reset": "Clear chat",
++  "user": "You",
++  "assistant": "DeepSeek",
++  "approval": "Read and send this file?",
++  "disclosure": "Allow the native workspace to read this project file and send its contents to the official DeepSeek API (api.deepseek.com) for this turn?",
++  "reject": "Reject",
++  "allow": "Allow once",
++  "hue": "Accent hue",
++  "dark": "Dark appearance",
++  "note": "Appearance changes last until you close the app.",
++  "workspace": "Open native workspace",
++  "workspaceFailed": "Could not open the native workspace."
++}
+diff --git a/app/tool/offline_frontend/demo_zh.arb b/app/tool/offline_frontend/demo_zh.arb
+new file mode 100644
+index 0000000000000000000000000000000000000000..dcecb75786d519660197d7b8c2747bd97c3a3bbf
+--- /dev/null
++++ b/app/tool/offline_frontend/demo_zh.arb
+@@ -0,0 +1,30 @@
++{
++  "title": "DSH Go",
++  "chat": "对话",
++  "settings": "外观",
++  "model": "deepseek-flash",
++  "intro": "此对话仅支持 deepseek-flash，使用保存在原生工作区的密钥。对话只在内存中保留，不会保存。",
++  "checking": "正在检查已保存的密钥…",
++  "no_key": "请先在原生工作区保存 DeepSeek API 密钥，再发送消息。",
++  "missing": "当前宿主不提供原生对话接口。",
++  "busy": "工作区正忙，请稍后重试。",
++  "cancelled": "已取消本轮。",
++  "failed": "本轮未完成，请检查工作区后重试。",
++  "denied": "已拒绝文件访问",
++  "pending": "正在等待回复…",
++  "message": "消息",
++  "send": "发送消息",
++  "cancel": "取消本轮",
++  "reset": "清空对话",
++  "user": "你",
++  "assistant": "DeepSeek",
++  "approval": "读取并发送此文件？",
++  "disclosure": "是否允许原生工作区读取这个项目文件，并在本轮将文件内容发送至 DeepSeek 官方 API（api.deepseek.com）？",
++  "reject": "拒绝",
++  "allow": "仅允许本次",
++  "hue": "强调色色相",
++  "dark": "深色外观",
++  "note": "关闭应用后，外观设置将恢复默认值。",
++  "workspace": "打开原生工作区",
++  "workspaceFailed": "无法打开原生工作区。"
++}
+diff --git a/app/tool/offline_frontend/pubspec.yaml b/app/tool/offline_frontend/pubspec.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a6b77d245808ab28cb1c9e9f6d22716a3a01f81
+--- /dev/null
++++ b/app/tool/offline_frontend/pubspec.yaml
+@@ -0,0 +1,27 @@
++name: dsh_offline_frontend
++publish_to: none
++version: 1.0.0+1
++environment:
++  sdk: ^3.13.4
++dependencies:
++  flutter:
++    sdk: flutter
++  flutter_localizations:
++    sdk: flutter
++  intl: any
++dev_dependencies:
++  flutter_test:
++    sdk: flutter
++flutter:
++  uses-material-design: true
++  assets:
++    - assets/whale/
++    - assets/licenses/
++    - assets/demo/
++  fonts:
++    - family: DshIcons
++      fonts:
++        - asset: assets/fonts/DshIcons.ttf
++    - family: JetBrainsMono
++      fonts:
++        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+diff --git a/app/tool/offline_frontend/test/chat_test.dart b/app/tool/offline_frontend/test/chat_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a18805fd3353530e93b2d8df8616e320b00947f
+--- /dev/null
++++ b/app/tool/offline_frontend/test/chat_test.dart
+@@ -0,0 +1,125 @@
++import 'dart:async';
++import 'dart:convert';
++
++import 'package:dsh_offline_frontend/main_offline.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  testWidgets('saved-key chat, bounded successful history and one-shot consent', (tester) async {
++    const channel = MethodChannel('com.dshtermux/workspace');
++    final messenger = tester.binding.defaultBinaryMessenger;
++    var hasKey = false;
++    var cancels = 0;
++    final requests = <Map>[];
++    late Completer<Object?> response;
++    messenger.setMockMethodCallHandler(channel, (call) async {
++      switch (call.method) {
++        case 'hasCredential':
++          return hasKey;
++        case 'sendTurn':
++          requests.add(call.arguments as Map);
++          response = Completer<Object?>();
++          return response.future;
++        case 'cancelTurn':
++          cancels++;
++          return null;
++        default:
++          throw MissingPluginException();
++      }
++    });
++    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
++    Future<Object?> host(String method, [Map? args]) {
++      final result = Completer<ByteData?>();
++      messenger.handlePlatformMessage(
++        channel.name,
++        channel.codec.encodeMethodCall(MethodCall(method, args)),
++        result.complete,
++      );
++      return result.future.then((bytes) => channel.codec.decodeEnvelope(bytes!));
++    }
++
++    final copy = Map<String, String>.from(jsonDecode(await rootBundle.loadString('assets/demo/demo_en.arb')) as Map);
++    await tester.pumpWidget(OfflineChatApp(copy, const Locale('en')));
++    await tester.pumpAndSettle();
++    expect(find.text(copy['no_key']!), findsOneWidget);
++    expect(requests, isEmpty);
++    hasKey = true;
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
++    await tester.pumpAndSettle();
++    Future<void> send(String text) async {
++      await tester.enterText(find.byType(TextField), text);
++      await tester.pump();
++      await tester.tap(find.byTooltip('Send message'));
++      await tester.pump();
++    }
++
++    await send('first');
++    expect(requests.single['history'], isEmpty);
++    final allow = host('approveRead', {'name': 'notes.md'});
++    await tester.pump();
++    await tester.pump(const Duration(milliseconds: 300));
++    expect(find.text('notes.md'), findsOneWidget);
++    expect(find.textContaining('api.deepseek.com'), findsOneWidget);
++    await tester.tap(find.text('Allow once'));
++    await tester.pump();
++    expect(await allow, true);
++    response.complete({'status': 'reply', 'text': 'first reply'});
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Appearance'));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('Chat'));
++    await tester.pumpAndSettle();
++    expect(find.text('first reply'), findsOneWidget);
++    await send('second');
++    final pair = [
++      {'role': 'user', 'content': 'first'},
++      {'role': 'assistant', 'content': 'first reply'},
++    ];
++    expect(requests.last['history'], pair);
++    final reject = host('approveRead', {'name': 'other.txt'});
++    await tester.pump();
++    await host('dismissApproval');
++    expect(await reject, false);
++    response.complete({'status': 'denied', 'text': 'not shared'});
++    await tester.pumpAndSettle();
++    await send('third');
++    expect(requests.last['history'], pair);
++    final background = host('approveRead', {'name': 'other.txt'});
++    await tester.pump();
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
++    expect(await background, false);
++    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
++    await tester.pump();
++    await tester.tap(find.byTooltip('Clear chat'));
++    response.complete({'status': 'reply', 'text': 'late reply'});
++    await tester.pumpAndSettle();
++    expect(cancels, 1);
++    expect(find.text('late reply'), findsNothing);
++    expect(find.text('first reply'), findsNothing);
++    expect(await host('approveRead', {'name': 'late.txt'}), false);
++    for (var i = 0; i < 10; i++) {
++      await send('question $i');
++      expect(requests.last['history'], hasLength((i > 8 ? 8 : i) * 2));
++      if (i == 9) expect(requests.last['history'].first['content'], 'question 1');
++      response.complete({'status': 'reply', 'text': 'reply $i'});
++      await tester.pumpAndSettle();
++    }
++    await send('read');
++    final expired = host('approveRead', {'name': 'notes.md'});
++    await tester.pump();
++    await tester.pump(const Duration(seconds: 61));
++    expect(await expired, false);
++    expect(find.text('Allow once'), findsNothing);
++    await tester.tap(find.byTooltip('Cancel turn'));
++    response.completeError(PlatformException(code: 'cancelled'));
++    await tester.pumpAndSettle();
++    expect(cancels, 2);
++  });
++}

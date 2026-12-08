@@ -1,4 +1,16 @@
-# V11/V12 engine fixture
+# Engine and Flutter verification
+
+## v13 Flutter results and release gate
+
+In the installed v13 Flutter UI, the first reply and a second-turn recall check passed in the same chat. In a separate write test, the tester clicked **Allow once** on the matching card; the engine recorded `allowed-once` and the resulting file contained exactly the requested bytes.
+
+**Explicit Decline did not pass.** In the intended decline case, the card disappeared before the tester could click Decline. The engine recorded `allowed-once` and the requested file was physically written. No actor was identified, and the elapsed time does not verify a timer. Until a matching explicit Decline is observed, recorded as rejected, and verified to leave the target absent, keep the write-approval release gate open. Use only disposable workspaces; do not use v13 for unattended writes.
+
+## Offline pending-approval check
+
+From the repo root, run `node --test local-api-test/pending-approval.test.cjs` with Node 24 and `PREFIX` set to the absolute installation prefix containing `lib/dsh-termux/package.json` and its matching v13 engine dependencies (`0.2.2-rc.5-termux.1`). The test reads the tracked workbench overlay and exercises the backend approval and gateway services in memory. It does not start the engine, contact a model, or write a workspace file.
+
+After 60,001 ms of virtual time the request was still pending, with no decision. Explicit caller cancellation cleared it; a late allow did not revive it. Separate explicit reject and allow cases settled as requested. This tests the backend, not Flutter input or the source of the unexpected grant.
 
 ## Standalone v13 regression checks
 
@@ -43,4 +55,4 @@ Select other modes explicitly by replacing `preflight`. Do not pass keys in inst
 
 Backend modes use a temporary app-private home and workspace, an ephemeral loopback engine and synthetic data. Only `live`, `tools` and `allow` read the saved credential for the backend; it is passed through a pipe, not argv. These modes may perform provider model listing in addition to the capped Messages requests. They start their own engine with bundled CAs, so they do not demonstrate that a production launcher or Flutter chat uses the same path.
 
-Check the reported target version, mode-specific PASS markers, `fixture_cleanup` for backend runs, and final instrumentation code `-1`. A NOTE is diagnostic, not a PASS. Normal backend teardown deletes its temporary directory; an abrupt device/process shutdown is not a verified cleanup. When finished, remove **only** `com.dshtermux.apitest`, never the target app or its data. This export makes no claim about a model response or Flutter frontend result.
+Check the reported target version, mode-specific PASS markers, `fixture_cleanup` for backend runs, and final instrumentation code `-1`. A NOTE is diagnostic, not a PASS. Normal backend teardown deletes its temporary directory; an abrupt device/process shutdown is not a verified cleanup. When finished, remove **only** `com.dshtermux.apitest`, never the target app or its data. These backend runs are not evidence of a Flutter frontend result.

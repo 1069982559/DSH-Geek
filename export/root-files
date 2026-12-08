@@ -52,6 +52,7 @@ local-api-test/assets/v11.yml
 local-api-test/build-export.sh
 local-api-test/check-engine.py
 local-api-test/export/AndroidManifest.xml
+local-api-test/pending-approval.test.cjs
 local-api-test/standard-create.cjs
 toolchain/README.md
 toolchain/bin/dart

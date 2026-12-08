@@ -1,5 +1,5 @@
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dba169506ccc20b58afcc3b465f433de8de7edab 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..d4431b5e3434f75a56d2b9b9fa9eeb9e79772053 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -107,7 +107,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..dba169506ccc20b58afcc3b465f433de
 -        targetSdk = 28
 -        versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
 +        targetSdk = if (geekBuild) 34 else 28
-+        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(11)
++        versionCode = if (geekBuild) flutter.versionCode.coerceAtLeast(12)
 +            else flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
          versionName = flutter.versionName
      }
@@ -270,10 +270,10 @@ index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..3e55cfe997a2cd90f79191c19fd30c81
                      "sharePage" to CompanionAssistant.sharePage(this),
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..57ef6a8ff985766b16d2d53f07b936b062e688ce
+index 0000000000000000000000000000000000000000..c7eb6b1e691d9d8cdd543551c572efbaa2e0c6ac
 --- /dev/null
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,184 @@
 +package io.github.ccch1mneyyy.dsh_app.runtime
 +
 +import android.content.Context
@@ -386,7 +386,8 @@ index 0000000000000000000000000000000000000000..57ef6a8ff985766b16d2d53f07b936b0
 +            Files.deleteIfExists(link)
 +            Files.createSymbolicLink(link, File(lib, target).toPath())
 +        }
-+        return ProcessBuilder(File(lib, "libdshnode.so").path, "--require", File(dir, "owner.cjs").path,
++        // Use Node's public roots; the Termux build's default trust fails in the APK UID.
++        return ProcessBuilder(File(lib, "libdshnode.so").path, "--use-bundled-ca", "--require", File(dir, "owner.cjs").path,
 +            File(dir, "lib/bin.js").path, "web", "--patch", File(dir, "workbench.yml").path,
 +            "--host", "127.0.0.1", "--port", "0", "--no-open").directory(workspace).apply {
 +            environment().apply {

@@ -17,6 +17,9 @@ full-android-build/build.sh
 full-android-build/check-aot.py
 full-android-build/native-assets.dart
 full-android-build/prebuilt.gradle
+full-android-build/rk-compile.sh
+full-android-build/rk-snapshot-host.sh
+full-android-build/rk-src.py
 full-android-build/run
 full-android-build/stage.py
 full-runtime/owner.cjs
@@ -40,6 +43,14 @@ g1/src/ProbeRunner.java
 g1/src/TerminalPane.java
 g1/stage-engine.py
 g1/stage-runtime.py
+local-api-test/README.md
+local-api-test/V11Live.java
+local-api-test/V11Setup.java
+local-api-test/assets/v11-guard.cjs
+local-api-test/assets/v11.cjs
+local-api-test/assets/v11.yml
+local-api-test/build-export.sh
+local-api-test/export/AndroidManifest.xml
 toolchain/README.md
 toolchain/bin/dart
 toolchain/bin/flutter

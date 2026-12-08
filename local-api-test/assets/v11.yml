@@ -1,0 +1,32 @@
+- id: tool-working-directory
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: llm-retry
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: llm-deepseek
+  config:
+    baseURL: https://api.deepseek.com/anthropic
+    maxTokens: 160
+    reasoningEffort: off
+- id: permission
+  config:
+    defaultPreset: read-only
+    presets:
+      read-only: { sandbox: read-only, approval: ask }
+- insert:
+    - id: preset-smoke
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: smoke
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config: {prefix: 'Follow the user exactly and reply briefly.', complete: true, includeRuntimeContext: false}
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config: {read: false, readImage: false, write: true, edit: false, applyPatch: false}

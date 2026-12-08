@@ -26,9 +26,19 @@ The script needs Bash and Git. It fetches just the pinned commit of `ccch1mneyyy
 
 For local engineering signing, provision `g1/build/local-probe.keystore.pass` privately (single line, owner-only permissions). The export builders read the file, never a checked-in password. The alias is `probe`; where an existing signature is required, provision the corresponding keystore separately. G1 can generate a new local signer for a standalone test, but it will not match the pinned APK. Neither signer nor password belongs in version control.
 
+## Engine Fixture
+
+See [the separate tester](local-api-test/README.md) for signing, fixture contents, preflight, and opt-in backend checks. Those checks are not end-to-end Flutter frontend tests.
+
+## Optional ARM64 Compiler
+
+The G98 compiler scripts operate on local directories, not a provisioned worker. With a matching offline Pub resolution under `dsh-go/app/build/full-src`, generated plugin registrant and localizations, pinned Flutter/engine SDK, populated package cache, and an existing `full-android-build/downloads` directory, `python3 full-android-build/rk-src.py` prepares a local compiler-input archive. It includes dependency Dart sources and a product platform binary: do not commit it, publish it, or assume its contents are reviewed merely because the script is tracked.
+
+In a fresh private build directory, inspect the locally generated bundle, unpack it to `src/`, and run `bash /path/to/rk-compile.sh kernel` on glibc Linux ARM64 with sufficient RAM (6 to 8 GiB Dart heap). The script checks the entrypoint, SDK and product platform. Its `out/app.dill` and checksum are inputs to `x64-aot` on glibc x86-64 or `phone-aot` on compatible Android ARM64 with the pinned `PHONE_GEN_SNAPSHOT`. The optional `rk-snapshot-host.sh` expects `rk-compile.sh` in the working directory and a compatible Debian host with authenticated APT metadata; it extracts current candidate packages rather than pinning a distro snapshot. Public downloads may be needed. Only after validating the resulting `out/libapp.so` with `full-android-build/check-aot.py` should it be supplied as `full-android-build/rk-out/libapp.so` for the corresponding build. No SDK, archive, kernel, AOT output, worker access or transport configuration is included.
+
 ## Maintain the Baseline
 
-Coordinate a stable snapshot before refreshing. The root ignores new files by default, including the nested checkout, SDKs, caches, packages, signing material, logs, home directories, device records and worker scripts. Never use a recursive forced add. For a new source file, review it and add its exact path to the appropriate manifest first.
+Coordinate a stable snapshot before refreshing. The root ignores new files by default, including the nested checkout, SDKs, caches, packages, signing material, logs, home directories, device records and private worker configuration. Never use a recursive forced add. For a new source file, review it and add its exact path to the appropriate manifest first.
 
 ```sh
 candidate=$(mktemp)

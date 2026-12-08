@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dshtermux.apitest">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <instrumentation android:name=".V11Live" android:targetPackage="com.dshtermux" android:targetProcesses="com.dshtermux:input_probe" />
+    <application android:label="DSH engine fixture" android:allowBackup="false" />
+</manifest>

@@ -174,7 +174,7 @@ if [[ -n ${PREFIX:-} ]]; then
 fi
 cd "$S/app/android"
 timeout -k 15 "$gradle_timeout" "$G" --no-daemon --no-parallel --max-workers=1 --console=plain \
-    "-Dorg.gradle.jvmargs=-Xmx$gradle_heap -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=96m -XX:+UseSerialGC" \
+    "-Dorg.gradle.jvmargs=-Xmx$gradle_heap -XX:MaxMetaspaceSize=640m -XX:ReservedCodeCacheSize=96m -XX:+UseSerialGC" \
     -Dorg.gradle.internal.http.connectionTimeout=10000 -Dorg.gradle.internal.http.socketTimeout=20000 \
     -Pkotlin.compiler.execution.strategy=in-process -Pandroid.builder.sdkDownload=false \
     -Ptarget-platform=android-arm64 -Ptarget=lib/main.dart "-Pdart-defines=$(printf 'DSH_GEEK_BUILD=1' | base64)" \

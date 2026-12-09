@@ -5,3 +5,18 @@ __pycache__/
 # Baseline is deny-by-default. New files require an explicit path and review.
 *
 !.gitignore
+!/single-apk/
+!/single-apk/README.md
+!/single-apk/build.py
+!/single-apk/R.java
+!/single-apk/TerminalActivity.java
+!/single-apk/TermuxInstaller.java
+!/single-apk/tests/
+!/single-apk/tests/guest-terminal-smoke.bash
+!/single-apk/DirectHost.kt
+!/single-apk/tools/
+!/single-apk/tools/ReplaceEngine.java
+!/single-apk/provision/
+!/single-apk/provision/install.bash
+!/single-apk/provision/probe.cjs
+!/single-apk/tests/v18-direct-guest.txt

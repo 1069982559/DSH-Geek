@@ -36,11 +36,12 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '18')
+    root.set(NS+'versionCode', '20')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
     app.set(NS+'label', 'DSH-Geek Single (Guest)')
+    app.set(NS+'extractNativeLibs', 'true')  # The provisioning PIE must exist as an executable file.
     # Keep the original Flutter channel's component private. An activity alias is
     # also sufficient for PackageManager.getActivityInfo() in V17 MainActivity.
     old = next(a for a in app.findall('activity') if a.get(NS+'name') == 'dev.dshgeek.probe.DemoActivity')
@@ -97,7 +98,14 @@ def engine(w):
     # source. Substitute only host selection, launch, and local child ownership.
     a = text.index('        if (context.checkSelfPermission')
     b = text.index('        val script', a)
-    text = text[:a] + text[b:]
+    text = text[:a] + '''        ProvisionRuntime.prepare(context) { builder ->
+            synchronized(this) {
+                if (closed) throw Failure("Termux setup cancelled")
+                builder.start().also { owned = it }
+            }
+        }
+        if (closed) return
+''' + text[b:]
     a = text.index('            val command = Intent(')
     b = text.index('            val until', a)
     text = text[:a] + '''            val child = synchronized(this) {
@@ -124,9 +132,11 @@ def engine(w):
     compiler = os.pathsep.join(str(lib/j) for j in ('kotlin-compiler-embeddable-2.2.21.jar', stdlib.name,
         'kotlinx-coroutines-core-jvm-1.10.2.jar', 'kotlin-script-runtime-2.2.21.jar', 'kotlin-reflect-2.2.21.jar', 'annotations-24.0.1.jar'))
     sp.run(['java', '-Xmx512m', '-cp', compiler, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
-            '-jvm-target', '1.8', '-classpath', f'{SDK}:{stdlib}', '-d', w/'engine.jar', w/'TermuxEngine.kt', ROOT/'DirectHost.kt'], check=True)
+             '-jvm-target', '1.8', '-classpath', f'{SDK}:{stdlib}:{w / "term.jar"}', '-d', w/'engine.jar', w/'TermuxEngine.kt',
+             ROOT/'DirectHost.kt', ROOT/'ProvisionRuntime.kt'], check=True)
     folder = w/'engine'; folder.mkdir()
-    sp.run(['d8', '--release', '--min-api', '29', '--lib', SDK, '--classpath', stdlib, '--output', folder, w/'engine.jar'], check=True)
+    sp.run(['d8', '--release', '--min-api', '29', '--lib', SDK, '--classpath', stdlib, '--classpath', w/'term.jar',
+            '--output', folder, w/'engine.jar'], check=True)
     dexlib = OUT/'dexlib2-2.5.2.jar'
     if not dexlib.exists():
         sp.run(['curl', '-q', '-fLsS', '--proto', '=https', '--proto-redir', '=https', '-o', dexlib,
@@ -141,11 +151,15 @@ def engine(w):
 
 def build(w, host):
     xml, code, hostcode = manifest(w), dex(w), engine(w)
+    supervisor = w/'libdsh-provision.so'
+    sp.run(['clang', '--target=aarch64-linux-android29', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+            '-fPIE', '-pie', ROOT/'provision/supervisor.c', '-o', supervisor], check=True)
     apk, aligned, signed = (w/name for name in ['unsigned.apk', 'aligned.apk', 'signed.apk'])
     # Preserve the donor ZIP payloads without recompressing hundreds of MB of
     # native libraries. zipalign rebuilds offsets after the surgical replacement.
     shutil.copyfile(GEEK, apk)
-    sp.run(['zip', '-q', '-d', apk, 'AndroidManifest.xml', 'resources.arsc', 'classes2.dex'], check=True)
+    sp.run(['zip', '-q', '-d', apk, 'AndroidManifest.xml', 'resources.arsc', 'classes2.dex',
+            'assets/termux-engine.js'], check=True)
     with ZipFile(GEEK) as g, ZipFile(host) as t, ZipFile(apk, 'a') as z:
         table = bytearray(g.read('resources.arsc'))
         off = 12 + struct.unpack_from('<I', table, 16)[0]
@@ -159,6 +173,18 @@ def build(w, host):
         for lib in ('libtermux.so', 'libtermux-bootstrap.so'):
             name = 'lib/arm64-v8a/'+lib
             z.writestr(ZipInfo(name), t.read(name), ZIP_DEFLATED, compresslevel=1)
+        helper = g.read('assets/termux-engine.js')
+        if hashlib.sha256(helper).hexdigest() != '8db2f941e1c91b31bd6f9216a7bd58c2da0d77ed2e33d589d2564fe6987b04da':
+            raise ValueError('Unexpected V17 Termux helper')
+        # The pinned image store uses objects/, not file-objects/. Keep the same
+        # private-root, no-clobber publication and stock digest verification.
+        old = b"target.startsWith(root + '/file-objects/') || target.startsWith(root + '/files/')"
+        if helper.count(old) != 1:
+            raise ValueError('Unexpected attachment publication guard')
+        helper = helper.replace(old, old + b" || target.startsWith(root + '/objects/')")
+        z.writestr('assets/termux-engine.js', helper, ZIP_DEFLATED)
+        z.write(supervisor, 'lib/arm64-v8a/libdsh-provision.so', ZIP_DEFLATED)
+        z.write(ROOT/'provision/install.bash', 'assets/single-apk/install.bash', ZIP_DEFLATED)
     sp.run([ALIGN, '-f', '4', apk, aligned], check=True)
     key, password = OUT/'single-guest.p12', OUT/'single-guest.pass'
     sp.run(['apksigner', 'sign', '--ks', key, '--ks-key-alias', 'guest', '--ks-pass', 'file:'+str(password),
@@ -170,9 +196,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='18'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='20'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-single-v18-direct.apk'
+    dest = OUT/'DSH-Geek-single-v20-attachments.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 

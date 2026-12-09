@@ -9,11 +9,11 @@ import java.util.ArrayList;
 import java.util.zip.*;
 
 /** Private first-run installer for the pinned v0.118.0 bootstrap JNI payload. */
-final class TermuxInstaller {
+public final class TermuxInstaller {
     private static native byte[] getZip();
     static final File FILES = new File("/data/data/com.termux/files");
 
-    static synchronized void install(Context app) throws Exception {
+    public static synchronized void install(Context app) throws Exception {
         if (!Files.isSameFile(FILES.toPath(), app.getFilesDir().toPath()))
             throw new IOException("The bootstrap requires primary-user com.termux storage");
         File home = new File(FILES, "home"), prefix = new File(FILES, "usr");

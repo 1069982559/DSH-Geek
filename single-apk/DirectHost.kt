@@ -10,14 +10,20 @@ import java.util.concurrent.TimeUnit
 
 /** Only used inside the private DshService's V17 TermuxEngine worker. */
 internal object DirectHost {
-    fun start(context: Context, script: String, port: Int, peer: String, proof: String): Process {
+    fun storage(context: Context): File {
         val files = File("/data/data/com.termux/files")
-        val prefix = File(files, "usr")
-        val home = File(files, "home")
         val uid = AndroidProcess.myUid()
         if (context.packageName != "com.termux" || context.applicationInfo.uid != uid || uid < 10000 ||
             !Files.isSameFile(context.filesDir.toPath(), files.toPath()) || Os.stat(files.path).st_uid != uid)
             throw TermuxEngine.Failure("Termux engine requires primary-user app storage")
+        return files
+    }
+
+    fun start(context: Context, script: String, port: Int, peer: String, proof: String): Process {
+        val files = storage(context)
+        val prefix = File(files, "usr")
+        val home = File(files, "home")
+        val uid = AndroidProcess.myUid()
         val root = prefix.toPath().toRealPath()
         if (!root.startsWith(files.toPath().toRealPath()) || !home.isDirectory ||
             !home.toPath().toRealPath().startsWith(files.toPath().toRealPath()))

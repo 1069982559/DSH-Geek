@@ -1,6 +1,12 @@
-# DSH-Geek source baseline
+# DSH-Geek
 
-This repository contains the Android/Termux integration sources, not an APK or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
+`main` tracks **Single v20**, an experimental ARM64 Android APK combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It is a disposable-guest build, not a replacement for an installed official Termux or a feature-parity release of DSH Go.
+
+[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v20 设备验收记录](single-apk/tests/v20-backend-guest.txt)
+
+![DSH-Geek Single v20: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
+
+This repository contains integration sources and tests, not APKs, signing material, or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
 
 ## Recreate the source tree
 
@@ -26,7 +32,7 @@ The script needs Bash and Git. It fetches just the pinned commit of `ccch1mneyyy
 
 For local engineering signing, provision `g1/build/local-probe.keystore.pass` privately (single line, owner-only permissions). The export builders read the file, never a checked-in password. The alias is `probe`; where an existing signature is required, provision the corresponding keystore separately. G1 can generate a new local signer for a standalone test, but it will not match the pinned APK. Neither signer nor password belongs in version control.
 
-## Engine Fixture
+## Historical v17 Engine Fixture
 
 The selected native Android layout is two apps: `com.termux` owns the DSH backend,
 HOME, PREFIX and packages; `com.dshtermux` hosts the dsh-Go frontend. Its terminal

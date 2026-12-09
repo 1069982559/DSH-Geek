@@ -1,0 +1,45 @@
+RK disposable Android 15/API 35 ARM64, primary user 0, SELinux Enforcing.
+v19 -> v20 guest upgrade succeeded, same com.termux app UID 10115.
+APK SHA-256: 5baded084fb520f451c21711748ed84d27f845b3e8778803f1bab42956e455ae
+Packaged helper SHA-256: fab6485adcd9794a50bb66491ed978749413af625ecd00cda397711715b8d898
+Only AndroidManifest.xml and assets/termux-engine.js changed from the tested
+v19 APK. Original v18 guest was not modified.
+
+backend-smoke.cjs from the native Termux Activity, with a disposable HOME and
+the exact packaged helper, no provider key or model request: exit 0.
+- Helper handshake, anonymous root and RPC denial, token login, cookie RPC.
+- Session create, list, history read, rename (persisted title event), state,
+  archive and unarchive.
+- Workspace create, rename, grouped session, unregister without deleting the
+  directory or session, list and exact text read; directory picker list/create.
+- Provider list, settings describe, plugin/bundle lists, inventory and
+  permission preset catalog. Scratch credential set/describe/unset without
+  returning the full synthetic value.
+- Binary and base64 file staging: exact bytes and digest, read-only stored
+  objects and aliases, duplicate inode reuse, corrupt object rejection, no
+  unexpected workspace copy or leftover publication file.
+- 4x4 PNG upload and readback: returned normalized image matched storage
+  bytes, digest, size and dimensions; read-only object below objects/.
+  v19 reproduced session/attachment-invalid / ATTACHMENT_WRITE_FAILED.
+- Authenticated WebSocket mux opened, gave ready and workspace/session
+  baselines; a second socket after closing the first gave fresh baselines.
+- Stock HTTP workspace.upload.open returned 404; no Geek bridge capabilities
+  JSON. These routes are not part of this stock transport.
+- Helper exit 0 and fixture HOME removed.
+
+Offline native-approval fixture on the same installed engine: exit 0.
+The test preset only exposes a synthetic workspace write. A 61-second pending
+decision stayed pending with no file. Reject produced no file; Allow once
+produced one exact 32-byte file, correlated with approval and tool history.
+This does not substitute for a Flutter approval tap or every stock tool.
+
+Upgraded Flutter launched the local engine, showed This phone, Running and
+the previous v19 chat; reopening it displayed the persisted reply 88888.
+No new paid model turn was sent in this sweep. The prior real DeepSeek result
+is recorded in v19-first-run-guest.txt.
+
+Not certified here: image submission to a vision model, Android file picker
+to chat, automatic Flutter reconnection during a live turn, all command and
+tool variants, cancellation of an active model turn, fork/search, provider
+and plugin mutating lifecycle, and interruption during real dpkg work.
+Remote transports, phone control, and the optional bridge are out of scope.

@@ -1,0 +1,45 @@
+RK dsh-cvd-v19 / Android 15 API 35 / ARM64 / primary user 0 / SELinux Enforcing.
+Fresh images and independent writable disks; pm list packages com.termux was empty.
+APK: bcae575f7784f3c80097a0f0e5b7c4a5411e40ca5a5cd98208cd62dc117c9663
+adb install --no-streaming: Success. com.termux v19, min SDK 29, target 28, UID 10115.
+
+1. Opened Flutter via LauncherMist and chose Set up later. No terminal Activity,
+   manual packages, provider login, or model request. Guest initially had no
+   default network: logcat stopped at repository and UI showed a failed host.
+2. Fixed only the new VM's Ethernet attachment (eth1 -> eth2 so Android used it
+   for Internet); adbd was returned to ordinary shell UID before the retry.
+   The app and its provisioning/engine children did not run as root.
+3. Tapped Start engine. DshProvision phases: repository, package upgrade,
+   runtime packages, artifacts, runtime check, publish, complete. Start to
+   complete took about 82 seconds, excluding the later engine readiness check.
+4. Flutter showed This phone, Running and engine 127.0.0.1:33249. Its runtime
+   logs included [dsh-app] authenticated direct Termux ready, which is emitted
+   after native authenticated session/list verification (not a Flutter wire trace).
+   Flutter 3904 -> helper Node 6001 -> DSH Node 6009, all UID 10115.
+5. Stopped, force-stopped, and reopened Flutter (LaunchState COLD). Tapped Start
+   engine. Flutter returned to Running on 127.0.0.1:41041 with new Node PIDs
+   6486 and 6494; number of DshProvision phase messages remained 9.
+6. Opened Local engine, tapped Stop, confirmed Stop. Flutter displayed Stopped;
+   both Node processes and :41041 listener were gone; Flutter PID 6279 remained.
+
+The original dsh-cvd-test1 guest stayed active at com.termux v18, UID 10116.
+No public ADB or control endpoint was added. No credentials, raw cmdlines, or
+HTTP payloads were captured during first-run acceptance. Real dpkg interruption
+remains untested.
+
+Follow-up DeepSeek smoke, on the same v19 APK:
+
+1. The original prompt created a session but failed with "No DeepSeek API key
+   yet". The Android 15 UI Automator runner lacked android.test.base.jar and
+   aborted before entering the key despite printing "OK (1 test)".
+2. With the runner classpath corrected and a positive completion marker, the
+   masked form saved the authorized test key. Account displayed it masked,
+   Android secure storage was populated, and the engine credential was present.
+   Only credential presence was checked; values were not logged.
+3. Sent one new Flutter prompt, "Reply only with 88888." DeepSeek returned
+   exactly "88888"; the UI reported 2.6 seconds and one step. Opened the
+   successful session again from Chats and verified the same reply. This run
+   did not capture individual streaming chunks.
+4. Cleared the test key from the guest Account page; both the app's Not set
+   state and the absence of the engine key were verified. The phone's original
+   credential was not changed.

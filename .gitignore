@@ -7,6 +7,8 @@ __pycache__/
 !.gitignore
 !/single-apk/
 !/single-apk/README.md
+!/single-apk/frontend-matrix.md
+!/single-apk/frontend-status.svg
 !/single-apk/build.py
 !/single-apk/R.java
 !/single-apk/TerminalActivity.java
@@ -14,9 +16,16 @@ __pycache__/
 !/single-apk/tests/
 !/single-apk/tests/guest-terminal-smoke.bash
 !/single-apk/DirectHost.kt
+!/single-apk/ProvisionRuntime.kt
+!/single-apk/provision/supervisor.c
 !/single-apk/tools/
 !/single-apk/tools/ReplaceEngine.java
 !/single-apk/provision/
 !/single-apk/provision/install.bash
 !/single-apk/provision/probe.cjs
 !/single-apk/tests/v18-direct-guest.txt
+!/single-apk/tests/provision-smoke.bash
+!/single-apk/tests/v19-first-run-guest.txt
+!/single-apk/tests/DeepSeekKeySmoke.java
+!/single-apk/tests/backend-smoke.cjs
+!/single-apk/tests/v20-backend-guest.txt

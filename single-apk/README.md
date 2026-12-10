@@ -250,6 +250,57 @@ was removed from the guest afterwards. The classifier, including env-prefixed
 and `sudo` forms, is covered by `tests/package-approval.test.mjs`. See the
 [v30 receipt](tests/v30-storage-package-guest.txt).
 
+## v31 model selection and custom channel
+
+v31 is an acceptance round on the same v30 APK, not a new APK. The test key was
+re-entered through Account and kept in the guest at the user's request.
+
+- Models → New chat defaults saved `V4 Pro / Max`; a new chat inherited it and
+  the real turn recorded `deepseek-official / deepseek-v4-pro / max` in the
+  session.
+- In-chat switch to `V4.1 Flash / Low` produced a second real turn and recorded
+  `deepseek-official / deepseek-flash / low`.
+- A custom OpenAI-compatible provider `DeepSeekCustom`
+  (`https://api.deepseek.com/v1`) discovered two models, passed
+  `Test connection` (`Connected · Listed 2 models`), and completed a real turn
+  recorded as `custom-deepseekcustom / deepseek-flash / low`.
+- Engine restart and a prefix re-provision preserved the key, the custom
+  channel, and the last-choice default. Deleting the custom channel returned
+  to one ready provider; the stale last choice prompted a reselect.
+- This engine supports only a last-choice default, not a fixed default.
+  npm/pnpm package-install approval is still missing for the plugin round.
+
+The APK remains `DSH-Geek-single-v30-package-approval.apk`. See the
+[v31 receipt](tests/v31-model-guest.txt) for session IDs, token counts, and the
+restart/re-provision evidence.
+
+## v32 skills, subagents and automation
+
+v32 also runs on the same v30 AOT. The retained test key was reused only for the
+real model turns.
+
+- A skill at `$DSH_HOME/skills/v32-test/SKILL.md` appeared in a **new**
+  session's Skills page; “Use in chat” inserted `/v32-test ` and the model
+  replied exactly `V32-SKILL-OK`. An already-open session did not pick up the
+  new skill. The UI's `~/.dsh` hint does not match the engine's DSH_HOME.
+- The model spawned two one-shot subagents; Chat details reported
+  `Subagents 2`, both Completed, with labels and child sessions. A request to
+  form an Agent Team produced two continuable subagents (`TEAM-V32-OK` each),
+  but the Agent Team page stayed `Members 0 / Tasks 0` and the Lead's
+  `agentTeam.tasks` stayed empty. The installed bundles mark the experimental
+  team profile retired.
+- Automation `V32Automation` was created daily at 09:00 from the editor. Run
+  now delivered the instruction to its linked chat and recorded
+  `V32-AUTOMATION-OK`; history appeared after reopening the page, and
+  edit/delete worked. A future timed occurrence was not waited for. No separate
+  authorization card appeared; the explicit Create action is the user
+  authorization.
+- npm/pnpm package-install approval is still missing and is required before
+  the plugin/Cordis round.
+
+See the [v32 receipt](tests/v32-skills-subagents-automation-guest.txt) for
+session IDs and exact results.
+
 ## DSH core priority and Termux-native mapping
 
 From 2026-12-10 acceptance priority is the DSH engine/protocol itself rather
@@ -261,5 +312,9 @@ Node, and replaces PRoot hard-link emulation with the v20 copy/no-clobber
 publication. v22 preinstalls and verifies git, Python, ripgrep, jq and tmux,
 mounts the session terminal, and exposes phone storage through normal app
 permissions plus `~/storage` links. The sandbox remains fail-closed with
-per-command danger-full-access approval. Remaining work is model switching, Web/remote validation, and the glibc-only
-fallback decision.
+per-command danger-full-access approval. v31 closed model switching, thinking
+depth, last-choice defaults, and custom OpenAI-compatible channels. v32 closed
+skill invocation, ordinary subagent lineage, and automation create/run/edit/
+history; the experimental Agent Team board remains empty. Remaining work is
+plugins/Cordis (with npm/pnpm approval), Web/remote validation, workspace file
+operations/export, and the glibc-only fallback decision.

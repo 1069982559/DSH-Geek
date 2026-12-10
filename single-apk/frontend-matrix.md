@@ -1,4 +1,4 @@
-# DSH-Geek Single v30 前端适配清单（v20 基线 + v30 补丁）
+# DSH-Geek Single v32 技能、子代理与自动化验收（v30 APK + v31/v32 验收）
 
 以原作者 [DSH Go 1.7.0 使用指南](https://github.com/ccch1mneyyy/dsh-go/blob/main/docs/guide/README.md) 的用户功能为范围，对照本仓库 `export/upstream-revision` 固定的源码。对象是 Android ARM64 单 APK，不含 iOS、鸿蒙或旧双应用版的验收结果。这里按可见功能分组，不是逐个设置项的 UI 测试报告。
 
@@ -6,14 +6,15 @@
 
 | 标记 | 判定标准 |
 | --- | --- |
-| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作。明确标注证据是 v19 还是 v20。 |
+| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作，并标注证据轮次（v19/v20/v22/v30/v31）。 |
 | △ 后端已验收 | 客体协议或离线夹具通过，不能算 Flutter 操作通过。 |
+| ◐ 部分通过 | 同一组里已有子项通过、仍有子项未接；说明里分别写明。 |
 | ✗ 当前未接通 | 代码明确关闭，或当前本机 stock Termux 缺少必要接口。远程主机可能不同。 |
 | ? 待验收 | 没有足够证据；界面存在不等于可用，也不等于失败。 |
 
-证据：[v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
+证据：[v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。v31/v32 未重建 APK，复用 v30 AOT；v31 完成模型/渠道，v32 完成技能、普通子代理和自动化。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
 
-共 56 组：**12 组 ✓、7 组 △、11 组 ✗、26 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；自定义启动环境仍未接。
+共 56 组：**14 组 ✓、5 组 △、2 组 ◐、11 组 ✗、24 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；v31 把模型切换、思考深度、last-choice 默认和自定义渠道从 △ 改为 ✓；v32 把技能与自动化改为 ✓，子代理/团队组因 Agent Team 面板为空改为 ◐；自定义启动环境仍未接（◐）。
 
 ## 首启、宿主与终端
 
@@ -48,13 +49,13 @@
 | 永久删除会话 | ✗ | 当前本机没有 Go bridge 删除接口；归档正常并不等同永久删除。 |
 | DeepSeek API Key 输入、保存、同步、清除 | ✓ | v19 实测遮蔽表单、引擎凭据出现与清除；v20 再次完成输入、保存、引擎同步和清除，结束时 Account 显示 Not set，引擎 `.credentials.yaml` 为 `refs: {}`；未记录密钥值。 |
 | DeepSeek 账号/扫码登录、账户信息、余额 | ? | v20 Account 页用已保存 Key 显示了余额，但账号/扫码登录本身未验收；API Key 登录不代表账号模式。 |
-| 切换模型、思考强度、默认模型、增删自定义模型渠道 | △ | Provider 列表、配置描述和通用凭据 API 已测；模型/渠道配置 UI 的修改未验收。 |
+| 切换模型、思考强度、默认模型、增删自定义模型渠道 | ✓ | v31 实测：`V4 Pro / Max` 新聊天真实回合记录 `deepseek-official / deepseek-v4-pro / max`；会话内切到 `V4.1 Flash / Low` 后记录 `deepseek-official / deepseek-flash / low`（1.9 s）。新增自定义 OpenAI 兼容渠道 `DeepSeekCustom`（`https://api.deepseek.com/v1`），发现 2 模型、`Test connection` 显示 `Connected · Listed 2 models`，实际回合记录 `custom-deepseekcustom / deepseek-flash / low`（3.3 s）。引擎重启和重新 provision 后 Key、渠道与最后选择保留。删除渠道后旧 last-choice 会提示重新选择；固定默认不支持。 |
 | 原版 OpenAI/ChatGPT 订阅登录集成 | ✗ | Geek 本机启动不挂原版 app-auth。Claude 订阅接入未验收，不作同等判定。 |
 | 个性化、Agent 预设与原版视觉回复 | ? | 通用设置 API 可读；未验证手机端配置及实际渲染，原版启动注入未启用。 |
 | 权限预设、等待/拒绝/允许一次 | ✓ | v20 Flutter 实测权限页三档预设；工作区内写工具自动通过，越界 shell 触发审批卡。Decline 使引擎记录 `approval/decided: rejected`、目标文件不存在；Allow once 记录 `allowed-once`、目标文件字节精确。长时间挂起仍由后端/离线用例覆盖。 |
 | Agent 提问卡、规划、目标、待办、后台任务、取消工作 | ? | 未逐项执行独立测试。 |
-| Skills、子代理/团队谱系、任务和消息 | ? | 普通 Skill 和团队未验收；不等同已关闭的手机技能。 |
-| 自动化任务：新建、定时、编辑、执行历史及授权 | ? | 不能从普通工具审批推断定时授权生效。 |
+| Skills、子代理/团队谱系、任务和消息 | ◐ | v32 实测 `/v32-test` 出现在新会话 Skills 页并实际调用成功（模型回复 `V32-SKILL-OK`）；普通子代理派出 2 个、Chat details 显示 `Subagents 2` 和两个 Completed 子会话。Agent Team 未通过：要求 2 个 teammates + shared task 后只生成两个 continuable 子会话（均回复 `TEAM-V32-OK`），Agent Team 页仍 `Members 0 / Tasks 0`，Lead 的 `agentTeam.tasks` 为空。已打开的旧会话看不到热新增技能，需要新会话。 |
+| 自动化任务：新建、定时、编辑、执行历史及授权 | ✓ | v32 用编辑器新建 `V32Automation`（Daily 09:00，指令 `Reply with V32-AUTOMATION-OK`），详情显示 Active/Next Tomorrow 09:00；Run now 后 `schedule.json` 记录 delivery，链接会话第二轮返回 `V32-AUTOMATION-OK`；重新打开详情 Run history 显示 Today 22:48；改名并删除成功。授权由用户显式 Create 承担，未出现额外审批卡；模型创建的 RRULE 在编辑器显示为 Custom。未来定时触发未等待。 |
 
 ## 工作区、文件与扩展
 
@@ -91,4 +92,4 @@
 | 系统通知、快捷方式、磁贴、震动、权限、隐私与统计 | ? | 未逐项验证系统集成；引擎关闭遥测不证明 App 统计也关闭。 |
 | 原版 App 自更新 | ✗ | Geek 构建不沿用原版更新安装机制；v19 到 v20 是外部安装。 |
 
-v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：先做模型切换、技能/子代理、自动化、插件和 Web/Remote；本表前端扩展项暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。
+v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。v31 复用 v30 AOT，完成模型切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的真实回合验收；v32 完成技能调用、普通子代理谱系和自动化的新建/运行/历史/编辑，Agent Team 面板仍为空。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：先做插件/Cordis（先补 npm/pnpm 包安装审批）和 Web/Remote；本表前端扩展项暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。

@@ -92,6 +92,8 @@ single-apk/tests/v20-backend-guest.txt
 single-apk/tests/v20-flutter-guest.txt
 single-apk/tests/v22-flutter-guest.txt
 single-apk/tests/v30-storage-package-guest.txt
+single-apk/tests/v31-model-guest.txt
+single-apk/tests/v32-skills-subagents-automation-guest.txt
 single-apk/tests/package-approval.test.mjs
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md

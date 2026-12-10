@@ -17,12 +17,30 @@ const asks = [
   'apk add curl',
   'DEBIAN_FRONTEND=noninteractive apt-get install -y curl',
   'sudo -E apt-get install -y curl',
+  'npm install lodash',
+  'npm install --prefix /tmp/project lodash',
+  'pnpm add @scope/pkg',
+  'pnpm dlx create-dsh-plugin',
+  'yarn add left-pad',
+  'npx --yes cowsay hi',
+  'sudo -E pnpm i -g pnpm',
+  'env NPM_CONFIG_CACHE=/tmp npm ci',
 ];
 for (const command of asks) {
   if (!module.geekIsPackageInstall(command)) throw new Error(`expected install: ${command}`);
 }
 
-for (const command of ['git status', 'echo "apt install curl"', 'command -v apt']) {
+for (const command of [
+  'git status',
+  'echo "apt install curl"',
+  'command -v apt',
+  'npm run install',
+  'npm test -- --install',
+  'npm view install',
+  'npm install --help',
+  'npx --help',
+  'pnpm exec node --version',
+]) {
   if (module.geekIsPackageInstall(command)) throw new Error(`expected pass: ${command}`);
 }
 console.log('package-classifier: ok');

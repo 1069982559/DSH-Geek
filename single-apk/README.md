@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v30-package-approval.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v33-pnpm-plugins.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -268,7 +268,7 @@ re-entered through Account and kept in the guest at the user's request.
   channel, and the last-choice default. Deleting the custom channel returned
   to one ready provider; the stale last choice prompted a reselect.
 - This engine supports only a last-choice default, not a fixed default.
-  npm/pnpm package-install approval is still missing for the plugin round.
+  npm/pnpm package-install approval was still missing at v31; v33 adds it.
 
 The APK remains `DSH-Geek-single-v30-package-approval.apk`. See the
 [v31 receipt](tests/v31-model-guest.txt) for session IDs, token counts, and the
@@ -295,11 +295,72 @@ real model turns.
   edit/delete worked. A future timed occurrence was not waited for. No separate
   authorization card appeared; the explicit Create action is the user
   authorization.
-- npm/pnpm package-install approval is still missing and is required before
-  the plugin/Cordis round.
+- npm/pnpm package-install approval was still missing in v32; v33 closes it
+  below.
 
 See the [v32 receipt](tests/v32-skills-subagents-automation-guest.txt) for
 session IDs and exact results.
+
+## v33 pnpm, package approval and plugins
+
+v33 is the first APK rebuilt since v30. The Flutter AOT is unchanged; the
+installer now preinstalls pnpm and the bash approval classifier covers Node
+package managers.
+
+- `install.bash` installs pnpm 10.26.2 with npm when the prefix has npm, then
+  points its entry at Termux's `env` shim. A failure is logged and leaves the
+  base engine usable; the plugin page then reports pnpm missing. The installer
+  also removes stale `pnpm`/`pnpx` entries before retrying, because a pnpm
+  installed from a `su` shell carries the wrong SELinux categories and cannot
+  be executed by the app's `untrusted_app_27` domain.
+- The bash tool asks once before `npm`/`pnpm`/`yarn`/`npx` installs, with
+  `Allow installing Node packages? …`; `apt`/`pkg`/`dpkg`/`apk` keep the
+  system-package wording. `npm run`, `npm test`, `npm view`, `pnpm exec` and
+  `--help` do not trigger the prompt.
+- On a v30-to-v33 in-place upgrade and a runtime re-provision, DshProvision
+  logged the existing phases and installed pnpm 10.26.2 under the app's
+  SELinux categories. Plugin market then installed `Skin care` 0.3.1 into the
+  local `web` profile. The installed sheet exposed a working Enable switch and
+  Uninstall; disabling removed the bundle, re-enabling restored it, and
+  uninstall removed the dependency and `node_modules` after the undo window.
+- In a real Standard / Workspace-write chat, `npm install ... lodash@4.17.21`
+  and `pnpm add ... lodash@4.17.21` both showed the Node-package approval card,
+  ran after Allow once, and exited 0. The session recorded
+  `deepseek-official / deepseek-flash / low`; the workspace contained
+  `node_modules/lodash/package.json`.
+- Cordis opens and shows its empty state, but no dynamic panel was loaded.
+  Plugin update (the market pinned the installed version), local `.tgz` import,
+  and plugin behavior after an engine restart were not tested.
+
+The rebuilt APK is `build/DSH-Geek-single-v33-pnpm-plugins.apk`
+(SHA-256 `cce832910c96c0c9343d9982f97c7cae04ef23ec58307e80b70ef314cce35465`,
+versionCode 33). See the [v33 receipt](tests/v33-plugins-pnpm-guest.txt) for
+the exact phases, session ID and remaining gaps.
+
+## v34 official Web and official plugin check
+
+v34 reuses the v33 APK. The acceptance priority is now official DSH plugins and
+official DSH features; community "Made for DSH Go" plugins are deferred.
+
+- The official market section currently has one plugin,
+  `@ccch1mneyyy/dsh-media` 0.3.1. Its package requires DSH
+  `0.2.1-rc.4 || 0.2.2-rc.1`; the installed engine is `0.2.2-rc.5`. The
+  details page shows "Incompatible with this DSH" and no install was forced.
+  The frontend has no version-exemption action for this case; the engine has
+  exemption primitives but the native page does not surface them.
+- From the native chat drawer, "Switch to Web" opened the official DSH Web UI
+  in the WebView on the same session. The page rendered Chat/Trajectory, the
+  existing turns and the composer at 720x1280. Sending
+  `Reply only WEB-V33-OK` from the Web composer returned the exact
+  `WEB-V33-OK` in 2 seconds; the session then had 4 turns / 7 steps and the
+  model remained `deepseek-official / deepseek-flash / low`.
+- The WebView console logged two nonfatal TypeErrors, but the page and the
+  model turn worked. The app was returned to native mode through the stored
+  `ui.mode`; the in-app return control was not exercised.
+- This supersedes the v20 blank/clipped Web result for the local phone flow.
+  SSH/Remote Web, external browser access and wide layouts remain untested.
+
+See the [v34 receipt](tests/v34-official-web-guest.txt).
 
 ## DSH core priority and Termux-native mapping
 

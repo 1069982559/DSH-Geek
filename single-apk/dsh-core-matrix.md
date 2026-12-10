@@ -11,7 +11,7 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 ## DSH 核心功能
 
@@ -59,14 +59,14 @@
 | 技能列表与调用 | ✓ | v32 在 `$DSH_HOME/skills/v32-test/SKILL.md` 写入测试技能；新会话的 Skills 页显示 `/v32-test`，点“Use in chat”把 `/v32-test ` 放进输入框，发送后模型精确回复 `V32-SKILL-OK`（1.4 s、1 step、10.2K tokens，会话 `session-6f66889b`）。已打开过的旧会话不会立刻看到新技能，需要新会话；且页面提示 `~/.dsh` 与实际 `$DSH_HOME/skills` 不一致。 |
 | 子代理/团队谱系、任务和消息 | ◐ | 普通子代理通过：模型用 `subagent` 派出 2 个，Chat details 显示 `Subagents 2`，两个子会话分别 `Completed`，标签、父会话和结果可查。Agent Team 未通过：要求“2 teammates + shared task”后只生成两个 continuable 子会话（`Team marker reply A/B`，均回复 `TEAM-V32-OK`），Lead 的 `agentTeam` 仍是 `tasks: []`，Agent Team 页仍是 `Members 0 / Tasks 0`。 |
 | 自动化新建、定时、编辑、历史、授权 | ✓ | v32 用编辑器新建 `V32Automation`（`Reply with V32-AUTOMATION-OK`，Daily 09:00），详情显示 Active、Next Tomorrow 09:00；Run now 后 `schedule.json` 记录 delivery，链接会话第二轮返回 `V32-AUTOMATION-OK`；重新打开详情后 Run history 显示 Today 22:48；改名到 `V32AutomationEdited`、删除后 `tasks: {}`。创建由用户显式点击 Create 承担授权，未出现额外审批卡；模型创建的 RRULE 在编辑器显示为 Custom。 |
-| 插件列表、安装、启停、更新、卸载 | ? | 入口存在；未完成。 |
-| Cordis 动态面板 | ? | 入口存在；未完成。 |
+| 插件列表、安装、启停、更新、卸载 | ◐ | v33 预装 pnpm 10.26.2 后，Plugin market 安装社区 `Skin care` 0.3.1 到本机 web profile，Enable 开关和 Uninstall 通过。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media` 0.3.1：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，详情页明确显示不兼容，未强制安装；原生页面没有版本豁免入口。社区 `Made for DSH Go` 插件暂缓。更新、导入 `.tgz`、Cordis 动态面板和插件重启后行为未验。 |
+| Cordis 动态面板 | ? | v33 打开页面显示空态“No dynamic plugins yet”；未加载或操作动态面板。 |
 
 ### Web、远程与导出
 
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
-| 官方 DSH Web 模式 | ? | v20 切到 Web 后先出现 Preview Notice，随后 WebView 空白；Continue 被裁在屏幕底部，未进入可用页面。需要复验。 |
+| 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
 | SSH 主机、DSH Remote、远程 Web | ? | 未验收。 |
 | 导出对话日志、备份/恢复、分享 | ? | All features 有 Export chat log；未执行。 |
 | 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
@@ -96,7 +96,9 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 3. **存储**：优先走正常授权后的 Termux storage 路径（自定义授权+symlink），SAF 只做导入导出。v26 已补齐权限页 native bridge 并验证开关、系统授权和 App 域写入。
 4. **终端**：采用给 Standard preset 挂载 persistent-shell 的方案；另补 subprocess-local 的 Android 平台检查。v22 已通过。
 5. **包安装**：v30 已在 bash 工具内实现独立的一次性审批；临时 Key 实测 `pkg install -y cowsay` 审批、安装和跨 provision 持久化均通过，会话保持 Workspace write。
-6. **模型与渠道**：v31 已完成切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的 UI 与真实回合验收；固定默认不支持，npm/pnpm 安装审批尚未覆盖，留到插件轮次前补齐。
+6. **模型与渠道**：v31 已完成切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的 UI 与真实回合验收；固定默认不支持。
+7. **包管理器与插件**：v33 在 install.bash 中预装 pnpm 10.26.2（Termux env shebang，失败不阻塞基础引擎），bash 审批覆盖 npm/pnpm/yarn/npx；实测 npm 和 pnpm 安装均出现 Node 包审批卡并成功，插件市场安装/启停/卸载通过。插件更新、`.tgz` 导入和 Cordis 动态面板仍待验收。
+8. **官方优先**：先保证官方 DSH 插件和官方功能；社区 `Made for DSH Go` 适配暂缓。v34 发现唯一官方市场插件 `dsh-media` 与当前引擎 rc.5 的版本声明不匹配，未强制安装；官方 DSH Web 已在 WebView 内完成同会话真实回合。
 
 ## 方案建议（回答沙箱、存储、libc、Web）
 
@@ -112,7 +114,8 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 ## 下一轮顺序
 
-1. 插件/Cordis；先补 npm/pnpm 包安装审批。
-2. 官方 Web、SSH/Remote、导出与备份。
-3. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。
-4. 视需要再处理 Agent Team 实验能力、技能热加载和自动化历史刷新。
+1. 官方 SSH/Remote、导出与备份（Web 本地模式 v34 已通过）。
+2. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。
+3. 官方插件兼容性：跟踪 `dsh-media` 对 rc.5 的更新；必要时再评估显式版本豁免，不默认绕过。
+4. 插件/Cordis 收尾：更新、导入 `.tgz`、动态面板和插件重启后行为；社区 `Made for DSH Go` 插件暂缓。
+5. 视需要再处理 Agent Team 实验能力、技能热加载和自动化历史刷新。

@@ -1,0 +1,85 @@
+v33 pnpm, package approval and plugin page on the single APK
+Date: 2026-12-10
+Guest: Android 15/API 35, primary user 0, ARM64, app UID 10116,
+SELinux enforcing.
+
+APK
+- build/DSH-Geek-single-v33-pnpm-plugins.apk
+- versionCode 33, minSdk 29, targetSdk 28
+- SHA-256 cce832910c96c0c9343d9982f97c7cae04ef23ec58307e80b70ef314cce35465
+- v30 AOT frontend unchanged; only install.bash and the package classifier
+  changed, so this APK was rebuilt and installed in place over v30.
+
+Reprovision after removing the runtime
+Removed $PREFIX/lib/dsh-termux and the pnpm command, stopped the app, and
+started the local engine. DshProvision logged:
+  repository -> package upgrade -> runtime packages -> artifacts ->
+  android patches -> runtime check -> publish -> complete
+from 23:43:55.750 to 23:44:34.624. The local artifact cache was present; the
+prefix already had the runtime packages. After publish:
+- /data/data/com.termux/files/usr/bin/pnpm -> ../lib/node_modules/pnpm/bin/pnpm.cjs
+- pnpm --version = 10.26.2
+- pnpm.cjs starts with #!/data/data/com.termux/files/usr/bin/env node
+- both pnpm files carry app_data_file:s0:c116,c256,c512,c768.
+
+The first v33 reprovision failed to install pnpm because a pnpx symlink left by
+an earlier manual `npm install -g` under `su` carried the wrong SELinux label
+(no app categories). The installer now removes pnpm/pnpx before retrying; the
+next reprovision above installed pnpm in the app domain and passed. A manual
+pnpm installed from a su shell cannot be used by untrusted_app_27 even though
+the same command works in that shell.
+
+Plugin page and install
+- Plugins -> Plugin market loaded after the scrollable disclaimer was accepted.
+- Installed the market entry `Skin care` 0.3.1 (`@brody715/dsh-skincare`).
+  The details sheet changed from "Downloading and installing" to "Manage" in
+  about 12 seconds. The profile package.json then contained:
+    dependencies: {"@brody715/dsh-skincare": "0.3.1"}
+    dsh.profile.bundles: [dsh-base, dsh-web-app, @brody715/dsh-skincare]
+  The plugin's node_modules/@brody715/dsh-skincare directory existed.
+- The installed detail sheet showed the Enable switch checked. Tapping it
+  removed the bundle from dsh.profile.bundles while keeping the dependency;
+  tapping again restored the bundle. The switch read checked=false then true.
+- Uninstall asked for confirmation, showed the undo window, and after it ended
+  removed both the dependency and node_modules/@brody715/dsh-skincare.
+- Cordis opened from All features and showed "No dynamic plugins yet / Plugins
+  appear here once created". No plugin in this run contributed a Cordis panel.
+
+npm/pnpm package approval
+The retained key was restored from a guest-local backup; no key was printed or
+written to the repository. The same Standard / Workspace-write chat ran three
+turns. Session:
+session-0cf07fa4-fa54-4408-b7d1-e7421082bbf3
+Model selection recorded: deepseek-official / deepseek-flash / low.
+
+1. npm
+Prompt asked for exactly:
+  npm install --no-save --ignore-scripts lodash@4.17.21
+The bash card showed "Allow installing Node packages?" and allowed one run.
+Result: exit 0, "added 1 package in 7s". The workspace then had
+node_modules/lodash/package.json (578 bytes).
+Turn: 27 sec, 2 steps, 20K tokens.
+
+2. pnpm
+Prompt asked for exactly:
+  pnpm add --ignore-scripts lodash@4.17.21
+The same Node-package approval card appeared and allowed one run.
+Result: exit 0, "+ lodash 4.17.21 added as a dependency, done in 11.7s with
+pnpm v10.26.2."
+Turn: 31 sec, 2 steps, 21.2K tokens.
+An earlier pnpm attempt with `--dir v33-npm-check` also received the approval
+card but exited 1 with ENOENT because that test directory did not exist; the
+retry in the workspace succeeded. That failure was the test path, not the
+classifier.
+
+Session totals: 3 turns, 6 steps, 7.554 s LLM, 70.531 s tool time, 2,127
+uncached input tokens, 59,136 cache-read tokens, 585 output tokens.
+
+Not covered
+- Plugin update was not exercised: the market pinned the installed 0.3.1.
+- Import from a local .tgz was not exercised.
+- No dynamic Cordis panel was loaded or interacted with.
+- Plugin behavior after an engine restart and a long-running plugin operation
+  were not tested.
+- A truly empty first-run prefix was not rebuilt; this was an in-place v30 to
+  v33 upgrade followed by a runtime re-provision.

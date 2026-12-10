@@ -1,0 +1,117 @@
+# DSH 核心功能验收与 Termux 原生适配
+
+本清单从 2026-12-10 起作为验收优先顺序：先验收 DSH 引擎/协议本身的会话、工作区、文件、工具、权限、模型、技能、子代理、自动化、插件、Web/远程；dsh-go 前端扩展（宠物、酒馆、社区、DS Bot、主题、语音、分享卡等）暂缓，不因界面存在而算通过。
+
+对象仍是 Android ARM64 单 APK + Termux 私有 prefix，不以 PRoot 为默认前提。前端兼容的完整历史清单见 [frontend-matrix.md](frontend-matrix.md)。
+
+| 标记 | 判定标准 |
+| --- | --- |
+| ✓ | 已在这条单 APK 线上完成实际 Flutter/引擎操作并留下证据。 |
+| ◐ | 部分通过；已跑通的子项和未跑通的子项都写明。 |
+| ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
+| ? | 证据不足，不能算通过，也不能判死。 |
+
+证据：[v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+
+## DSH 核心功能
+
+### 会话与回复
+
+| 功能 | 状态 | 现状 |
+| --- | --- | --- |
+| 新建、发送、真实 DeepSeek 回复 | ✓ | v20 全新客体返回精确 `88888`，1.5 s、1 step。 |
+| 会话列表、重开、改名、归档、搜索、恢复、分叉、置顶 | ✓ | v20 Flutter 全部实际走过；归档项可在搜索中恢复并重开。 |
+| 停止当前回合 | ✓ | v20 生成中点击 Stop，UI 和重开会话均为 Interrupted。 |
+| 流式分片渲染、WebSocket 断线自动续接 | ? | 未观察逐片渲染和客户端断线恢复；当前不宣称通过。 |
+| 文件附件、图片附件到发送和模型读回 | ✓ | v20 系统文件选择器选择文本和 PNG；模型精确读回文本并正确描述图片。 |
+| Markdown、代码块、表格、工具卡、轨迹/上下文渲染 | ◐ | 工具卡、turn trajectory、代码块出现；未逐项覆盖所有渲染形态。 |
+| `/` 命令、`@` 引用、快捷提示 | ? | 未逐项验证解析和执行。 |
+
+### 工作区与文件
+
+| 功能 | 状态 | 现状 |
+| --- | --- | --- |
+| 添加工作区、切换、改名、置顶、在工作区内新建会话 | ✓ | v20 添加 `core-proj`、切换、改名 `core-acceptance`、置顶，并在其中新建会话。 |
+| 工作区分组、移除登记 | ? | 分组和移除未执行；移除按官方说明只去掉列表项，不删目录和会话。 |
+| 文件列表、正文预览 | ✓ | v20 All features > Files 列出工作区文件并预览正文。 |
+| 建目录、编辑、下载、PDF/媒体预览 | ? | 未验收。 |
+| 手机共享存储 `/sdcard` 暴露给引擎 | ✓ | v26 修复 `RuntimePlugin` 的 native bridge：把 `storageStatus`、`requestStorage`、`openAllFilesAccess` 从 GEEK 专用分支路由到原有正常分支。实测先撤销 READ/WRITE 与 All-files 授权，再点权限页“访问手机文件”会弹出系统授权框；允许后两项均 `granted=true`、开关保持开启、引擎重启。v22 起 DirectHost 会在授权后建立 `~/storage/{shared,downloads,documents,dcim,pictures,music,movies}`；v26 在 DSH Terminal 写 `/sdcard/Download/dsh-storage-26.txt`，宿主 root 读回 `STORAGE-BRIDGE-26`。v30 用同一补丁重新 provision 并保持 Running。SAF 仍只做导入导出。 |
+
+### 工具、权限与运行时
+
+| 功能 | 状态 | 现状 |
+| --- | --- | --- |
+| read/write/bash 工具 | ✓ | 工作区 write/read 正常；bash 在无沙箱后端时 fail-closed，经 danger-full-access 审批后执行。 |
+| 权限预设与审批卡 | ✓ | v20 三档预设可见；Decline 记录 `rejected` 且目标不存在，Allow once 记录 `allowed-once` 且文件精确。 |
+| workspace-write 沙箱 | ✗ | Android 上 bwrap/Landlock 等后端不可用；引擎按设计 fail-closed 并请求升级，不把它当作已验收的沙箱。dsh-go 自己的 Android 设置也注明没有沙箱。 |
+| 会话终端（持久 PTY） | ✓ | v22 在 Standard preset 挂载 `persistent-shell`（`pty` + `terminal-bash`），并给 `@deepseek-ai/dsh-subprocess-local` 增加 Android 视为 Linux 的进程检查补丁。v22 Flutter Terminal 页显示 bash 标签并实际执行工具链命令；v21 已先验证 `echo TERMINAL-OK-21`。两处补丁均已写入 `provision/install.bash`。 |
+| 本地引擎运行时 | ✓ | 直接使用 Termux Node 24；没有 PRoot rootfs，启动和依赖更轻。 |
+| 工具链：node/curl/unzip | ✓ | app prefix 内可用。 |
+| 工具链：git/python/tmux/ripgrep/jq | ✓ | v22 首次安装在 app prefix 内实测：Git 2.56.1、Python 3.14.10、ripgrep 16.0.0、jq 1.8.2、tmux 3.8a、Node 24.23.0；安装脚本在 publish 前检查 `git/python3/rg/jq/tmux` 存在。首次包阶段约 8 分钟、918 MB；缓存制品与引擎后 prefix 约 2.2 GB。 |
+| 通过 apt 安装包并持久化 | ✓ | v30 在 `install.bash` 中直接修补 `@deepseek-ai/dsh-tool-bash`：对 `apt`/`apt-get`/`pkg`/`dpkg -i`/`apk add` 单独调用 `ctx.approval.request`，显示“允许安装系统软件包？”；批准后只让这一条命令以 danger-full-access 执行，会话保持 Workspace write。临时 Key 实测：模型发起 bash 越权请求，App 弹出包安装审批卡，Allow once 后 `pkg install -y cowsay` 执行成功，`dpkg -s cowsay` 为 `install ok installed`；v30 重装并重新 provision 后 cowsay 仍在。`never` 策略会跳过该审批。 |
+
+### 模型、技能、子代理与自动化
+
+| 功能 | 状态 | 现状 |
+| --- | --- | --- |
+| DeepSeek Key 输入、保存、引擎同步、清除 | ✓ | v20 完成输入/保存/同步/清除，结束时 App Not set、引擎 `refs: {}`。 |
+| 模型切换、思考强度、默认模型、自定义渠道 | ? | 设置入口存在，未实际修改并验证生效。 |
+| 技能列表与调用 | ? | All features 有 Skills 入口；未完成列表、安装和一次实际调用。 |
+| 子代理/团队谱系、任务和消息 | ? | 入口存在；未执行。 |
+| 自动化新建、定时、编辑、历史、授权 | ? | 入口存在；未完成。 |
+| 插件列表、安装、启停、更新、卸载 | ? | 入口存在；未完成。 |
+| Cordis 动态面板 | ? | 入口存在；未完成。 |
+
+### Web、远程与导出
+
+| 功能 | 状态 | 现状 |
+| --- | --- | --- |
+| 官方 DSH Web 模式 | ? | v20 切到 Web 后先出现 Preview Notice，随后 WebView 空白；Continue 被裁在屏幕底部，未进入可用页面。需要复验。 |
+| SSH 主机、DSH Remote、远程 Web | ? | 未验收。 |
+| 导出对话日志、备份/恢复、分享 | ? | All features 有 Export chat log；未执行。 |
+| 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
+
+## PRoot → Termux 对照
+
+dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux 工具。本项目的目标是用 Termux 私有 prefix 直接完成同样能力，避免 PRoot 的启动、rootfs、硬链接和兼容层成本。
+
+| dsh-go / PRoot 用法 | Termux 原生方案 | 决策 | 说明 |
+| --- | --- | --- | --- |
+| PRoot Ubuntu 24.04 + Node | Termux 私有 prefix + Node 24 | 采用 | 已运行；无需 rootfs。 |
+| PRoot/tawcroot 启动与回退 | 直接启动 Termux Node | 采用 | 单 APK 已有 DirectHost；不保留 PRoot 回退。 |
+| Ubuntu 内 apt 工具 | Termux apt（同一 prefix） | 推荐 | 安装会改系统，需审批；包集合待定。 |
+| 默认 `/bin/bash` | `$PREFIX/bin/bash` | 已解决 | 终端真正缺口是 Standard preset 未挂载 terminal-bash 加 subprocess-local 不认 Android；两处补丁后 v22 bash 标签正常。 |
+| git、python、pip、rg、jq、tmux | Termux 对应包 | 已决定预装 | 已写入 install.bash；代价是首次下载/磁盘增加，需重建后测量。 |
+| PRoot 硬链接模拟 | v20 copy + no-clobber rename | 已替代 | 附件发布已验证，比 PRoot 硬链接兼容更直接。 |
+| Linux 二进制/发行版专属包 | Termux/Bionic 包；必要时 glibc 兼容层 | 建议不用 PRoot | Termux 本身已是 Bionic，性能最佳。OpenCode for Termux 的做法是安装 `glibc-repo`/`glibc` 后再跑 glibc 二进制，比 PRoot Ubuntu 更轻；PRoot 只作为最后手段。 |
+| 存储授权与 `~/storage` | 自定义授权+symlink（参考 termux-setup-storage） | 已实现 | DirectHost 在已授权时自动建 `~/storage/shared` 等链接；v22 App 终端实测写 `/sdcard/Download` 成功。SAF 仅做导入导出。权限页开关待修。 |
+| 沙箱（bwrap/Landlock） | Android 无可用后端 | 已决定 | 保持 fail-closed + 逐次 danger-full-access 审批，不做路径白名单沙箱；性能和管理都更简单。 |
+| `/sdcard` 映射 | 自定义权限+symlink 或 SAF | 已实现 | 标准 `termux-setup-storage` 在单 APK 中仍无 receiver；DirectHost 直接创建映射，v22 已验证 App 域 POSIX 写入。SAF 只适合单次导入导出。 |
+| 后台进程/生命周期 | Android 前台服务/进程 | 采用 | 与 PRoot 无关；单 APK 继续用 Termux 进程模型。 |
+
+## 已收到决定
+
+1. **工具链**：git、python、ripgrep、jq、tmux 全部预装。v22 首次安装已实测版本和存在性检查。
+2. **沙箱**：保持 fail-closed + 逐次 danger-full-access 审批，不做路径白名单沙箱。
+3. **存储**：优先走正常授权后的 Termux storage 路径（自定义授权+symlink），SAF 只做导入导出。v26 已补齐权限页 native bridge 并验证开关、系统授权和 App 域写入。
+4. **终端**：采用给 Standard preset 挂载 persistent-shell 的方案；另补 subprocess-local 的 Android 平台检查。v22 已通过。
+5. **包安装**：v30 已在 bash 工具内实现独立的一次性审批；临时 Key 实测 `pkg install -y cowsay` 审批、安装和跨 provision 持久化均通过，会话保持 Workspace write。
+
+## 方案建议（回答沙箱、存储、libc、Web）
+
+- **沙箱性能/管理**：建议保持 fail-closed + 逐次 danger-full-access 审批。Android 上没有可用的 bwrap/Landlock，路径白名单执行器实现和误伤成本都高；Termux 用户日常命令范围宽，强行加沙箱在性能和可用性上都更差。只有在需要无人值守/多租户时再单独设计。
+- **共享存储**：v26 已按“正常授权 + DirectHost 建映射”实现并验证 App 域 POSIX 写入；权限页开关通过 native bridge 弹出系统授权框，不再返回 `MissingPluginException`。`termux-setup-storage` 的 receiver 仍不存在，但不影响 App 自有 `~/storage` 映射。SAF 仍只用于单次导入/导出。
+- **libc**：Termux 本身就用 Bionic，当前方案已经是性能最佳；PRoot Ubuntu 是 glibc 兼容层，只应用于 Termux 没有的 glibc-only 二进制，不应作为默认运行时。OpenCode for Termux 使用的是 `glibc-repo`/`glibc` 兼容层而不是 PRoot，可作为 glibc-only 二进制的优先参考。
+- **Web 模式**：官方 DSH Web 是引擎自带的网页界面。移动端本地对话不需要它，但“手机作为常开 DSH 主机、从 PC/平板浏览器访问”、宽屏/平板布局、官方 UI/插件面板对照是有效场景；前端已有 WebView/“Open in DSH Web”承载。当前空白/Preview 是缺陷，不是取消该功能的理由，优先级可低于终端和工具链。
+
+## 仍需你决定
+
+1. **glibc-only 二进制**：接受“优先 Termux glibc 兼容层（OpenCode 方式），不默认 PRoot”，还是完全不做？
+2. **Web 模式**：本地移动端可以暂缓；是否把“手机作为 DSH 主机、PC 浏览器远程访问”作为下一轮场景？
+
+## 下一轮顺序
+
+1. 模型切换、自定义渠道、思考强度。
+2. 技能、子代理/团队、自动化、插件/Cordis。
+3. 官方 Web、SSH/Remote、导出与备份。
+4. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。

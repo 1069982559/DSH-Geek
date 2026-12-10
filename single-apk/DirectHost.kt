@@ -1,6 +1,10 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
 import android.os.Process as AndroidProcess
 import android.system.Os
 import org.json.JSONObject
@@ -43,6 +47,7 @@ internal object DirectHost {
             throw TermuxEngine.Failure("Unexpected Termux DSH package; expected 0.2.2-rc.5-termux.1")
         required("$pkg/lib/bin.js")
         required("$pkg/node_modules/node-pty/package.json")
+        prepareStorage(context, home)
 
         // setpriv execs Node without changing uid. Check ppid after prctl to cover
         // parent death before the signal was armed. The pinned JS owns the PTY group.
@@ -57,6 +62,42 @@ internal object DirectHost {
             val nullFile = File("/dev/null")
             redirectInput(nullFile); redirectOutput(nullFile); redirectError(nullFile)
         }.start()
+    }
+
+    private const val STORAGE_PATH = "/sdcard"
+
+    private fun storageGranted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) return true
+        val write = context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        return write && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy())
+    }
+
+    private fun prepareStorage(context: Context, home: File) {
+        if (!storageGranted(context) || !File(STORAGE_PATH).canRead()) return
+        val dir = File(home, "storage")
+        if (!dir.isDirectory && !dir.mkdirs()) return
+        val links = mapOf(
+            "shared" to STORAGE_PATH,
+            "downloads" to STORAGE_PATH + "/Download",
+            "documents" to STORAGE_PATH + "/Documents",
+            "dcim" to STORAGE_PATH + "/DCIM",
+            "pictures" to STORAGE_PATH + "/Pictures",
+            "music" to STORAGE_PATH + "/Music",
+            "movies" to STORAGE_PATH + "/Movies",
+        )
+        for ((name, target) in links) {
+            val link = File(dir, name)
+            try {
+                if (Files.isSymbolicLink(link.toPath())) {
+                    if (Files.readSymbolicLink(link.toPath()).toString() == target) continue
+                    Files.delete(link.toPath())
+                } else if (link.exists()) {
+                    continue
+                }
+                Os.symlink(target, link.path)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     // Called only by the owner worker, not on the UI/stop thread. Do not release

@@ -7,6 +7,7 @@ __pycache__/
 !.gitignore
 !/single-apk/
 !/single-apk/README.md
+!/single-apk/dsh-core-matrix.md
 !/single-apk/frontend-matrix.md
 !/single-apk/frontend-status.svg
 !/single-apk/build.py
@@ -29,3 +30,7 @@ __pycache__/
 !/single-apk/tests/DeepSeekKeySmoke.java
 !/single-apk/tests/backend-smoke.cjs
 !/single-apk/tests/v20-backend-guest.txt
+!/single-apk/tests/v20-flutter-guest.txt
+!/single-apk/tests/v22-flutter-guest.txt
+!/single-apk/tests/v30-storage-package-guest.txt
+!/single-apk/tests/package-approval.test.mjs

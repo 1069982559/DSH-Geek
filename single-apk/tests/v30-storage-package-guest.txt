@@ -1,0 +1,122 @@
+# v30 storage native bridge and package-install approval
+
+Date: 2026-12-10
+Guest: Cuttlefish test1, Android 15/API 35, arm64, primary user 0, SELinux enforcing.
+APK: DSH-Geek-single-v30-package-approval.apk
+SHA-256: 034afa55f82b066a016d3a5d5e97baa77d0e61345620b0193bf5a182096cd3c7
+Manifest: com.termux versionCode 30, minSdk 29, targetSdk 28, arm64-v8a.
+UID: 10116.
+
+## Storage native bridge
+
+`tools/ReplaceEngine.java` inserts three method-name checks at the start of
+`RuntimePlugin.onMethodCall`. `storageStatus`, `requestStorage` and
+`openAllFilesAccess` jump past the GEEK-only dispatch into the normal
+RuntimePlugin branch, which already uses the attached Activity and app context.
+The checks run after the GEEK switch setup so the normal branch still sees its
+preloaded register types.
+
+Verified on the v26 build (the patch is unchanged in v30):
+
+1. Revoked READ/WRITE_EXTERNAL_STORAGE and set All-files access to deny.
+2. Tapped Permissions → Access phone files and confirmed the app dialog.
+3. The system storage permission dialog appeared; ALLOW was tapped.
+4. `dumpsys package com.termux` reported both grants `granted=true`; the switch
+   stayed on and the engine restarted.
+5. DSH Terminal wrote `STORAGE-BRIDGE-26` to
+   `/sdcard/Download/dsh-storage-26.txt`; the host root read it back exactly.
+
+No `MissingPluginException(requestStorage)` appeared in logcat. The v30 APK
+re-provisioned from the local artifact cache and the engine returned to
+`Running`.
+
+## Package-install approval
+
+The earlier v29 attempt used a separate Cordis plugin inside the agent preset.
+The preset loader reported `geek-package-approval: never started`, so v30
+removes that plugin. Instead, `provision/install.bash` patches
+`@deepseek-ai/dsh-tool-bash/lib/index.js`:
+
+- A package-install command is detected before the normal sandbox escalation:
+  `apt`, `apt-get`, `pkg`, `dpkg -i/--install`, `apk add`; leading `sudo`,
+  `env`, `command`, `NAME=value`, and short options are ignored.
+- The tool calls `ctx.approval.request` once with the localized reason
+  `Allow installing system packages? <command>` /
+  `允许安装系统软件包？<command>`.
+- `allowed-once` runs **only this one command** with `danger-full-access`;
+  `rejected`/`cancelled` fail the tool. The `never` (Full access) policy
+  bypasses the prompt.
+- The session permission preset stays Workspace write. There is no second
+  generic escalation prompt for the same package install.
+
+The classifier extracted from `install.bash` is covered by
+`tests/package-approval.test.mjs`: `apt-get update && apt-get install -y curl`,
+`pkg install -y jq`, `dpkg -i foo.deb`, `apk add curl`,
+`DEBIAN_FRONTEND=noninteractive apt-get install -y curl`, and
+`sudo -E apt-get install -y curl` match; `git status`,
+`echo "apt install curl"`, and `command -v apt` do not.
+
+### Live v30 run with a temporary DeepSeek key
+
+A temporary key was set in Account → DeepSeek API Key (balance ¥17.63). A new
+Standard-mode / Workspace-write chat asked the model to use bash with
+`sandbox_permissions: danger-full-access` and a justification to run
+`pkg install -y cowsay`. The chat displayed one package approval card with the
+reason `Allow installing system packages? pkg install -y cowsay`; "Allow once"
+was tapped.
+
+The command ran with danger-full-access for that call only. It took about
+5 minutes 09 seconds (Termux repo/network). Afterwards:
+
+```
+$ dpkg -s cowsay
+Package: cowsay
+Status: install ok installed
+Architecture: all
+
+$ ls -l /data/data/com.termux/files/usr/bin/cowsay
+-rwx------ ... /data/data/com.termux/files/usr/bin/cowsay
+```
+
+The v30 APK was then installed over v29, the old
+`$PREFIX/lib/dsh-termux` was removed, and provisioning reran through
+`android patches → runtime check → publish → complete`. The same cowsay package
+and `/usr/bin/cowsay` were still present, proving the install persisted across
+the engine/package reprovision. The final v30 build was exercised again with
+`pkg install -y cowsay` (already installed): one package approval card, Allow
+once, and the command completed in about 1 minute 38 seconds. Running
+`cowsay DSH-V30` with the Termux prefix on PATH prints the cow, so the package
+is functional. The API key was removed from the guest after the test.
+
+v30 provisioning logged:
+
+```
+Termux setup: repository
+Termux setup: package upgrade
+Termux setup: runtime packages
+Termux setup: artifacts
+Termux setup: android patches
+Termux setup: runtime check
+Termux setup: publish
+Termux setup: complete
+```
+
+After provisioning:
+
+```
+grep -n 'id: persistent-shell' standard.patch.yml      # present
+grep -n 'geek-package-approval' standard.patch.yml     # absent
+grep -n 'geekApprovePackageInstall' dsh-tool-bash/lib/index.js  # present
+```
+
+## Not covered in this receipt
+
+- A dedicated Flutter card title/icon for package installs. The existing
+  approval card shows the package-specific `displayReason`; a distinct title
+  would require rebuilding the Flutter AOT frontend.
+- Python/npm/pnpm package installs; the gate is limited to system package
+  managers.
+- Package installs always run as the app UID, not root.
+- The host still has no usable workspace-write sandbox backend; non-escalated
+  bash calls remain refused. The package gate handles this by escalating only
+  the approved install call.

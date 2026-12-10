@@ -1,0 +1,128 @@
+# v22 Flutter guest receipt
+
+Date: 2026-12-10
+Guest: Cuttlefish test1, Android 15/API 35, arm64, primary user 0, SELinux enforcing.
+APK: DSH-Geek-single-v22-local-artifacts.apk
+SHA-256: 7304a819c0af76bf0db1e212f0f81ffdae29992b905fae538e09558bb3b34541
+Manifest: com.termux versionCode 22, minSdk 29, targetSdk 28, arm64-v8a.
+UID: 10116 (clean v21 install, then in-place v22 upgrade).
+
+## What changed
+
+v21 added the native storage acceptance patches and both terminal patches
+(Standard preset `persistent-shell` and `dsh-subprocess-local` Android platform
+handling). v22 adds a local artifact cache fallback. Both are part of
+`single-apk/provision/install.bash`; no manual engine edit is needed on a fresh
+prefix.
+
+- Standard agent preset now mounts `persistent-shell` (`pty` +
+  `terminal-bash`) in addition to the stock standard tools.
+- `@deepseek-ai/dsh-subprocess-local` now treats `android` as `linux` for
+  terminal process inspection. Without this the preset mounts but
+  `terminal/create` still fails with
+  `subprocess-local: terminal inspection is unsupported on platform android`.
+- `DirectHost` creates Termux-style `$HOME/storage` links when the app already
+  holds READ/WRITE or All-files access.
+- The app's `RuntimeController`/`RuntimePlugin` Bionic rejection of
+  `phoneStorage` is removed at build time; DirectHost owns the links.
+- `install.bash` uses `$TMPDIR/local-artifacts/{dsh.tgz,addons.zip}` when both
+  exist and still verifies the pinned SHA-256 values. The cache is optional.
+
+## First-run and toolchain
+
+The v21 clean install reached the `artifacts` phase but the app-side GitHub
+release download was killed/stalled after the runtime packages phase; the
+prefix had no `lib/dsh-termux`. The guest root shell also timed out downloading
+the DSH tarball directly (62 MB of 188 MB in 300 s). The same tarball downloaded
+correctly on the RK3588 host with the pinned hash and was pushed to the guest.
+
+v22 was installed over v21. The two pinned artifacts were placed at
+`$PREFIX/tmp/local-artifacts`; starting the engine then logged:
+
+```
+Termux setup: repository
+Termux setup: package upgrade
+Termux setup: runtime packages
+Termux setup: artifacts
+Termux setup: android patches
+Termux setup: runtime check
+Termux setup: publish
+Termux setup: complete
+```
+
+The artifact phase used the local cache; apt reused the already installed
+runtime packages. Completion took about one minute after the cache was in
+place. The first v21 package phase took about eight minutes and 918 MB; after
+the DSH payload and the 180 MB cache the prefix was about 2.2 GB.
+
+Verified in the v22 Flutter Terminal page (Standard preset, bash tab):
+
+```
+git --version        git version 2.56.1
+python3 --version    Python 3.14.10
+rg --version         ripgrep 16.0.0
+jq --version         jq-1.8.2
+tmux -V              tmux 3.8a
+node --version       v24.23.0
+```
+
+The prefix also reported `pip 26.3` from Python 3.14 via the root shell; pip is
+not a separate preinstall decision, it comes with the Python package.
+
+`echo TERMINAL-OK-21` and the toolchain command executed in the session
+terminal; the page showed a live bash prompt and no "Couldn't start terminal".
+
+## Shared storage
+
+Permission grant used for the disposable guest:
+
+```
+pm grant com.termux android.permission.READ_EXTERNAL_STORAGE
+pm grant com.termux android.permission.WRITE_EXTERNAL_STORAGE
+appops set com.termux MANAGE_EXTERNAL_STORAGE allow
+```
+
+After the next engine start, `$HOME/storage` contained:
+
+```
+shared -> /sdcard
+downloads -> /sdcard/Download
+documents -> /sdcard/Documents
+dcim -> /sdcard/DCIM
+pictures -> /sdcard/Pictures
+music -> /sdcard/Music
+movies -> /sdcard/Movies
+```
+
+From the app Terminal page (UID 10116):
+
+```
+echo FRESH-STORAGE-22 > ~/storage/shared/Download/dsh-storage-22.txt
+cat ~/storage/shared/Download/dsh-storage-22.txt
+FRESH-STORAGE-22
+```
+
+The host-side root shell confirmed
+`/sdcard/Download/dsh-storage-22.txt` with exact bytes. This is app-domain
+POSIX access, not a SAF content URI.
+
+Known gap: the in-app Permissions > Access phone files switch still throws
+`MissingPluginException(No implementation found for method requestStorage on
+channel dsh/runtime)`. The Geek `RuntimePlugin` build branch answers unknown
+methods with `notImplemented` before the stock storage handler. Workaround:
+grant the files permission in Android app settings (or the commands above),
+restart the engine, and DirectHost creates the links automatically. Fixing the
+switch needs a small native bridge patch in the next round.
+
+## Not covered in v22
+
+- No model key was entered; no v22 model turn, attachment, approval or usage
+  cost was recorded. v20 model/attachment/approval results remain the latest
+  live evidence.
+- Web mode, automatic WebSocket reconnect, Photo Picker/camera, package-install
+  approval, glibc-only binaries, SSH/Remote, plugins, skills and scheduled
+  tasks were not re-run.
+- Automatic first-run without the local artifact cache is still unpassed on this
+  guest; the GitHub release download is slow/stalls and Android may reap the
+  provisioning child. The cache is a deterministic workaround, not a network
+  fix.

@@ -39,7 +39,7 @@ internal object ProvisionRuntime {
             val child = spawn(builder)
             try {
                 val phases = setOf("repository", "package repair", "package upgrade", "runtime packages",
-                    "artifacts", "runtime check", "publish", "complete")
+                    "artifacts", "android patches", "runtime check", "publish", "complete")
                 child.inputStream.bufferedReader().useLines { lines ->
                     lines.forEach { line ->
                         if (line in phases) {

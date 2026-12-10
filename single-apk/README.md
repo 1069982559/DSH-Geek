@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v20-attachments.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v30-package-approval.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -148,3 +148,118 @@ the app UID, an isolated temporary HOME, and the supplied helper digest. It
 does not access the app's normal credential store, send model requests, or
 install plugins. `local-api-test/native-approval.cjs` is a separate offline
 tool-approval fixture with a synthetic provider and a dedicated test preset.
+
+## v20 Flutter guest
+
+On 2026-12-10 a fresh Cuttlefish test1 guest (Android 15, ARM64, primary user 0)
+installed only the v20 APK. The guest needed temporary WiFi plus host-side
+veth/NAT to reach the Internet; those rules are test infrastructure and do not
+persist. Automatic first-run provisioning reached `artifacts` and exited twice:
+the app's curl to `github.com/user-attachments` stalled until its 180 s
+max-time and produced no addons archive. The same pinned artifacts and hashes
+downloaded correctly from the guest root shell, and the embedded install steps
+run as UID 10115 published the engine. DirectHost then passed authenticated
+`session/list` and reported `Running`. Automatic first-run over a flaky GitHub
+attachment path remains unpassed.
+
+The same install answered "Reply only with 88888." with exactly `88888` on a
+real DeepSeek turn, and the completed chat stayed in the drawer; the attachment
+chats also stayed in the session list, and a reopen check used the interrupted
+chat. The masked Flutter key form saved the
+key, the engine credential appeared, and clearing the key removed it from both
+(the page showed `Not set`; the engine file had `refs: {}`). File and image
+selection through the system document picker followed by Send produced a file
+part and an image part in the engine; the model read the exact text and
+described the red-white-red image, which was stored under the v20
+`attachments/v1` publication paths. On the Flutter permission card, Decline
+was recorded as `approval/decided: rejected` and left the target absent; Allow
+once was recorded `allowed-once` and produced the exact 18-byte file. A long
+reply was stopped as Interrupted; rename, archive, search, restore, branch and
+pin were exercised. The Local engine page stopped both Node processes and
+restarted to authenticated `Running`.
+
+Not certified in this sweep: streaming chunk rendering and automatic WebSocket
+reattach, Android Photo Picker or camera sources, dedicated file-editing and
+media pages, and automatic provisioning when the GitHub attachment endpoint
+stalls. The Files page and workspace add/switch/rename/pin paths did pass; the
+terminal page failed with "Couldn't start terminal" under both Workspace write
+and Full access, and the Web mode stayed on a clipped preview or a blank view.
+On this guest the stock host exposes no workspace-write sandbox backend, so
+shell commands fail closed and request escalation; file tools inside the
+workspace still work. See the [v20 Flutter receipt](tests/v20-flutter-guest.txt).
+The test key was cleared after the run; provider usage was about CNY 0.15.
+
+## v22 terminal, toolchain and phone storage
+
+v22 addresses the two highest-priority core gaps found by the v20 sweep. The
+Standard agent preset now mounts `persistent-shell` (`pty` +
+`terminal-bash`), and `@deepseek-ai/dsh-subprocess-local` treats `android` as
+`linux` for its process inspector; both patches are applied by
+`provision/install.bash` after the pinned DSH tarball is verified. The Flutter
+Terminal page now opens a live bash tab and runs commands in the session
+workspace. `DirectHost` also creates Termux-style `$HOME/storage` links when
+the app already holds READ/WRITE or All-files access, so the AI and its shell
+can use `/sdcard` and `~/storage/shared` as ordinary POSIX paths.
+
+The rebuilt APK is `build/DSH-Geek-single-v22-local-artifacts.apk`
+(SHA-256 `7304a819c0af76bf0db1e212f0f81ffdae29992b905fae538e09558bb3b34541`,
+versionCode 22). The first-run phase logs `android patches` between
+`artifacts` and `runtime check`. If the pinned tarball and addons are placed in
+`$PREFIX/tmp/local-artifacts` as `dsh.tgz` and `addons.zip`, the installer uses
+them after checking the same SHA-256 digests; this avoids the GitHub download
+that stalled on this guest. The cache is optional and may be deleted after
+installation.
+
+The [v22 guest receipt](tests/v22-flutter-guest.txt) records the exact command
+outputs: Git 2.56.1, Python 3.14.10, ripgrep 16.0.0, jq 1.8.2, tmux 3.8a and
+Node 24.23.0; a session terminal write of `FRESH-STORAGE-22` to
+`/sdcard/Download/dsh-storage-22.txt`; and the provisioning phase log.
+
+## v30 storage bridge and package-install approval
+
+v30 closes the two items that were left open by v22:
+
+- `RuntimePlugin.onMethodCall` is patched at build time so `storageStatus`,
+  `requestStorage` and `openAllFilesAccess` jump past the GEEK-only dispatch
+  into the normal RuntimePlugin branch. Revoking READ/WRITE and All-files
+  access, then tapping Permissions → Access phone files now shows the system
+  permission dialog; after ALLOW the switch stays on and the engine restarts.
+  The DSH Terminal wrote `STORAGE-BRIDGE-26` to
+  `/sdcard/Download/dsh-storage-26.txt` and the host root read it back.
+- `provision/install.bash` patches `@deepseek-ai/dsh-tool-bash`. For
+  `apt`/`apt-get`/`pkg`/`dpkg -i`/`apk add` it calls `ctx.approval.request`
+  once with the localized reason `Allow installing system packages? <command>`
+  / `允许安装系统软件包？<command>`. Only that command runs with
+  danger-full-access after approval; the session stays Workspace write, and the
+  `never` (Full access) policy bypasses the prompt. This replaces the v29
+  agent-preset plugin, which the preset loader rejected with
+  `geek-package-approval: never started`.
+
+The rebuilt APK is `build/DSH-Geek-single-v30-package-approval.apk`
+(SHA-256 `034afa55f82b066a016d3a5d5e97baa77d0e61345620b0193bf5a182096cd3c7`,
+versionCode 30). A v30 re-provision from the local artifact cache logged the
+full `repository → package upgrade → runtime packages → artifacts → android
+patches → runtime check → publish → complete` sequence.
+
+The package path was exercised with a temporary DeepSeek key in a Standard /
+Workspace-write chat: the model requested bash escalation, the app showed the
+package approval card (`Allow installing system packages? pkg install -y
+cowsay`), and one "Allow once" installed cowsay. `dpkg -s cowsay` reports
+`install ok installed`, and the package survived the v30 reprovision. The key
+was removed from the guest afterwards. The classifier, including env-prefixed
+and `sudo` forms, is covered by `tests/package-approval.test.mjs`. See the
+[v30 receipt](tests/v30-storage-package-guest.txt).
+
+## DSH core priority and Termux-native mapping
+
+From 2026-12-10 acceptance priority is the DSH engine/protocol itself rather
+than dsh-go frontend extras. [dsh-core-matrix.md](dsh-core-matrix.md) records the
+core chat, session, workspace, files, tool/approval, model, skills, subagents,
+automation, plugin, Web/remote checklist and the PRoot-to-Termux mapping. The
+single APK already replaces the PRoot Ubuntu runtime with the Termux prefix and
+Node, and replaces PRoot hard-link emulation with the v20 copy/no-clobber
+publication. v22 preinstalls and verifies git, Python, ripgrep, jq and tmux,
+mounts the session terminal, and exposes phone storage through normal app
+permissions plus `~/storage` links. The sandbox remains fail-closed with
+per-command danger-full-access approval. Remaining work is model switching, Web/remote validation, and the glibc-only
+fallback decision.

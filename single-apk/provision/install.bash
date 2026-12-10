@@ -31,10 +31,11 @@ fi
 phase 'package upgrade'
 "${apt[@]}" dist-upgrade
 phase 'runtime packages'
-"${apt[@]}" install nodejs-lts=24.23.0 util-linux=2.42.4 curl unzip
+"${apt[@]}" install nodejs-lts=24.23.0 util-linux=2.42.4 curl unzip git python ripgrep jq tmux
 audit=$(dpkg --audit)
 [[ -z $audit ]]
 [[ $(node -p 'process.version+":"+process.platform+":"+process.arch+":"+process.versions.modules') == v24.23.0:android:arm64:137 ]]
+for tool in git python3 rg jq tmux; do command -v "$tool" >/dev/null; done
 setpriv --pdeathsig KILL "$PREFIX/bin/true"
 
 phase artifacts
@@ -42,10 +43,16 @@ v=0.2.2-rc.5-termux.1
 # sunflower2333/dsh-android tag commit d232c973769c18b80bf6d99b4d4b249bd31cc3b0.
 fetch() { curl -qfLsS --proto '=https' --proto-redir '=https' --max-time 180 "$1" -o "$2"; }
 check() { printf '%s  %s\n' "$1" "$2" | sha256sum -c -; }
-fetch "https://github.com/sunflower2333/dsh-android/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
+cache=$TMPDIR/local-artifacts
+if [[ -f $cache/dsh.tgz && -f $cache/addons.zip ]]; then
+    cp "$cache/dsh.tgz" dsh.tgz
+    cp "$cache/addons.zip" addons.zip
+else
+    fetch "https://github.com/sunflower2333/dsh-android/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
+    # Public issue 2 attachment. Use just the two binaries, not its scripts.
+    fetch https://github.com/user-attachments/files/35988105/dsh-termux-android-arm64-addons.zip addons.zip
+fi
 check c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107 dsh.tgz
-# Public issue 2 attachment. Use just the two binaries, not its scripts.
-fetch https://github.com/user-attachments/files/35988105/dsh-termux-android-arm64-addons.zip addons.zip
 check 00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c addons.zip
 pkg=$stage/dsh
 mkdir "$pkg"
@@ -74,6 +81,108 @@ dsh-llm-deepseek 0e46e4b3128624f5406a4e25503054f188f79ab804036c0e7921162b2169fe1
 dsh-bash-local 0582f3a72b324e7cedefd2d591a1ebf4a0908e2cff328bb48276cc445c03746b17816a2eee883e522da9c1d12a180c7ccc5491355d0357b7c37eab271daafe53
 dsh-session-query fce825b095ed9ad852484fcb3d7ec2814143036dc871303e1033db09901d6ff946e7f0b170ae00cf58da2fc4844885950b7bfaa39449806a55c70046f1cf7e16
 PINS
+phase 'android patches'
+nm=$pkg/node_modules
+preset=$nm/@deepseek-ai/dsh-web-app/presets/standard.patch.yml
+python3 - "$preset" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+block = """          - id: persistent-shell
+            name: cordis:group
+            group: true
+            isolate:
+              terminals: true
+            config:
+              - id: pty
+                name: '@deepseek-ai/dsh-terminal'
+              - id: terminal-bash
+                name: '@deepseek-ai/dsh-terminal-bash'
+                disabled: !!js process.platform === 'win32'
+                config:
+                  timeoutMs: 300000
+"""
+needle = "          - id: tool-ask-user\n"
+if "          - id: persistent-shell\n" not in text:
+    if needle not in text:
+        raise SystemExit("standard preset layout changed")
+    text = text.replace(needle, block + needle, 1)
+    open(path, "w").write(text)
+PY
+grep -q 'id: persistent-shell' "$preset"
+
+# Android has no working OS sandbox for agent bash. A system package install is
+# a privileged write, so the bash tool asks for it separately and runs only
+# that one call with danger-full-access after approval. This keeps the session
+# preset at Workspace write and avoids the generic escalation prompt.
+tool_bash=$nm/@deepseek-ai/dsh-tool-bash/lib/index.js
+[[ -f $tool_bash ]]
+python3 - "$tool_bash" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+if 'geekApprovePackageInstall' not in text:
+    helper = r'''	const geekSystemPackage = /^(?:pkg|apt|apt-get|dpkg|apk)$/;
+	const geekPackageWords = (raw) => {
+		const words = raw.trim().split(/\s+/);
+		while (words.length > 0) {
+			const word = words[0];
+			if (word === "sudo" || word === "env" || word === "command" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(word) || /^-[A-Za-z]+$/.test(word)) {
+				words.shift();
+				continue;
+			}
+			break;
+		}
+		return words;
+	};
+	const geekIsPackageInstall = (command) => {
+		if (typeof command !== "string") return false;
+		for (const raw of command.split(/&&|\|\||;|\n/)) {
+			const words = geekPackageWords(raw);
+			if (!geekSystemPackage.test(words[0])) continue;
+			if (words[0] === "dpkg" && words.slice(1).some((w) => w === "-i" || w === "--install")) return true;
+			if (words[0] === "apk" && words.slice(1).some((w) => w === "add")) return true;
+			if (words.slice(1).includes("install")) return true;
+		}
+		return false;
+	};
+	const geekApprovePackageInstall = async (command, exec) => {
+		if (exec.agent === undefined) throw new Error("package installation has no agent to approve");
+		const approval = ctx.get("approval");
+		if (approval === undefined) throw new Error("package installation approval is unavailable");
+		if (approval.effectivePolicy(exec.agent.session) === "never") return "danger-full-access";
+		const short = command.trim().length > 180 ? command.trim().slice(0, 180) + "…" : command.trim();
+		const outcome = await approval.request({
+			agent: exec.agent,
+			toolName: "bash",
+			...exec.callId !== void 0 ? { callId: exec.callId } : {},
+			reason: `Package installation requires approval: ${short}`,
+			displayReason: {
+				en: `Allow installing system packages? ${short}`,
+				zh: `允许安装系统软件包？${short}`,
+			},
+			signal: exec.signal,
+		});
+		if (outcome !== "allowed-once") throw new Error("package installation was not approved");
+		return "danger-full-access";
+	};
+'''
+    needle = '\tconst approveBashEscalation = (mode, justification, exec, standingPolicy) => {'
+    if needle not in text:
+        raise SystemExit("tool-bash approval helper layout changed")
+    text = text.replace(needle, helper + needle, 1)
+    old = '\t\t\t\tconst approvedMode = args.sandbox_permissions !== void 0 && args.justification !== void 0 ? await approveBashEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy) : void 0;'
+    new = '\t\t\t\tconst approvedMode = geekIsPackageInstall(args.command) ? await geekApprovePackageInstall(args.command, exec) : args.sandbox_permissions !== void 0 && args.justification !== void 0 ? await approveBashEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy) : void 0;'
+    if old not in text:
+        raise SystemExit("tool-bash approvedMode layout changed")
+    text = text.replace(old, new, 1)
+    open(path, "w").write(text)
+PY
+grep -q 'geekApprovePackageInstall' "$tool_bash"
+inspects=("$nm"/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-*.js)
+[[ ${#inspects[@]} -eq 1 && -f ${inspects[0]} ]]
+sed -i 's/if (platform === "linux") return new LinuxProcessInspector/if (platform === "linux" || platform === "android") return new LinuxProcessInspector/' "${inspects[0]}"
+grep -q 'platform === "linux" || platform === "android"' "${inspects[0]}"
 phase 'runtime check'
 [[ $(node -p 'require(process.argv[1]).name+":"+require(process.argv[1]).version' "$pkg/package.json") == "dsh-termux:$v" ]]
 mkdir "$stage/check-home"

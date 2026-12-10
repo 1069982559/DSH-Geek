@@ -4,7 +4,9 @@
 
 In the installed v13 Flutter UI, the first reply and a second-turn recall check passed in the same chat. In a separate write test, the tester clicked **Allow once** on the matching card; the engine recorded `allowed-once` and the resulting file contained exactly the requested bytes.
 
-**Explicit Decline did not pass.** In the intended decline case, the card disappeared before the tester could click Decline. The engine recorded `allowed-once` and the requested file was physically written. No actor was identified, and the elapsed time does not verify a timer. Until a matching explicit Decline is observed, recorded as rejected, and verified to leave the target absent, keep the write-approval release gate open. Use only disposable workspaces; do not use v13 for unattended writes.
+**Explicit Decline did not pass in this v13 run.** In the intended decline case, the card disappeared before the tester could click Decline. The engine recorded `allowed-once` and the requested file was physically written. No actor was identified, and the elapsed time does not verify a timer. Use only disposable workspaces; do not use v13 for unattended writes.
+
+On 2026-12-10 the later v20 single APK was exercised in a fresh Android 15 guest. With Workspace write active, the Flutter approval card escalated a shell command; clicking **Decline** produced `approval/decided: rejected`, the tool result reported the rejection, and the target file stayed absent. A separate **Allow once** produced `allowed-once` and exactly the requested 18 bytes on disk. This supplies the matching explicit-Decline evidence that was missing for the single-APK Flutter path and closes this write-approval release gate for that line. The v13 APK itself was not retested; see `single-apk/tests/v20-flutter-guest.txt`.
 
 ## Offline pending-approval check
 

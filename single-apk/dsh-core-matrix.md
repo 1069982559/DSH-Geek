@@ -11,7 +11,7 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 ## DSH 核心功能
 
@@ -55,10 +55,10 @@
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | DeepSeek Key 输入、保存、引擎同步、清除 | ✓ | v20 完成输入/保存/同步/清除，结束时 App Not set、引擎 `refs: {}`。 |
-| 模型切换、思考强度、默认模型、自定义渠道 | ? | 设置入口存在，未实际修改并验证生效。 |
-| 技能列表与调用 | ? | All features 有 Skills 入口；未完成列表、安装和一次实际调用。 |
-| 子代理/团队谱系、任务和消息 | ? | 入口存在；未执行。 |
-| 自动化新建、定时、编辑、历史、授权 | ? | 入口存在；未完成。 |
+| 模型切换、思考强度、默认模型、自定义渠道 | ✓ | v31 用保留的临时 Key 实测。Models → New chat defaults 设 `V4 Pro / Max`，新聊天命中并记录 `deepseek-official / deepseek-v4-pro / max`；会话内切到 `V4.1 Flash / Low`，下一轮记录 `deepseek-official / deepseek-flash / low`（1.9 s）。新增 OpenAI 兼容渠道 `DeepSeekCustom`（`https://api.deepseek.com/v1`）发现 2 个模型，测试连接 `Connected · Listed 2 models`，实际回合记录 `custom-deepseekcustom / deepseek-flash / low`（3.3 s）。引擎重启和重新 provision 后 Key、渠道与最后选择保留。该引擎的“默认模型”是 last choice，不支持固定默认；删除渠道后旧最后选择会提示重新选择。 |
+| 技能列表与调用 | ✓ | v32 在 `$DSH_HOME/skills/v32-test/SKILL.md` 写入测试技能；新会话的 Skills 页显示 `/v32-test`，点“Use in chat”把 `/v32-test ` 放进输入框，发送后模型精确回复 `V32-SKILL-OK`（1.4 s、1 step、10.2K tokens，会话 `session-6f66889b`）。已打开过的旧会话不会立刻看到新技能，需要新会话；且页面提示 `~/.dsh` 与实际 `$DSH_HOME/skills` 不一致。 |
+| 子代理/团队谱系、任务和消息 | ◐ | 普通子代理通过：模型用 `subagent` 派出 2 个，Chat details 显示 `Subagents 2`，两个子会话分别 `Completed`，标签、父会话和结果可查。Agent Team 未通过：要求“2 teammates + shared task”后只生成两个 continuable 子会话（`Team marker reply A/B`，均回复 `TEAM-V32-OK`），Lead 的 `agentTeam` 仍是 `tasks: []`，Agent Team 页仍是 `Members 0 / Tasks 0`。 |
+| 自动化新建、定时、编辑、历史、授权 | ✓ | v32 用编辑器新建 `V32Automation`（`Reply with V32-AUTOMATION-OK`，Daily 09:00），详情显示 Active、Next Tomorrow 09:00；Run now 后 `schedule.json` 记录 delivery，链接会话第二轮返回 `V32-AUTOMATION-OK`；重新打开详情后 Run history 显示 Today 22:48；改名到 `V32AutomationEdited`、删除后 `tasks: {}`。创建由用户显式点击 Create 承担授权，未出现额外审批卡；模型创建的 RRULE 在编辑器显示为 Custom。 |
 | 插件列表、安装、启停、更新、卸载 | ? | 入口存在；未完成。 |
 | Cordis 动态面板 | ? | 入口存在；未完成。 |
 
@@ -96,6 +96,7 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 3. **存储**：优先走正常授权后的 Termux storage 路径（自定义授权+symlink），SAF 只做导入导出。v26 已补齐权限页 native bridge 并验证开关、系统授权和 App 域写入。
 4. **终端**：采用给 Standard preset 挂载 persistent-shell 的方案；另补 subprocess-local 的 Android 平台检查。v22 已通过。
 5. **包安装**：v30 已在 bash 工具内实现独立的一次性审批；临时 Key 实测 `pkg install -y cowsay` 审批、安装和跨 provision 持久化均通过，会话保持 Workspace write。
+6. **模型与渠道**：v31 已完成切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的 UI 与真实回合验收；固定默认不支持，npm/pnpm 安装审批尚未覆盖，留到插件轮次前补齐。
 
 ## 方案建议（回答沙箱、存储、libc、Web）
 
@@ -111,7 +112,7 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 ## 下一轮顺序
 
-1. 模型切换、自定义渠道、思考强度。
-2. 技能、子代理/团队、自动化、插件/Cordis。
-3. 官方 Web、SSH/Remote、导出与备份。
-4. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。
+1. 插件/Cordis；先补 npm/pnpm 包安装审批。
+2. 官方 Web、SSH/Remote、导出与备份。
+3. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。
+4. 视需要再处理 Agent Team 实验能力、技能热加载和自动化历史刷新。

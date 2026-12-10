@@ -123,6 +123,9 @@ path = sys.argv[1]
 text = open(path).read()
 if 'geekApprovePackageInstall' not in text:
     helper = r'''	const geekSystemPackage = /^(?:pkg|apt|apt-get|dpkg|apk)$/;
+	const geekNodePackage = /^(?:npm|pnpm|yarn)$/;
+	const geekNodeManage = new Set(["install", "i", "add", "ci", "dlx"]);
+	const geekNodeQuery = new Set(["run", "test", "start", "view", "publish", "pack", "config", "cache", "why", "ls", "list", "outdated", "audit", "fund", "doctor", "help"]);
 	const geekPackageWords = (raw) => {
 		const words = raw.trim().split(/\s+/);
 		while (words.length > 0) {
@@ -135,31 +138,47 @@ if 'geekApprovePackageInstall' not in text:
 		}
 		return words;
 	};
-	const geekIsPackageInstall = (command) => {
-		if (typeof command !== "string") return false;
+	const geekPackageInstallKind = (command) => {
+		if (typeof command !== "string") return void 0;
 		for (const raw of command.split(/&&|\|\||;|\n/)) {
 			const words = geekPackageWords(raw);
-			if (!geekSystemPackage.test(words[0])) continue;
-			if (words[0] === "dpkg" && words.slice(1).some((w) => w === "-i" || w === "--install")) return true;
-			if (words[0] === "apk" && words.slice(1).some((w) => w === "add")) return true;
-			if (words.slice(1).includes("install")) return true;
+			const bin = words[0];
+			if (bin === void 0) continue;
+			if (geekSystemPackage.test(bin)) {
+				if (bin === "dpkg" && words.slice(1).some((w) => w === "-i" || w === "--install")) return "system";
+				if (bin === "apk" && words.slice(1).some((w) => w === "add")) return "system";
+				if (words.slice(1).includes("install")) return "system";
+				continue;
+			}
+			if (bin === "npx") {
+				if (words.length > 1 && !words.includes("--help") && !words.includes("-h")) return "node";
+				continue;
+			}
+			if (!geekNodePackage.test(bin)) continue;
+			if (words.includes("--help") || words.includes("-h")) continue;
+			for (const word of words.slice(1)) {
+				if (geekNodeManage.has(word)) return "node";
+				if (geekNodeQuery.has(word)) break;
+			}
 		}
-		return false;
+		return void 0;
 	};
+	const geekIsPackageInstall = (command) => geekPackageInstallKind(command) !== void 0;
 	const geekApprovePackageInstall = async (command, exec) => {
 		if (exec.agent === undefined) throw new Error("package installation has no agent to approve");
 		const approval = ctx.get("approval");
 		if (approval === undefined) throw new Error("package installation approval is unavailable");
 		if (approval.effectivePolicy(exec.agent.session) === "never") return "danger-full-access";
 		const short = command.trim().length > 180 ? command.trim().slice(0, 180) + "…" : command.trim();
+		const system = geekPackageInstallKind(command) === "system";
 		const outcome = await approval.request({
 			agent: exec.agent,
 			toolName: "bash",
 			...exec.callId !== void 0 ? { callId: exec.callId } : {},
 			reason: `Package installation requires approval: ${short}`,
 			displayReason: {
-				en: `Allow installing system packages? ${short}`,
-				zh: `允许安装系统软件包？${short}`,
+				en: system ? `Allow installing system packages? ${short}` : `Allow installing Node packages? ${short}`,
+				zh: system ? `允许安装系统软件包？${short}` : `允许安装 Node 软件包？${short}`,
 			},
 			signal: exec.signal,
 		});
@@ -183,6 +202,27 @@ inspects=("$nm"/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-*.js)
 [[ ${#inspects[@]} -eq 1 && -f ${inspects[0]} ]]
 sed -i 's/if (platform === "linux") return new LinuxProcessInspector/if (platform === "linux" || platform === "android") return new LinuxProcessInspector/' "${inspects[0]}"
 grep -q 'platform === "linux" || platform === "android"' "${inspects[0]}"
+
+# The plugin manager runs pnpm in the web profile. npm's global install writes
+# scripts with /usr/bin/env, which Android does not have, so point pnpm's entry
+# at the Termux env shim. A failure here leaves the base engine usable and the
+# plugin page reports the missing package manager instead.
+if [[ -x $PREFIX/bin/npm ]]; then
+    if ! "$PREFIX/bin/pnpm" --version >/dev/null 2>&1; then
+        rm -rf -- "$PREFIX/lib/node_modules/pnpm" "$PREFIX/bin/pnpm" "$PREFIX/bin/pnpx"
+        mkdir -p "$stage/npm-home"
+        if HOME="$stage/npm-home" PATH="$PREFIX/bin:$PATH" "$PREFIX/bin/npm" install --global --no-fund --no-audit pnpm@10.26.2; then
+            if [[ -x $PREFIX/bin/termux-fix-shebang ]]; then
+                "$PREFIX/bin/termux-fix-shebang" "$PREFIX/lib/node_modules/pnpm/bin/pnpm.cjs"
+            else
+                sed -i "1s|^#!/usr/bin/env node$|#!$PREFIX/bin/env node|" "$PREFIX/lib/node_modules/pnpm/bin/pnpm.cjs"
+            fi
+        fi
+    fi
+    if [[ $("$PREFIX/bin/pnpm" --version 2>/dev/null || true) != 10.26.2 ]]; then
+        printf '%s\n' 'warning: pnpm is unavailable; the plugin manager will report it missing' >&2
+    fi
+fi
 phase 'runtime check'
 [[ $(node -p 'require(process.argv[1]).name+":"+require(process.argv[1]).version' "$pkg/package.json") == "dsh-termux:$v" ]]
 mkdir "$stage/check-home"

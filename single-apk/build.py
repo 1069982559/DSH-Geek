@@ -36,7 +36,7 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '30')
+    root.set(NS+'versionCode', '33')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -196,9 +196,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='30'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='33'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-single-v30-package-approval.apk'
+    dest = OUT/'DSH-Geek-single-v33-pnpm-plugins.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 

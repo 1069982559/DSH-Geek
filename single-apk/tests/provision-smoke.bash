@@ -68,7 +68,7 @@ if [[ ${1:-} == --live-artifacts ]]; then
     dpkg() { [[ $* == --audit ]]; }
     export -f apt-get dpkg
     bash "$root/provision/install.bash" > "$stage/phases"
-    [[ $(<"$stage/phases") == $'repository\npackage upgrade\nruntime packages\nartifacts\nruntime check\npublish\ncomplete' ]]
+    [[ $(<"$stage/phases") == $'repository\npackage upgrade\nruntime packages\nartifacts\nandroid patches\nruntime check\npublish\ncomplete' ]]
     [[ -f $PREFIX/lib/dsh-termux/lib/bin.js && -z $(compgen -G "$TMPDIR/dsh-provision.*") ]]
     printf '%s\n' 'live DSH downloads, checksum checks, CLI and atomic publish: PASS'
 fi

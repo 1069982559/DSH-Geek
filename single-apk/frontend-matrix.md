@@ -1,4 +1,4 @@
-# DSH-Geek Single v32 技能、子代理与自动化验收（v30 APK + v31/v32 验收）
+# DSH-Geek Single v34 官方 DSH Web 与官方插件检查（v31-v34 验收）
 
 以原作者 [DSH Go 1.7.0 使用指南](https://github.com/ccch1mneyyy/dsh-go/blob/main/docs/guide/README.md) 的用户功能为范围，对照本仓库 `export/upstream-revision` 固定的源码。对象是 Android ARM64 单 APK，不含 iOS、鸿蒙或旧双应用版的验收结果。这里按可见功能分组，不是逐个设置项的 UI 测试报告。
 
@@ -6,15 +6,15 @@
 
 | 标记 | 判定标准 |
 | --- | --- |
-| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作，并标注证据轮次（v19/v20/v22/v30/v31）。 |
+| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作，并标注证据轮次（v19/v20/v22/v30-v34）。 |
 | △ 后端已验收 | 客体协议或离线夹具通过，不能算 Flutter 操作通过。 |
 | ◐ 部分通过 | 同一组里已有子项通过、仍有子项未接；说明里分别写明。 |
 | ✗ 当前未接通 | 代码明确关闭，或当前本机 stock Termux 缺少必要接口。远程主机可能不同。 |
 | ? 待验收 | 没有足够证据；界面存在不等于可用，也不等于失败。 |
 
-证据：[v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。v31/v32 未重建 APK，复用 v30 AOT；v31 完成模型/渠道，v32 完成技能、普通子代理和自动化。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
+证据：[v34 官方 DSH Web 与官方插件](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。v31/v32 复用 v30 AOT；v33 因 install.bash 改动重建，Flutter AOT 不变；v34 复用 v33 APK。v31 完成模型/渠道，v32 完成技能、普通子代理和自动化，v33 完成 pnpm 预装、插件页安装/启停/卸载和 npm/pnpm 审批，v34 打开官方 DSH Web 并在同一会话完成真实回合。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
 
-共 56 组：**14 组 ✓、5 组 △、2 组 ◐、11 组 ✗、24 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；v31 把模型切换、思考深度、last-choice 默认和自定义渠道从 △ 改为 ✓；v32 把技能与自动化改为 ✓，子代理/团队组因 Agent Team 面板为空改为 ◐；自定义启动环境仍未接（◐）。
+共 56 组：**15 组 ✓、5 组 △、3 组 ◐、11 组 ✗、22 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；v31 把模型切换、思考深度、last-choice 默认和自定义渠道从 △ 改为 ✓；v32 把技能与自动化改为 ✓，子代理/团队组因 Agent Team 面板为空改为 ◐；v33 把插件市场安装/启停/卸载改为 ◐；v34 把官方 DSH Web/同会话网页布局从 ? 改为 ✓；自定义启动环境仍未接（◐）。
 
 ## 首启、宿主与终端
 
@@ -68,7 +68,7 @@
 | 聊天图片：上传、规范化、读回 | ✓ | v20 Flutter 用同一文档选择器发送 64x64 PNG；引擎存到 `attachments/v1/objects`，`read_image` 读取后模型正确描述红白红图像。Photo Picker/相机、预览和视觉模型其他输入未验。 |
 | 用远程 `workspace.upload.open` 直接写进本机工作区 | ✗ | stock 本机 HTTP 无此路由；与聊天附件暂存是不同机制。 |
 | Provider、设置、Cordis 插件/Bundle 清单 | △ | 基础清单与配置描述 RPC 通过；未将其等同完整 Flutter 插件管理。 |
-| 插件市场、导入 `.tgz`、启停、安装、更新、卸载 | ? | 只读清单不证明安装或修改流程。 |
+| 插件市场、导入 `.tgz`、启停、安装、更新、卸载 | ◐ | v33 在 Plugin market 安装社区 `Skin care` 0.3.1，pnpm 10.26.2 写入本机 web profile，详情转为 Manage；Enable 开关可移除/恢复 bundle；Uninstall 在撤销窗口后删除依赖和 `node_modules`。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media`：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，页面明确显示不兼容，未强制安装。社区 `Made for DSH Go` 插件按用户决定暂缓；更新、`.tgz` 导入和插件重启后行为仍未验。 |
 | Go 原生插件卡、面板、操作、流、完整 bridge 配置 | ✗ | 本机 `/dsh-go/v1/*` 未启用；不能从 stock 配置读取推断 Go bridge 可用。 |
 | 插件媒体生成、插件插槽、推理翻译 | ? | 未验收各自宿主和插件依赖；图片附件不是图片生成。 |
 
@@ -79,7 +79,7 @@
 | Android Agent 读屏、点击、输入、后台不打扰和手机技能 | ✗ | Geek 本机无原版手机工具注入；Shizuku 相关接法被移除，不能依靠可见页面判定已接通。 |
 | Go bridge 语音接口和原版语音启动注入 | ✗ | 本机 stock 后端不提供这条语音链。 |
 | 系统语音输入、其他 TTS 路径、通话及锁屏通话 | ? | 未验收，不能从缺少 bridge 推断每个独立语音路径都失效。 |
-| 官方 WebView 模式、同会话切换、手机网页布局 | ? | Web API 通过不等同于 WebView 和切换验收。 |
+| 官方 WebView 模式、同会话切换、手机网页布局 | ✓ | v34 从原生抽屉点 Switch to Web，WebView 打开官方 DSH Web 的当前会话；页面显示 Chat/Trajectory、历史回合和输入框。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话变为 4 turns / 7 steps，模型仍为 `deepseek-official / deepseek-flash / low`。720x1280 手机布局正常。WebView 控制台有两条非致命 TypeError，页面功能未受影响；回程用存储的 `ui.mode` 切回原生，未点 App 内 Switch mode 回程。 |
 | SSH 主机管理、启动/连接、主机切换 | ? | 未验收 App 内连接。虚拟机测试用 SSH 不算此功能。 |
 | DSH Remote 配对、LAN/P2P/TURN/中继及其 Web 模式 | ? | 未验收；可用性也由远端与连接方式决定。 |
 | 对话分享卡、加密链接、Markdown/HTML/`.dshgo` 导出 | ? | 未逐项验证分享、接收和失效。 |
@@ -92,4 +92,4 @@
 | 系统通知、快捷方式、磁贴、震动、权限、隐私与统计 | ? | 未逐项验证系统集成；引擎关闭遥测不证明 App 统计也关闭。 |
 | 原版 App 自更新 | ✗ | Geek 构建不沿用原版更新安装机制；v19 到 v20 是外部安装。 |
 
-v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。v31 复用 v30 AOT，完成模型切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的真实回合验收；v32 完成技能调用、普通子代理谱系和自动化的新建/运行/历史/编辑，Agent Team 面板仍为空。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：先做插件/Cordis（先补 npm/pnpm 包安装审批）和 Web/Remote；本表前端扩展项暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。
+v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。v31 复用 v30 AOT，完成模型切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的真实回合验收；v32 完成技能调用、普通子代理谱系和自动化的新建/运行/历史/编辑，Agent Team 面板仍为空。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：v33 已完成 pnpm/插件页和 npm/pnpm 审批，v34 已打开官方 DSH Web 并完成同会话回合；后续先做官方 SSH/Remote、导出/备份和工作区文件，社区 `Made for DSH Go` 插件暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。

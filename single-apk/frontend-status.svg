@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="568" viewBox="0 0 1040 568" role="img" aria-labelledby="title desc">
-  <title id="title">DSH-Geek Single v32 frontend compatibility</title>
+  <title id="title">DSH-Geek Single v34 frontend compatibility</title>
   <desc id="desc">Evidence states: UI verified, backend only or partial, not connected, and not yet verified.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#273347" stroke-width="1"/></pattern>
@@ -8,17 +8,17 @@
   <rect width="1040" height="568" rx="18" fill="url(#grid)" opacity=".43"/>
   <g font-family="system-ui, sans-serif">
     <text x="40" y="44" fill="#9fb0c8" font-size="15" font-weight="700" letter-spacing="2">COMPATIBILITY SNAPSHOT</text>
-    <text x="40" y="88" fill="#f5f8fc" font-size="36" font-weight="700">DSH-Geek Single v32</text>
+    <text x="40" y="88" fill="#f5f8fc" font-size="36" font-weight="700">DSH-Geek Single v34</text>
     <text x="40" y="121" fill="#b8c7da" font-size="17">DSH Go 1.7.0 frontend  /  same-UID Termux backend  /  Android 15 ARM64 guest</text>
     <g font-size="17" fill="#dde6f2">
       <rect x="40" y="153" width="466" height="159" rx="11" fill="#192636" stroke="#538575"/>
-      <text x="58" y="187" fill="#94e4c1" font-size="22" font-weight="700">&#10003;  UI verified / 14</text>
+      <text x="58" y="187" fill="#94e4c1" font-size="22" font-weight="700">&#10003;  UI verified / 15</text>
       <text x="58" y="220">Clean setup, lifecycle, real reply (v19/v20)</text>
-      <text x="58" y="249">Model/effort/channel; skills; automation (v31/v32)</text>
+      <text x="58" y="249">Model/effort, skills, automation, official Web (v31-v34)</text>
       <text x="58" y="278">Picker, approvals, sessions, terminal (v20/v22)</text>
       <rect x="534" y="153" width="466" height="159" rx="11" fill="#192636" stroke="#4d7295"/>
-      <text x="552" y="187" fill="#a4ccff" font-size="22" font-weight="700">&#9651;  Backend / partial / 7</text>
-      <text x="552" y="220">Session/workspace RPC; plugin inventory</text>
+      <text x="552" y="187" fill="#a4ccff" font-size="22" font-weight="700">&#9651;  Backend / partial / 8</text>
+      <text x="552" y="220">Plugin market install; official dsh-media version mismatch</text>
       <text x="552" y="249">Team board empty; storage/package done (v22/v30/v32)</text>
       <text x="552" y="278">Custom launch env; file staging internals, mux</text>
       <rect x="40" y="330" width="466" height="159" rx="11" fill="#192636" stroke="#8d626e"/>
@@ -27,10 +27,10 @@
       <text x="58" y="426">Android agent control and original safe mode</text>
       <text x="58" y="455">Original Go app updater and PRoot path</text>
       <rect x="534" y="330" width="466" height="159" rx="11" fill="#192636" stroke="#8b754e"/>
-      <text x="552" y="364" fill="#f3d392" font-size="22" font-weight="700">?  Not yet verified / 24</text>
-      <text x="552" y="397">Plugins/Cordis, Web/Remote, SSH and file export</text>
+      <text x="552" y="364" fill="#f3d392" font-size="22" font-weight="700">?  Not yet verified / 22</text>
+      <text x="552" y="397">Cordis panel, SSH/Remote, file export and sharing</text>
       <text x="552" y="426">Streaming reconnect, Photo Picker, voice and Tavern</text>
-      <text x="552" y="455">Share/replay, pets, background schedules and plugin edits</text>
+      <text x="552" y="455">Share/replay, pets, plugin edits and updates</text>
     </g>
     <path d="M40 514H1000" stroke="#485970"/>
     <text x="40" y="542" fill="#b8c7da" font-size="15">Backend success is not a frontend pass. See frontend-matrix.md for the full checklist and evidence.</text>

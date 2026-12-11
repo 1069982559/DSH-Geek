@@ -531,6 +531,56 @@ index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..3e55cfe997a2cd90f79191c19fd30c81
                  "companionAssistantStatus" -> result.success(mapOf(
                      "selected" to CompanionAssistant.selected(this),
                      "sharePage" to CompanionAssistant.sharePage(this),
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFiles.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFiles.kt
+index 675d70a15c348307900a42375ec8f679d28294d9..e15b7fa2d34f689beb1fe70981ea00be4c7cc548 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFiles.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFiles.kt
+@@ -1,7 +1,9 @@
+ package io.github.ccch1mneyyy.dsh_app.files
+ 
+ import android.content.Context
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import io.github.ccch1mneyyy.dsh_app.runtime.PhoneStorage
++import io.github.ccch1mneyyy.dsh_app.runtime.TermuxEngine
+ import io.github.ccch1mneyyy.dsh_app.runtime.TawcrootLinks
+ import java.io.File
+ import java.nio.file.Files
+@@ -25,7 +27,34 @@ object GuestFiles {
+ 
+     /** Host file for a guest or physical-rootfs [path]; null unless it is a readable regular file. */
+     fun resolve(context: Context, path: String): File? =
+-        resolve(rootfs(context), path, PhoneStorage.hostRoot())
++        if (BuildConfig.DSH_GEEK_BUILD && TermuxEngine.enabled(context)) {
++            // The Termux engine sees real Android paths, so its files are already
++            // host files. Keep them inside this app's private files or shared storage.
++            // /data/data and /data/user/0 are bind mounts on some Android builds, so
++            // canonical paths keep the spelling the caller used; allow both.
++            resolvePhysical(
++                path,
++                listOf(
++                    context.filesDir,
++                    File("/data/data/${context.packageName}/files"),
++                    File(PhoneStorage.hostRoot()),
++                    File("/storage"),
++                ),
++            )
++        } else {
++            resolve(rootfs(context), path, PhoneStorage.hostRoot())
++        }
++
++    /** A physical host file under one of [allowedRoots]; symlinks may not escape them. */
++    internal fun resolvePhysical(path: String, allowedRoots: List<File>): File? {
++        if (!path.startsWith("/")) return null
++        val file = try { File(path).canonicalFile } catch (_: Exception) { return null }
++        val allowed = allowedRoots.any { root ->
++            val base = try { root.canonicalFile } catch (_: Exception) { return@any false }
++            file == base || file.path.startsWith(base.path + File.separator)
++        }
++        return file.takeIf { allowed && it.isFile && it.canRead() }
++    }
+ 
+     internal fun resolve(rootfs: File, path: String, phoneRoot: String): File? {
+         if (!path.startsWith("/")) return null
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..c7eb6b1e691d9d8cdd543551c572efbaa2e0c6ac
@@ -1510,6 +1560,36 @@ index 3167b8b908a4e0029869ec079822e02af7e8e61e..e053f95c099ddf2e081de9eb543c9c7c
  <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
      <shortcut
          android:shortcutId="new_chat"
+diff --git a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFilesTest.kt b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFilesTest.kt
+index 59840bec8221df39ce9519cf1e4678c6c9611aae..eb679a2fa62a0203a1bc4d998d3c53fe48cf6e23 100644
+--- a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFilesTest.kt
++++ b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFilesTest.kt
+@@ -239,4 +239,25 @@ class GuestFilesTest {
+         assertNull(resolve("/sdcard/shared"))
+         assertNull(resolve("/root/shared"))
+     }
++
++    @Test fun physicalTermuxFilesResolveInsideAllowedRootsAndLinksMayNotEscape() {
++        val files = File(temp.root, "termux-files").apply { mkdirs() }
++        val target = File(files, "home/.local/share/dsh-go/root/workspace/package.json").apply {
++            parentFile.mkdirs()
++            writeText("{\"name\":\"workspace\"}")
++        }
++        val outside = File(temp.root, "outside/secret.txt").apply {
++            parentFile.mkdirs()
++            writeText("outside")
++        }
++        val escape = File(target.parentFile, "escape.json")
++        Files.createSymbolicLink(escape.toPath(), outside.toPath())
++
++        assertEquals(target.canonicalFile, GuestFiles.resolvePhysical(target.path, listOf(files))?.canonicalFile)
++        assertEquals(target.readText(), GuestFiles.resolvePhysical(target.path, listOf(files))!!.readText())
++        assertNull(GuestFiles.resolvePhysical(outside.path, listOf(files)))
++        assertNull(GuestFiles.resolvePhysical(escape.path, listOf(files)))
++        assertNull(GuestFiles.resolvePhysical("home/package.json", listOf(files)))
++        assertNull(GuestFiles.resolvePhysical(target.parentFile.path, listOf(files)))
++    }
+ }
 diff --git a/app/android/settings.gradle.kts b/app/android/settings.gradle.kts
 index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb3431919add0 100644
 --- a/app/android/settings.gradle.kts
@@ -2012,6 +2092,21 @@ index 0000000000000000000000000000000000000000..ad4f95f4a25340831c62d57a74e331e3
 +    );
 +  }
 +}
+diff --git a/app/lib/remote/ssh/remote_bootstrap.dart b/app/lib/remote/ssh/remote_bootstrap.dart
+index 18b820fd6f682485c53bb672eb21886392d20bb7..998aba23619c9d67ea3ab073712c9d9ab051515d 100644
+--- a/app/lib/remote/ssh/remote_bootstrap.dart
++++ b/app/lib/remote/ssh/remote_bootstrap.dart
+@@ -253,7 +253,9 @@ fi''');
+       ..writeln(': > "\$D/web.log"')
+       ..writeln('NO_COLOR=1; export NO_COLOR')
+       ..writeln('N=""; if command -v nohup >/dev/null 2>&1; then N=nohup; fi')
+-      ..writeln('\$N $launchCommand --host 127.0.0.1 --port 0 --no-open </dev/null >>"\$D/web.log" 2>&1 &')
++      // `env` lets a custom command start with NAME=value assignments; nohup
++      // would otherwise treat the assignment itself as the program name.
++      ..writeln('\$N env $launchCommand --host 127.0.0.1 --port 0 --no-open </dev/null >>"\$D/web.log" 2>&1 &')
+       ..writeln('P=\$!')
+       ..writeln('_st "\$P" > "\$D/web.st"')
+       ..writeln('printf \'%s\\n\' "\$P" > "\$D/web.pid"')
 diff --git a/app/lib/runtime/local_paths.dart b/app/lib/runtime/local_paths.dart
 index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19eec62687a 100644
 --- a/app/lib/runtime/local_paths.dart
@@ -2347,6 +2442,38 @@ index 912555cb57f530adaced2720c6bc3bd437043aaf..63385600b482a4319545563500ac35d4
    for (final kind in ['question', 'approval']) {
      for (final alreadyReady in [false, true]) {
        testWidgets('replacement client drops settled $kind; already ready=$alreadyReady', (tester) async {
+diff --git a/app/test/remote/remote_bootstrap_test.dart b/app/test/remote/remote_bootstrap_test.dart
+index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bfdb6dbafd 100644
+--- a/app/test/remote/remote_bootstrap_test.dart
++++ b/app/test/remote/remote_bootstrap_test.dart
+@@ -28,7 +28,7 @@ i=0; while [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
+ 
+ /// Only the tools the scripts use, so a dsh installed on this machine (in
+ /// /usr/bin) can't leak into the test.
+-const _tools = ['cat', 'grep', 'tail', 'sed', 'sleep', 'mkdir', 'chmod', 'rm', 'ps', 'pkill', 'nohup'];
++const _tools = ['cat', 'grep', 'tail', 'sed', 'sleep', 'mkdir', 'chmod', 'rm', 'ps', 'pkill', 'nohup', 'env'];
+ 
+ void main() {
+   group('parsing', () {
+@@ -142,9 +142,17 @@ DSHAPP url dsh web: http://127.0.0.1:51234/?token=launch-tok
+     test('start script always binds loopback with an OS-picked port', () {
+       final script = RemoteDshBootstrap(LocalProcessShell()).startScript();
+       expect(script, contains('dsh web --host 127.0.0.1 --port 0 --no-open'));
+-      expect(script, contains('nohup'));
++      expect(script, contains('nohup env'));
+       expect(script, contains(r'$HOME/.dsh-app-remote'));
+     });
++
++    test('custom environment assignments are run through env, not nohup', () {
++      final script = RemoteDshBootstrap(
++        LocalProcessShell(),
++        launchCommand: 'DSH_HOME=/srv/dsh dsh --profile web',
++      ).startScript();
++      expect(script, contains('nohup env DSH_HOME=/srv/dsh dsh --profile web --host 127.0.0.1 --port 0 --no-open'));
++    });
+   });
+ 
+   group('scripts against /bin/sh', () {
 diff --git a/app/tool/full_frontend/build.py b/app/tool/full_frontend/build.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d10be5f9c578051c6544b164ba419af074ab8a66

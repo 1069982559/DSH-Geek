@@ -1,0 +1,74 @@
+v36 official SSH host, remote DSH and environment launch command
+
+Date: 2026-12-11
+Guest: Android 15/API 35, primary user 0, ARM64, app UID 10116,
+SELinux enforcing.
+APK: DSH-Geek-single-v36-ssh-env.apk, versionCode 36,
+sha256 f0dc0abcd7fb474baa1bcca97a51b6d03bfca494f6416492d894e623f79dac48.
+The Flutter AOT was rebuilt for the launch-command fix
+(libapp.so sha256 bab81b38cb6f59239f832e3f24f78bbddc39b0151602a26bddc4b053ee2a127e);
+install.bash is unchanged.
+
+Remote host under test
+----------------------
+Armbian 26.11.4 trixie, Linux arm64 (RK3588), 16 GB RAM.
+Node v24.23.0 and the official @deepseek-ai/dsh 0.2.2-rc.5 CLI were installed
+under /opt/dsh-remote; /usr/local/bin/dsh is a wrapper around that Node.
+The remote DSH home was /root/.dsh-test and its .credentials.yaml (223 bytes)
+was copied from the guest engine without logging its contents. The SSH
+host-key fingerprint was SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg.
+
+App host and connection
+-----------------------
+Added a managed SSH host `RK3588-test`, root@192.168.31.222:22, password
+authentication (the password is encrypted by the app and is not recorded here).
+The launch command was `DSH_HOME=/root/.dsh-test dsh --profile web`.
+
+The app fetched the server key and showed "Trust this host?" with the ED25519
+SHA256 fingerprint above; Trust and connect pinned it. It then started the
+remote `dsh --profile web --host 127.0.0.1 --port 0 --no-open` under
+`~/.dsh-app-remote`, opened the SSH tunnel and switched the chat to the host.
+The host chip showed Connected, and the remote DSH log listed two DeepSeek
+models. A new chat sent `Reply only SSH-V36-OK`; the model replied exactly
+`SSH-V36-OK` in 1.2 s / 1 step / 9.7K tokens. The session was titled
+`SSH-V36-OK reply test`.
+
+Bug and fix
+-----------
+The first connection attempt failed. The remote log said:
+
+    nohup: failed to run command 'DSH_HOME=/root/.dsh-test': No such file or directory
+
+The app rendered the useful host error `"DSH_HOME=/root/.dsh-test dsh
+--profile web" not found on the host`. `RemoteDshBootstrap` ran
+`nohup $launchCommand ...`; POSIX treats a leading NAME=value word as an
+argument to nohup, not as an environment assignment. Using
+`env DSH_HOME=/root/.dsh-test dsh --profile web` in the form worked around it.
+
+The source now runs `nohup env $launchCommand ...`, and a unit test checks a
+custom command with an environment assignment. The rebuilt v36 APK was tested
+with the natural command `DSH_HOME=/root/.dsh-test dsh --profile web` (no
+manual `env`): the remote server started, the app connected and a second turn
+`Reply only SSH-V36-FIX-OK` returned exactly `SSH-V36-FIX-OK` in 0.8 s /
+1 step / 10K tokens after the remote instance was restarted.
+
+Host switching was also exercised: remote -> This phone (local engine Stopped),
+then back to RK3588-test, which showed Connected and the existing remote
+session. The local engine was not restarted during that switch.
+
+Build
+-----
+The Dart kernel was built on the glibc ARM64 host with
+`rk-compile.sh kernel`, transferred back, and snapshotted with the Android ARM64
+gen_snapshot (`phone-aot`). The prebuilt-AOT Gradle step then rebuilt the
+Android donor; `single-apk/build.py` produced v36. The single APK kept the
+existing guest signer. The kernel was built from the current GEEK worktree, so
+it also contains the other current frontend changes; only the SSH launch-command
+fix was exercised on this guest.
+
+Gaps
+----
+DSH Remote relay pairing/QR, LAN/P2P/TURN paths and remote Web mode were not
+tested. Private-key authentication, host-key change handling, multiple SSH
+hosts, remote file/plugin management and reconnect after a network drop remain
+unverified.

@@ -11,7 +11,7 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 ## DSH 核心功能
 
@@ -34,7 +34,7 @@
 | 添加工作区、切换、改名、置顶、在工作区内新建会话 | ✓ | v20 添加 `core-proj`、切换、改名 `core-acceptance`、置顶，并在其中新建会话。 |
 | 工作区分组、移除登记 | ? | 分组和移除未执行；移除按官方说明只去掉列表项，不删目录和会话。 |
 | 文件列表、正文预览 | ✓ | v20 All features > Files 列出工作区文件并预览正文。 |
-| 建目录、编辑、下载、PDF/媒体预览 | ? | 未验收。 |
+| 建目录、编辑、下载、PDF/媒体预览 | ◐ | v35 修复 Geek + Termux 物理路径解析后，从文件页 More actions > Save to Downloads 把 `package.json` 精确写入 `Download/DSH-Go`（48 字节）；本地 Open/Share 复用同一解析。建目录、编辑、PDF/媒体预览仍未验收。 |
 | 手机共享存储 `/sdcard` 暴露给引擎 | ✓ | v26 修复 `RuntimePlugin` 的 native bridge：把 `storageStatus`、`requestStorage`、`openAllFilesAccess` 从 GEEK 专用分支路由到原有正常分支。实测先撤销 READ/WRITE 与 All-files 授权，再点权限页“访问手机文件”会弹出系统授权框；允许后两项均 `granted=true`、开关保持开启、引擎重启。v22 起 DirectHost 会在授权后建立 `~/storage/{shared,downloads,documents,dcim,pictures,music,movies}`；v26 在 DSH Terminal 写 `/sdcard/Download/dsh-storage-26.txt`，宿主 root 读回 `STORAGE-BRIDGE-26`。v30 用同一补丁重新 provision 并保持 Running。SAF 仍只做导入导出。 |
 
 ### 工具、权限与运行时
@@ -67,8 +67,8 @@
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
-| SSH 主机、DSH Remote、远程 Web | ? | 未验收。 |
-| 导出对话日志、备份/恢复、分享 | ? | All features 有 Export chat log；未执行。 |
+| SSH 主机、DSH Remote、远程 Web | ◐ | v36 通过 App 内 managed SSH 连接独立 Armbian/RK3588 主机：信任主机指纹、启动官方 `dsh --profile web`、建立隧道并切换主机；远程真实回合精确返回 `SSH-V36-OK` 和修复后的 `SSH-V36-FIX-OK`。同时修复自定义启动命令前置 `NAME=value` 被 `nohup` 当作程序名的问题。DSH Remote 中转和远程 Web 模式未验。 |
+| 导出对话日志、备份/恢复、分享 | ◐ | v33 在 App 内执行 `/export` 并 Save to Downloads，得到 23,328 字节 ZIP；其中 `session.v4.jsonl` 83 行，包含 pnpm 命令和 WEB-V33-OK 回合。v35 升级保留了该会话，但未重跑导出。备份/恢复、分享卡和 `.dshgo` 导入导出仍未验收。 |
 | 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
 
 ## PRoot → Termux 对照
@@ -114,8 +114,8 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 ## 下一轮顺序
 
-1. 官方 SSH/Remote、导出与备份（Web 本地模式 v34 已通过）。
-2. 工作区分组/移除、文件编辑/下载、自动制品下载的网络回退。
+1. DSH Remote 中转、远程 Web、备份/恢复与分享（SSH 主机已在 v36 验证，会话日志导出 v33 已验，Web 本地模式 v34 已通过）。
+2. 工作区分组/移除、文件编辑/预览、自动制品下载的网络回退（文件下载已在 v35 修复）。
 3. 官方插件兼容性：跟踪 `dsh-media` 对 rc.5 的更新；必要时再评估显式版本豁免，不默认绕过。
 4. 插件/Cordis 收尾：更新、导入 `.tgz`、动态面板和插件重启后行为；社区 `Made for DSH Go` 插件暂缓。
 5. 视需要再处理 Agent Team 实验能力、技能热加载和自动化历史刷新。

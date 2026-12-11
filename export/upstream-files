@@ -5,6 +5,7 @@ app/android/app/src/geek/assets/termux-files.js
 app/android/app/src/geek/assets/termux-pty.js
 app/android/app/src/main/AndroidManifest.xml
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
+app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFiles.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshProcess.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
@@ -14,8 +15,10 @@ app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeMan
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/TermuxEngine.kt
 app/android/app/src/main/res/xml/shortcuts.xml
+app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/files/GuestFilesTest.kt
 app/android/settings.gradle.kts
 app/lib/main_offline.dart
+app/lib/remote/ssh/remote_bootstrap.dart
 app/lib/runtime/local_paths.dart
 app/lib/ui/chat/composer.dart
 app/lib/ui/chat/question_reply.dart
@@ -26,6 +29,7 @@ app/lib/ui/chat/widgets/question_reply_card.dart
 app/lib/ui/settings/appearance/hue_slider.dart
 app/lib/ui/settings/settings_screen.dart
 app/test/chat/request_relisten_test.dart
+app/test/remote/remote_bootstrap_test.dart
 app/tool/full_frontend/build.py
 app/tool/full_frontend/generate.dart
 app/tool/offline_frontend/build.sh

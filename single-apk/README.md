@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v33-pnpm-plugins.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v36-ssh-env.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -362,6 +362,64 @@ official DSH features; community "Made for DSH Go" plugins are deferred.
 
 See the [v34 receipt](tests/v34-official-web-guest.txt).
 
+## v35 local workspace file download
+
+v35 rebuilds the Android frontend only; the Flutter AOT and `install.bash` are
+the same as v33. It fixes the native file actions in the Termux-host mode.
+
+- The v33 Files tab showed a workspace file and its text preview, but
+  More actions > Save to Downloads failed with “File not found” and wrote
+  nothing to `Download/DSH-Go`. `GuestFiles.resolve` only understood the
+  legacy PRoot rootfs and `/sdcard`; the Termux engine returns physical paths
+  under `/data/data/com.termux/files/...`. This Android build also keeps
+  `/data/data` and `/data/user/0` as distinct bind-mount spellings.
+- The Geek + Termux branch of `GuestFiles.resolve` now accepts a canonical
+  file under the app’s private files (either spelling) or shared storage.
+  Symlinks may not escape those roots; missing files and directories still
+  fail closed. The legacy PRoot/tawc resolver is unchanged.
+- After an in-place v33-to-v35 upgrade, Files tab -> `package.json` ->
+  More actions -> Save to Downloads wrote
+  `/sdcard/Download/DSH-Go/package.json` (48 bytes, exact JSON). The same
+  session, engine and pnpm/plugin state were preserved. Open/Share, editing,
+  PDF/media preview and SSH/Remote were not re-tested.
+- The official `/export` flow was exercised on v33 before this upgrade:
+  Save to Downloads wrote a 23,328-byte ZIP with one `session.v4.jsonl`
+  (83 lines) containing the pnpm command and the WEB-V33-OK turn. v35 did not
+  change the Dart export path and was not used to re-run it.
+
+The rebuilt APK is `build/DSH-Geek-single-v35-local-files.apk`
+(SHA-256 `08402793ea8d90ea8d9b3bf69ef1e45bed85075e2ab45a40dd80f22327da47a5`,
+versionCode 35). See the [v35 receipt](tests/v35-local-files-guest.txt).
+
+## v36 official SSH host and environment launch commands
+
+v36 tests the app's official SSH host path against a separate host and rebuilds
+the Dart AOT for one launch-command fix.
+
+- On Armbian 26.11.4 (ARM64 RK3588), Node 24.23.0 and official
+  `@deepseek-ai/dsh` 0.2.2-rc.5 were installed under `/opt/dsh-remote`. The app
+  added a managed SSH host (`root@192.168.31.222:22`), trusted its ED25519
+  fingerprint, started the remote `dsh --profile web`, opened the tunnel and
+  switched the chat to it. The remote log listed two DeepSeek models.
+- `Reply only SSH-V36-OK` returned exactly `SSH-V36-OK` in 1.2 s. Switching
+  remote -> This phone (local engine stopped) -> remote kept the remote session
+  and reconnected.
+- The first attempt failed because the app ran `nohup $launchCommand ...`: a
+  custom `DSH_HOME=... dsh --profile web` made `nohup` look for a program named
+  `DSH_HOME=...`. The app showed `"... not found on the host"`. The fix wraps
+  the command as `nohup env $launchCommand ...`; a unit test covers it. The v36
+  APK then started the natural `DSH_HOME=/root/.dsh-test dsh --profile web`
+  command and returned `SSH-V36-FIX-OK` in 0.8 s after a restart.
+- The Dart kernel was built on a glibc ARM64 host, snapshotted with the Android
+  ARM64 gen_snapshot, and packaged through the prebuilt-AOT Gradle step. The
+  Flutter AOT hash is no longer the v33 one; `install.bash` is unchanged.
+- DSH Remote relay/QR, remote Web, private-key auth, host-key changes and
+  reconnect after a network drop were not tested.
+
+The rebuilt APK is `build/DSH-Geek-single-v36-ssh-env.apk`
+(SHA-256 `f0dc0abcd7fb474baa1bcca97a51b6d03bfca494f6416492d894e623f79dac48`,
+versionCode 36). See the [v36 receipt](tests/v36-ssh-host-guest.txt).
+
 ## DSH core priority and Termux-native mapping
 
 From 2026-12-10 acceptance priority is the DSH engine/protocol itself rather
@@ -377,5 +435,5 @@ per-command danger-full-access approval. v31 closed model switching, thinking
 depth, last-choice defaults, and custom OpenAI-compatible channels. v32 closed
 skill invocation, ordinary subagent lineage, and automation create/run/edit/
 history; the experimental Agent Team board remains empty. Remaining work is
-plugins/Cordis (with npm/pnpm approval), Web/remote validation, workspace file
-operations/export, and the glibc-only fallback decision.
+plugins/Cordis (with npm/pnpm approval), DSH Remote relay/remote Web, workspace
+file editing/preview and backup/restore, and the glibc-only fallback decision.

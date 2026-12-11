@@ -1,0 +1,41 @@
+{
+  "files": {
+    "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
+      "after": "002caf4ec1186112bf9c5afa4dc0fca2d9e890f4a0740bc02238c3b237a87c44",
+      "before": "f09f60814d4e96a880f41b9fc3832f33c56a28f954f48810d8439ce83ad6ffa8"
+    },
+    "node_modules/@deepseek-ai/dsh-schedule/lib/index.js": {
+      "after": "b9ffc15b37451da7cf4731f6c0d54e93ab63f831fc136000cbdb6a5f3f673b6f",
+      "before": "f06a57f6fd5d7b0d2666b4d1b1a27d96aa3035a66de40ad2fc9cef3eba580040"
+    },
+    "node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js": {
+      "after": "f74de8345a52d8e53d5f60a33045bf8584866a2fec13a17aebc62e4c0757fe12",
+      "before": "497808ddd34e803a32f24c81d05b293accfd85c2e5bc9ab525e2c4a2a6ccf1d6"
+    },
+    "node_modules/@deepseek-ai/dsh-session-projection-cache/lib/index.js": {
+      "after": "ee22b387b764df6ed829978351a9ee65a864cf43ed87ae9a15f12a50ec97778c",
+      "before": "faf307dce5db2fb7ff58b4c7d9e544fc7cad5de2f270a89326a8d7bb2bda9c80"
+    },
+    "node_modules/@deepseek-ai/dsh-session-query-sqlite/lib/index.js": {
+      "after": "8155a474260312831115094a17c31060a03942851e58cca234c0e86c610299e8",
+      "before": "dbecf83320e10d93d735b3d01384ab817a0b90102ccecb0a22c013c71dfe70a0"
+    },
+    "node_modules/@deepseek-ai/dsh-session-query/lib/index.js": {
+      "after": "b041bc6f10db57f2e7f99c749b8191ef6024108a814a027876dde9761c183ed7",
+      "before": "cd479b998f66e04639ec3e626fca706ce4f8aad40b75e983e549043ae9d0185b"
+    },
+    "node_modules/@deepseek-ai/dsh-session/lib/index.js": {
+      "after": "6dc1dceecbb8577837bb41e4d20263bae8d3ea3cd3e73335128e605015fffcda",
+      "before": "d9911b5e1585bcb142d03ce46eb2990b3fc7c254de5a76d3ffb124bd2469216c"
+    },
+    "node_modules/@deepseek-ai/dsh-storage-json/lib/index.js": {
+      "after": "398dfd47759f5350e2e0b46f56a022e0097466be546430f00c8ba23765ce67ad",
+      "before": "39e6857f984570267a96fc52c08c04e520b15c322336f6f95838554f6ce16dec"
+    },
+    "node_modules/@deepseek-ai/dsh-workspace/lib/index.js": {
+      "after": "553aae05511ad830a0d053b7fabb1ebf568957e41ab12d0dca26cca351726837",
+      "before": "8964c54f3c3f2fd79ed92e5fb1413d84ba80272c4eb984677aaf70bf4d687848"
+    }
+  },
+  "version": "0.2.2-rc.5-termux.1"
+}

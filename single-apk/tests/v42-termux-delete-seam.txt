@@ -1,0 +1,60 @@
+DSH-Geek Single v42 acceptance: local Termux deletion seam
+Date: 2026-12-12
+Device: Cuttlefish Android 15/API 35, ARM64, 720x1280 (test1)
+Package: com.termux, versionCode 42, versionName 1.7.0
+
+Build inputs
+------------
+APK: single-apk/build/DSH-Geek-single-v42-termux-delete-seam.apk
+APK SHA-256: a1ce050f4369ff97ca2bab47dbd351e0d9c97285fb9f3c345aa369567eff4dfc
+APK bytes: 300243495
+donor GEEK app-arm64-release.apk SHA-256:
+5e5d7cb76545d72871ee6c64f6420ca9480d31773543bd6c5ca7863df88df4cb
+AOT libapp.so SHA-256:
+0ff0b0946fbcf40e3ebb98b516461512544b8f087733795e58610927ccb16e6b
+Kernel log token: b0684425-e71b-4b86-b829-b9117fe7d6d2 (the full app.dill
+hash was not retained in this receipt)
+Build: kernel on RK3588 /opt/dsh-aot47, phone-aot on test host,
+full-android-build run prebuilt-apk, single-apk/build.py versionCode 42.
+
+What v42 adds
+-------------
+- `full-runtime/session-deletion-rc5.diff` + pins port the dsh-go deletion
+  seam to the installed dsh-termux 0.2.2-rc.5-termux.1 engine.
+- The rc5 seam removes the rc1-only `parentAgent` assertion and falls back
+  from hard-link tombstone publication to rename when Android denies link(2).
+- `full-runtime/stage.py` applies the seam to engine.zip and installs the
+  restricted dsh-go bridge (session-deletion capability).
+- `single-apk/seam.tar.gz` is provisioned with install.bash; the package gets
+  the patched persistence/agent-loop/schedule/query/workspace/storage files,
+  `dsh-go-deletion.mjs`, the bridge package and the bundle patch row.
+- Termux delete now calls the Host deletion capability after closing PTYs;
+  only unsupported/failed Hosts fall back to the hidden archive.
+
+Device checks
+-------------
+1. Fresh package provision (package removed, app relaunched) completed:
+   DshProvision phases through `complete`; the installed package contains
+   `node_modules/dsh-go-bridge/lib/index.js`, `dsh-go-deletion.mjs`, and the
+   `dsh-go-bridge` row in dsh-web-app/cordis.patch.yml.
+2. Authenticated `GET /dsh-go/v1/sessions/deletion` returned
+   `{"supported":true,"version":1}` and capabilities listed
+   `session-deletion`.
+3. `POST /dsh-go/v1/sessions/delete` for a blank Host session returned
+   `{"deleted":true,...}` and created
+   `.dsh-go-lifecycle/<sha256(id)>/deleted.json`.
+4. UI: 新对话 → Termux 会话 opened the terminal. Long-press → 删除会话 →
+   confirm returned to 新对话 with 「已删除「Termux 1」」. The session log was
+   removed; only the permanent lock directory remained, hidden by the
+   tombstone. No archive entry was offered.
+5. The same build's AI archive page can now use the host-supported permanent
+   delete path; this device pass verified the capability and the shared
+   delete endpoint directly, plus the Termux UI path.
+
+Not run
+-------
+- A full AI chat archived then permanently deleted through the archive sheet
+  (the shared endpoint and capability were verified; the UI path reuses the
+  same request).
+- Drawer golden screenshots (local CJK weight aliases still differ from the
+  canonical golden fonts).

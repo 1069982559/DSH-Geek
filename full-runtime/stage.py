@@ -28,6 +28,10 @@ RUNTIME_DATA = {
 }
 SKIP = {'test', 'tests', '__tests__', 'fixture', 'fixtures', 'coverage', 'example', 'examples',
         'bench', 'benchmark', 'docs', '__mocks__', '__snapshots__', 'prebuilds'}
+SEAM_PATCH = HERE / 'session-deletion-rc5.diff'
+SEAM_PINS = HERE / 'session-deletion-rc5-pins.json'
+SEAM_COMPANION = HERE / 'dsh-go-deletion.mjs'
+SEAM_PACKAGE = 'node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs'
 
 
 def digest(path):
@@ -108,7 +112,34 @@ def restricted_bridge():
     return src
 
 
+def seam_overlay(tmp):
+    """Patch the installed rc.5 engine in a private copy; never mutate the prefix."""
+    pins = json.loads(SEAM_PINS.read_bytes())
+    if pins.get('version') != '0.2.2-rc.5-termux.1':
+        raise ValueError('unexpected deletion seam version')
+    root = tmp / 'seam'
+    for rel in pins['files']:
+        source = SRC / rel
+        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        if before != pins['files'][rel]['before']:
+            raise ValueError('unexpected deletion seam input: ' + rel)
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+    subprocess.run(['patch', '--batch', '--fuzz=0', '--silent', '-p1'], cwd=root,
+                   input=SEAM_PATCH.read_bytes(), check=True)
+    overlay = {}
+    for rel, pin in pins['files'].items():
+        data = (root / rel).read_bytes()
+        if hashlib.sha256(data).hexdigest() != pin['after']:
+            raise ValueError('unexpected deletion seam result: ' + rel)
+        overlay[rel] = data
+    overlay[SEAM_PACKAGE] = SEAM_COMPANION.read_bytes()
+    return overlay
+
+
 def stage(tmp):
+    overlay = seam_overlay(tmp)
     lib = tmp / 'jniLibs/arm64-v8a'
     lib.mkdir(parents=True)
     if digest(APK) != '4cef2b97f07b1a4ddb7ca66f733097e8cbb7baf4984a12e3ca5f12f15cb1a0fc':
@@ -136,7 +167,7 @@ def stage(tmp):
             if p.resolve() != p:
                 raise ValueError('symlinked input')
             name = p.relative_to(SRC).as_posix()
-            data = p.read_bytes()
+            data = overlay.get(name, p.read_bytes())
             if name == 'package.json':
                 # The web profile resolves bare plugin names from declared installation dependencies.
                 manifest = json.loads(data)
@@ -161,9 +192,10 @@ def stage(tmp):
                 manifest['exports'].pop('./companion/full-context')
                 data = json.dumps(manifest).encode()
             put('node_modules/dsh-go-bridge/' + name, data)
+        put(SEAM_PACKAGE, overlay[SEAM_PACKAGE])
         for n in ['owner.cjs', 'workbench.yml']:
             put(n, (HERE / n).read_bytes())
-        for n in [GUARD, FLOCK, *RUNTIME_DATA, 'node_modules/@mixmark-io/domino/lib/config.js',
+        for n in [GUARD, FLOCK, *RUNTIME_DATA, SEAM_PACKAGE, 'node_modules/@mixmark-io/domino/lib/config.js',
                   'node_modules/@deepseek-ai/dsh-tool-cordis/lib/types/config.js',
                   'lib/bin.js', 'node_modules/node-addon-require-builtin/lib/index.js',
                   'node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html',

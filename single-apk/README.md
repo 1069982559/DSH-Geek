@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v41-archive-delete.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v42-termux-delete-seam.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -507,6 +507,33 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 (SHA-256 `4e3e53a4bd5bd516fb33893c94071e4fc95db1464e1cb418b9c22ba8cdba0df5`,
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
+
+## v42 local Termux deletion seam
+
+v42 ports the dsh-go session-deletion runtime seam to the installed
+`dsh-termux` engine and installs the restricted dsh-go bridge with the
+`session-deletion` capability. A fresh provision applies
+`single-apk/seam.tar.gz`: patched persistence/agent-loop/schedule/query/
+workspace/storage files, the `dsh-go-deletion.mjs` companion, the bridge
+package, and the bundle patch row.
+
+The rc5 seam drops the rc1-only `parentAgent` assertion and retries tombstone
+publication with rename when Android denies hard links. Termux delete now
+calls `POST /dsh-go/v1/sessions/delete` after closing PTYs, so the blank Host
+record is really removed and tombstoned; only an unsupported or failed Host
+falls back to the hidden archive. The archive page's permanent-delete path
+uses the same capability, so it is no longer disabled on this host.
+
+Verified on Android 15/API 35: fresh provision installed the bridge/seam,
+`GET /dsh-go/v1/sessions/deletion` returned `supported:true`, a blank session
+deleted with `{"deleted":true}`, and the UI Termux row delete showed
+「已删除「Termux 1」」 with no archive entry. See the
+[v42 receipt](tests/v42-termux-delete-seam.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v42-termux-delete-seam.apk`
+(SHA-256 `a1ce050f4369ff97ca2bab47dbd351e0d9c97285fb9f3c345aa369567eff4dfc`,
+versionCode 42; donor `5e5d7cb76545d72871ee6c64f6420ca9480d31773543bd6c5ca7863df88df4cb`;
+libapp.so `0ff0b0946fbcf40e3ebb98b516461512544b8f087733795e58610927ccb16e6b`).
 
 ## v41 archive-only AI deletion, direct Termux delete
 

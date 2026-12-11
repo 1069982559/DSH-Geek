@@ -22,8 +22,11 @@ full-android-build/rk-snapshot-host.sh
 full-android-build/rk-src.py
 full-android-build/run
 full-android-build/stage.py
+full-runtime/dsh-go-deletion.mjs
 full-runtime/owner.cjs
 full-runtime/stage.py
+full-runtime/session-deletion-rc5-pins.json
+full-runtime/session-deletion-rc5.diff
 full-runtime/workbench.yml
 g1/AndroidManifest.xml
 g1/build-export.sh
@@ -104,6 +107,8 @@ single-apk/tests/v38-termux-ssh-host.txt
 single-apk/tests/v39-termux-sessions.txt
 single-apk/tests/v40-termux-sections.txt
 single-apk/tests/v41-archive-delete.txt
+single-apk/seam.tar.gz
+single-apk/tests/v42-termux-delete-seam.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

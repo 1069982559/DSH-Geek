@@ -1604,10 +1604,10 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
  }
  
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..49887a22233daad35badc735f0cae046833d4ef7 100644
+index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..c1355832f08a773e5c6f401ed1f74ee5facff593 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -6659,6 +6659,20 @@
+@@ -6659,6 +6659,21 @@
    "shellPanelTodosLeft": "{count, plural, =1{1 more to-do} other{{count} more to-dos}}",
    "shellQuickPanel": "Shortcuts",
    "shellQuickPanelHint": "Change these in {path}",
@@ -1624,15 +1624,16 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..49887a22233daad35badc735f0cae046
 +  "shellTermuxEnd": "Delete session",
 +  "shellTermuxEndNamed": "Delete “{title}”?",
 +  "shellTermuxEndBody": "Running commands will stop, the PTY will close, and this session will be removed from the session list.",
++  "shellTermuxRemoved": "Removed “{title}”",
 +  "shellTermuxEnded": "Deleted “{title}”",
    "speechReadAloud": "Read aloud",
    "speechReadAloudStop": "Stop reading",
    "speechReadSection": "Read aloud",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2ce0498d90caed07ec972bc8b59deba74c43559a..36623338ada33a2af6b4184ac1daa77169cadbc9 100644
+index 2ce0498d90caed07ec972bc8b59deba74c43559a..b101fb8b5162ab258a8e36d94763a7943cf30f38 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -13101,6 +13101,41 @@
+@@ -13101,6 +13101,49 @@
        }
      }
    },
@@ -1663,6 +1664,14 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..36623338ada33a2af6b4184ac1daa771
 +    }
 +  },
 +  "shellTermuxEndBody": "正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。",
++  "shellTermuxRemoved": "已移除「{title}」",
++  "@shellTermuxRemoved": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
 +  "shellTermuxEnded": "已删除「{title}」",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
@@ -1675,10 +1684,10 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..36623338ada33a2af6b4184ac1daa771
    "speechReadAloudStop": "停止朗读",
    "speechReadSection": "朗读",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..d7684947a8445b8828bf9df29ab1784dac2cfb04 100644
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..e484be459c19ebf65383b211ba4d30d3963fab5d 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -40068,6 +40068,90 @@ abstract class L10n {
+@@ -40068,6 +40068,96 @@ abstract class L10n {
    /// **'在「{path}」里调整'**
    String shellQuickPanelHint(String path);
  
@@ -1760,6 +1769,12 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..d7684947a8445b8828bf9df29ab1784d
 +  /// **'正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。'**
 +  String get shellTermuxEndBody;
 +
++  /// No description provided for @shellTermuxRemoved.
++  ///
++  /// In zh, this message translates to:
++  /// **'已移除「{title}」'**
++  String shellTermuxRemoved(String title);
++
 +  /// No description provided for @shellTermuxEnded.
 +  ///
 +  /// In zh, this message translates to:
@@ -1770,10 +1785,10 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..d7684947a8445b8828bf9df29ab1784d
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 5b1099a81584c6310f03c58d378af806226c9462..05a069b0db638543072c515edfcb119827712728 100644
+index 5b1099a81584c6310f03c58d378af806226c9462..5385fc9f087b8416b2b02526b80ed14b395af65c 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -23002,6 +23002,55 @@ class L10nEn extends L10n {
+@@ -23002,6 +23002,60 @@ class L10nEn extends L10n {
      return 'Change these in $path';
    }
  
@@ -1822,6 +1837,11 @@ index 5b1099a81584c6310f03c58d378af806226c9462..05a069b0db638543072c515edfcb1198
 +      'Running commands will stop, the PTY will close, and this session will be removed from the session list.';
 +
 +  @override
++  String shellTermuxRemoved(String title) {
++    return 'Removed “$title”';
++  }
++
++  @override
 +  String shellTermuxEnded(String title) {
 +    return 'Deleted “$title”';
 +  }
@@ -1830,10 +1850,10 @@ index 5b1099a81584c6310f03c58d378af806226c9462..05a069b0db638543072c515edfcb1198
    String get speechReadAloud => 'Read aloud';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..571ef55db224b20ac8f8d05dee69ee773628354f 100644
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..93195c9e69f1d37eaab5418dc5ca5b4d1d65665a 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -21809,6 +21809,54 @@ class L10nZh extends L10n {
+@@ -21809,6 +21809,59 @@ class L10nZh extends L10n {
      return '在「$path」里调整';
    }
  
@@ -1881,6 +1901,11 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..571ef55db224b20ac8f8d05dee69ee77
 +  String get shellTermuxEndBody => '正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。';
 +
 +  @override
++  String shellTermuxRemoved(String title) {
++    return '已移除「$title」';
++  }
++
++  @override
 +  String shellTermuxEnded(String title) {
 +    return '已删除「$title」';
 +  }
@@ -1889,10 +1914,10 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..571ef55db224b20ac8f8d05dee69ee77
    String get speechReadAloud => '朗读';
  
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
-index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..923795bda7a8f076f24f59f5560af75dae2f9652 100644
+index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..2070343402763cbf4f9ebb154f078cc8d9927464 100644
 --- a/app/lib/l10n/parts/shell_en.arb
 +++ b/app/lib/l10n/parts/shell_en.arb
-@@ -286,4 +286,41 @@
+@@ -286,4 +286,49 @@
        }
      }
    }
@@ -1925,6 +1950,14 @@ index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..923795bda7a8f076f24f59f5560af75d
 +    }
 +  },
 +  "shellTermuxEndBody": "Running commands will stop, the PTY will close, and this session will be removed from the session list.",
++  "@shellTermuxRemoved": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "shellTermuxRemoved": "Removed “{title}”",
 +  "shellTermuxEnded": "Deleted “{title}”",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
@@ -1935,10 +1968,10 @@ index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..923795bda7a8f076f24f59f5560af75d
 +  }
  }
 diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
-index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..41fdc01a4d94ae9ac1172951be038eefe72df0c2 100644
+index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..3b7596769ef5462b549be5d68abf2a75c00043a0 100644
 --- a/app/lib/l10n/parts/shell_zh.arb
 +++ b/app/lib/l10n/parts/shell_zh.arb
-@@ -635,4 +635,41 @@
+@@ -635,4 +635,49 @@
        }
      }
    }
@@ -1971,6 +2004,14 @@ index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..41fdc01a4d94ae9ac1172951be038eef
 +    }
 +  },
 +  "shellTermuxEndBody": "正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。",
++  "@shellTermuxRemoved": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "shellTermuxRemoved": "已移除「{title}」",
 +  "shellTermuxEnded": "已删除「{title}」",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
@@ -3271,23 +3312,24 @@ index 0000000000000000000000000000000000000000..a4ebdc01aed97546f249bfb2177e5878
 +);
 diff --git a/app/lib/state/termux_session_actions.dart b/app/lib/state/termux_session_actions.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..0e8f708fbde6c1dec836adb959699b26185ef03c
+index 0000000000000000000000000000000000000000..595d17cbf66533dcc6307e2419857870874406f9
 --- /dev/null
 +++ b/app/lib/state/termux_session_actions.dart
-@@ -0,0 +1,37 @@
-+// Deleting a Termux session: stop every PTY it owns, forget its local marker,
-+// and hide the blank Host Session. This host exposes no permanent-deletion
-+// seam for the empty record, so archive is the durable hide; without the
-+// marker the blank row never returns to the drawer or archive list.
+@@ -0,0 +1,50 @@
++// Deleting a Termux session: stop every PTY it owns, then ask the Host to
++// erase the blank Session record. Hosts without the deletion seam fall back
++// to clearing the local marker and archiving the record hidden.
 +
 +import 'package:dsh_client/dsh_client.dart';
 +import 'package:flutter_riverpod/flutter_riverpod.dart';
 +
 +import 'connection_state.dart';
++import 'session_deletion_state.dart';
 +import 'sessions_state.dart';
 +import 'terminal_sessions_state.dart';
 +
-+Future<void> deleteTermuxSession(WidgetRef ref, String sessionId) async {
++/// Returns true when the Host confirmed permanent deletion.
++Future<bool> deleteTermuxSession(WidgetRef ref, String sessionId) async {
 +  final terminals = ref.read(terminalSessionsProvider.notifier);
 +  final sessions = ref.read(sessionsProvider.notifier);
 +  final current = ref.read(currentSessionProvider.notifier);
@@ -3302,15 +3344,27 @@ index 0000000000000000000000000000000000000000..0e8f708fbde6c1dec836adb959699b26
 +      // The Host may already have lost the PTYs; the marker still goes.
 +    }
 +  }
-+  // Leave the terminal surface before clearing its marker: the shell is gone,
++  // Leave the terminal surface before deleting its record: the shell is gone,
 +  // and the page's ref may be disposed as soon as the drawer row changes.
 +  if (ref.read(currentSessionProvider) == sessionId) current.select(null);
++  final owner = captureSessionDeletionOwner(ref);
++  if (owner != null) {
++    try {
++      final result = await ref.read(sessionDeletionProvider.notifier).delete([sessionId], owner: owner);
++      if (result.deleted.contains(sessionId)) return true;
++    } catch (_) {
++      // Fall through to the hidden archive fallback.
++    } finally {
++      owner.close();
++    }
++  }
 +  await terminals.forget(sessionId);
 +  try {
 +    await sessions.archive(sessionId);
 +  } catch (_) {
 +    // Hidden by the cleared marker even when the Host cannot archive now.
 +  }
++  return false;
 +}
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
 index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af1536deda8e 100644
@@ -4574,7 +4628,7 @@ index 9d8f4b5d78d94a4357aecb747c3ab63e22c9c65c..26720f442926688c367686c06b48663b
        }
        if (action != _ArchivedAction.restore || !owned()) return;
 diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
-index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088eae374256 100644
+index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8556f360e 100644
 --- a/app/lib/ui/shell/sessions_drawer.dart
 +++ b/app/lib/ui/shell/sessions_drawer.dart
 @@ -22,6 +22,7 @@ import '../../state/hosts_state.dart';
@@ -4648,7 +4702,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088e
                              )
                            : const SizedBox.shrink(),
                      ),
-@@ -521,7 +527,88 @@ class _SessionList extends ConsumerWidget {
+@@ -521,9 +527,92 @@ class _SessionList extends ConsumerWidget {
            _showActions(context, ref, s);
          }
        },
@@ -4660,9 +4714,9 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088e
 +          _showTerminalActions(context, ref, s);
 +        }
 +      },
-+    );
-+  }
-+
+     );
+   }
+ 
 +  Future<void> _showTerminalActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
 +    final l10n = context.l10n;
 +    final title = sessionTitle(s);
@@ -4698,7 +4752,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088e
 +          ),
 +        ),
 +      ),
-     );
++    );
 +    if (!context.mounted || action == null) return;
 +    final messenger = ScaffoldMessenger.maybeOf(context);
 +    switch (action) {
@@ -4730,14 +4784,18 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088e
 +          ),
 +        );
 +        if (ok != true || !context.mounted) return;
-+        await deleteTermuxSession(ref, s.sessionId);
++        final permanent = await deleteTermuxSession(ref, s.sessionId);
 +        onClose();
-+        messenger?.showSnackBar(SnackBar(content: Text(l10n.shellTermuxEnded(title))));
++        messenger?.showSnackBar(
++          SnackBar(content: Text(permanent ? l10n.shellTermuxEnded(title) : l10n.shellTermuxRemoved(title))),
++        );
 +    }
-   }
- 
++  }
++
    Future<void> _showActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
-@@ -592,13 +679,6 @@ class _SessionList extends ConsumerWidget {
+     // Consent belongs to the host/generation present before the action sheet.
+     final owner = captureSessionDeletionOwner(ref);
+@@ -592,13 +681,6 @@ class _SessionList extends ConsumerWidget {
                        subtitle: Text(context.l10n.shellArchiveStopsTurn),
                        onTap: () => Navigator.pop(sheet, 'archive'),
                      ),
@@ -4751,7 +4809,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088e
                    ],
                  ),
                  const SizedBox(height: 12),
-@@ -637,10 +717,6 @@ class _SessionList extends ConsumerWidget {
+@@ -637,10 +719,6 @@ class _SessionList extends ConsumerWidget {
          } catch (_) {
            messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
          }

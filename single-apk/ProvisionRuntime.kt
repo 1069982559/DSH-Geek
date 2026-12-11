@@ -20,6 +20,10 @@ internal object ProvisionRuntime {
             val home = File(files, "home")
             val script = context.assets.open("single-apk/install.bash").bufferedReader().use { it.readText() }
             val tmp = File(prefix, "tmp").also { check(it.isDirectory || it.mkdir()) }
+            val seam = File(tmp, "dsh-seam.tar.gz")
+            context.assets.open("single-apk/seam.tar.gz").use { input ->
+                seam.outputStream().use { output -> input.copyTo(output) }
+            }
             val exec = File(prefix, "lib/libtermux-exec.so")
             val builder = ProcessBuilder(File(context.applicationInfo.nativeLibraryDir, "libdsh-provision.so").path,
                 AndroidProcess.myPid().toString(), File(files, ".dsh-provision.lock").path,
@@ -30,7 +34,7 @@ internal object ProvisionRuntime {
             env.clear()
             env.putAll(android)
             env.putAll(mapOf("HOME" to home.path, "PREFIX" to prefix.path, "TMPDIR" to tmp.path,
-                "PATH" to "${prefix.path}/bin:/system/bin", "LANG" to "C", "SHELL" to File(prefix, "bin/bash").path))
+                "PATH" to "${prefix.path}/bin:/system/bin", "LANG" to "C", "SHELL" to File(prefix, "bin/bash").path, "DSH_SEAM_TAR" to seam.path))
             // The supervisor itself has no Termux library dependencies. Only Bash and its children use the shim.
             if (exec.isFile) env["DSH_PROVISION_EXEC"] = exec.path
             val nullFile = File("/dev/null")

@@ -223,6 +223,13 @@ if [[ -x $PREFIX/bin/npm ]]; then
         printf '%s\n' 'warning: pnpm is unavailable; the plugin manager will report it missing' >&2
     fi
 fi
+if [[ -n ${DSH_SEAM_TAR:-} ]]; then
+    tar -xzf "$DSH_SEAM_TAR" -C "$pkg"
+    cat "$pkg/append.patch.yml" >> "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
+    rm -f -- "$pkg/append.patch.yml"
+    grep -q 'dsh-go-bridge' "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
+fi
+
 phase 'runtime check'
 [[ $(node -p 'require(process.argv[1]).name+":"+require(process.argv[1]).version' "$pkg/package.json") == "dsh-termux:$v" ]]
 mkdir "$stage/check-home"

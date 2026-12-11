@@ -11,7 +11,7 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 ## DSH 核心功能
 
@@ -20,7 +20,7 @@
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | 新建、发送、真实 DeepSeek 回复 | ✓ | v20 全新客体返回精确 `88888`，1.5 s、1 step。 |
-| 会话列表、重开、改名、归档、搜索、恢复、分叉、置顶 | ✓ | v20 Flutter 全部实际走过；归档项可在搜索中恢复并重开。v39 让 Termux 会话以普通 Host Session 的身份进入同一左侧队列；v40 改为 `Termux 终端`/`AI 会话` 两个可收缩分区。v41 让 AI 活动列表只保留归档，永久删除只在归档页出现（本机 Host 无删除接缝，永久删除禁用）；Termux 没有归档入口，长按删除会话或 exit 会停命令、关 PTY 并移除行。 |
+| 会话列表、重开、改名、归档、搜索、恢复、分叉、置顶 | ✓ | v20 Flutter 全部实际走过；归档项可在搜索中恢复并重开。v39 让 Termux 会话以普通 Host Session 的身份进入同一左侧队列；v40 改为 `Termux 终端`/`AI 会话` 两个可收缩分区。v41 让 AI 活动列表只保留归档，永久删除只在归档页出现；Termux 长按删除会话或 exit 会停命令、关 PTY 并移除行。v42 给本机 dsh-termux 装上删除接缝，Termux 删除会真正删除并 tombstone Host 记录，归档页永久删除也启用。 |
 | 停止当前回合 | ✓ | v20 生成中点击 Stop，UI 和重开会话均为 Interrupted。 |
 | 流式分片渲染、WebSocket 断线自动续接 | ? | 未观察逐片渲染和客户端断线恢复；当前不宣称通过。 |
 | 文件附件、图片附件到发送和模型读回 | ✓ | v20 系统文件选择器选择文本和 PNG；模型精确读回文本并正确描述图片。 |
@@ -44,7 +44,7 @@
 | read/write/bash 工具 | ✓ | 工作区 write/read 正常；bash 在无沙箱后端时 fail-closed，经 danger-full-access 审批后执行。 |
 | 权限预设与审批卡 | ✓ | v20 三档预设可见；Decline 记录 `rejected` 且目标不存在，Allow once 记录 `allowed-once` 且文件精确。 |
 | workspace-write 沙箱 | ✗ | Android 上 bwrap/Landlock 等后端不可用；引擎按设计 fail-closed 并请求升级，不把它当作已验收的沙箱。dsh-go 自己的 Android 设置也注明没有沙箱。 |
-| 会话终端（持久 PTY） | ✓ | v22 在 Standard preset 挂载 `persistent-shell`（`pty` + `terminal-bash`），并给 `@deepseek-ai/dsh-subprocess-local` 增加 Android 视为 Linux 的进程检查补丁。v22 Flutter Terminal 页显示 bash 标签并实际执行工具链命令；v21 已先验证 `echo TERMINAL-OK-21`。v39 把 新对话 分流为 AI 对话 / Termux 会话，新会话从 Termux home 开始。v40 一个 Termux 会话只保留一个 PTY（无 tab/+），旧多 tab 在打开时收敛。v41 把 AI 活动列表的永久删除收进归档页，并把 Termux 改为长按「删除会话」或 `exit`：关闭全部 PTY、清标记、移除左栏行，不进入归档。AI 永久删除仍因当前 Host 无接缝而禁用。两处补丁均已写入 `provision/install.bash`。 |
+| 会话终端（持久 PTY） | ✓ | v22 在 Standard preset 挂载 `persistent-shell`（`pty` + `terminal-bash`），并给 `@deepseek-ai/dsh-subprocess-local` 增加 Android 视为 Linux 的进程检查补丁。v22 Flutter Terminal 页显示 bash 标签并实际执行工具链命令；v21 已先验证 `echo TERMINAL-OK-21`。v39 把 新对话 分流为 AI 对话 / Termux 会话，新会话从 Termux home 开始。v40 一个 Termux 会话只保留一个 PTY（无 tab/+），旧多 tab 在打开时收敛。v41 把 AI 活动列表的永久删除收进归档页，并把 Termux 改为长按「删除会话」或 `exit`：关闭全部 PTY、清标记、移除左栏行，不进入归档。v42 已给本机 Host 补上接缝，AI 归档页和 Termux 删除均可用。两处补丁均已写入 `provision/install.bash`。 |
 | 本地引擎运行时 | ✓ | 直接使用 Termux Node 24；没有 PRoot rootfs，启动和依赖更轻。 |
 | 工具链：node/curl/unzip | ✓ | app prefix 内可用。 |
 | 工具链：git/python/tmux/ripgrep/jq | ✓ | v22 首次安装在 app prefix 内实测：Git 2.56.1、Python 3.14.10、ripgrep 16.0.0、jq 1.8.2、tmux 3.8a、Node 24.23.0；安装脚本在 publish 前检查 `git/python3/rg/jq/tmux` 存在。首次包阶段约 8 分钟、918 MB；缓存制品与引擎后 prefix 约 2.2 GB。 |
@@ -114,7 +114,7 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 ## 下一轮顺序
 
-1. 工作区文件编辑/预览和配置分享（v38 已用 Termux OpenSSH 打开官方 DSH Web；v40 已把 Termux 会话做成独立分区、单 PTY 和结束即清理，v41 再改为 AI 归档后删除、Termux 直接删除；v37 分享与 v36 SSH 历史、v33 日志导出、v34 Web 本地模式已验）。DSH Remote 和 Remote 页备份入口已从 Geek 版移除。
+1. 工作区文件编辑/预览和配置分享（v38 已用 Termux OpenSSH 打开官方 DSH Web；v40 已把 Termux 会话做成独立分区、单 PTY 和结束即清理，v41 再改为 AI 归档后删除、Termux 直接删除，v42 给本机 dsh-termux 补上删除接缝；v37 分享与 v36 SSH 历史、v33 日志导出、v34 Web 本地模式已验）。DSH Remote 和 Remote 页备份入口已从 Geek 版移除。
 2. 工作区分组/移除、文件编辑/预览、自动制品下载的网络回退（文件下载已在 v35 修复）。
 3. 官方插件兼容性：跟踪 `dsh-media` 对 rc.5 的更新；必要时再评估显式版本豁免，不默认绕过。
 4. 插件/Cordis 收尾：更新、导入 `.tgz`、动态面板和插件重启后行为；社区 `Made for DSH Go` 插件暂缓。

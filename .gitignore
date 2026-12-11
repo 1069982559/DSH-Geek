@@ -11,6 +11,7 @@ __pycache__/
 !/single-apk/frontend-matrix.md
 !/single-apk/frontend-status.svg
 !/single-apk/build.py
+!/single-apk/seam.tar.gz
 !/single-apk/R.java
 !/single-apk/TerminalActivity.java
 !/single-apk/TermuxInstaller.java
@@ -44,4 +45,10 @@ __pycache__/
 !/single-apk/tests/v39-termux-sessions.txt
 !/single-apk/tests/v40-termux-sections.txt
 !/single-apk/tests/v41-archive-delete.txt
+!/single-apk/tests/v42-termux-delete-seam.txt
 !/single-apk/tests/package-approval.test.mjs
+!/full-runtime/
+!/full-runtime/dsh-go-deletion.mjs
+!/full-runtime/session-deletion-rc5.diff
+!/full-runtime/session-deletion-rc5-pins.json
+!/full-runtime/stage.py

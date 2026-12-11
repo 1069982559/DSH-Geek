@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v40-termux-sections.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v41-archive-delete.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -507,6 +507,36 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 (SHA-256 `4e3e53a4bd5bd516fb33893c94071e4fc95db1464e1cb418b9c22ba8cdba0df5`,
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
+
+## v41 archive-only AI deletion, direct Termux delete
+
+v41 separates the two session kinds' deletion rules.
+
+AI conversations no longer expose permanent deletion from the active list.
+A row's action sheet now ends at 归档, and the multi-select bar has exactly
+移到文件夹, 置顶 and 归档. Permanent deletion stays in the archive browser:
+open 已归档, pick a chat, then 恢复并打开 or 永久删除. This keeps archive as
+the first, reversible layer and makes deletion a second, explicit step. A
+Host without the deletion seam still disables that row with the existing
+explanation.
+
+Termux sessions do not enter the archive. Their row action sheet now says
+删除会话 instead of 结束会话; confirming stops the running commands by
+closing every PTY, removes the local marker and returns to 新对话. Typing
+`exit` does the same. The Termux section disappears when the last session is
+gone. Because the local Termux Host still has no permanent-deletion endpoint,
+the blank Host Session is archived hidden rather than left visible; no
+archive or restore entry is offered for Termux.
+
+Verified on Android 15/API 35: active AI sheet and bulk bar have no delete,
+archive still offers restore/permanent delete (disabled on this Host),
+Termux delete removes the row and PTY, and `exit` returns to 新对话. See the
+[v41 receipt](tests/v41-archive-delete.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v41-archive-delete.apk`
+(SHA-256 `35ba537f05a75628fb1ce5f4708e1726d9f36b04af99374b097d3b129c920169`,
+versionCode 41; donor `c4b97d1157e6ad4fabec465ec818ad8c67beda1b61ea30787db31faf95d3f3a8`;
+libapp.so `d57ffda5c1615d60f8db86b0305744d547f4a37b39b802f7d4efd47033f5103b`).
 
 ## v40 Termux sections, one PTY, exit/end
 

@@ -85,6 +85,7 @@ single-apk/provision/supervisor.c
 single-apk/tests/DeepSeekKeySmoke.java
 single-apk/tests/backend-smoke.cjs
 single-apk/tests/guest-terminal-smoke.bash
+single-apk/tests/package-approval.test.mjs
 single-apk/tests/provision-smoke.bash
 single-apk/tests/v18-direct-guest.txt
 single-apk/tests/v19-first-run-guest.txt
@@ -98,7 +99,8 @@ single-apk/tests/v33-plugins-pnpm-guest.txt
 single-apk/tests/v34-official-web-guest.txt
 single-apk/tests/v35-local-files-guest.txt
 single-apk/tests/v36-ssh-host-guest.txt
-single-apk/tests/package-approval.test.mjs
+single-apk/tests/v37-remote-backup-share-guest.txt
+single-apk/tests/v38-termux-ssh-host.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

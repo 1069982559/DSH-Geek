@@ -1,0 +1,71 @@
+# v38 Termux OpenSSH remote host (guest)
+
+Date: 2026-12-11
+APK: DSH-Geek-single-v38-termux-ssh.apk
+versionCode: 38
+APK SHA-256: 003105130e754a95e68ee045980f8574e8cf1ac23acc7c89993cf118c2b3a228
+Donor app-arm64-release.apk SHA-256: b36021d37d0e6f18503598d9106881acb583ff621dacb2cba1a43efeba6bdf01
+libapp.so SHA-256: fc2c0747c49a90cc8ea6fde47b7f34e65d348b0f298c84ac17653e3e7c808965
+
+Device: Cuttlefish Android 15 ARM64 guest, 720x1280. Upgraded the
+single APK v37 install in place, keeping the existing Termux prefix and
+saved host. Remote host: Armbian 26.11.4 trixie on RK3588, Node 24.23.0,
+official dsh 0.2.2-rc.5, already running `dsh web` on loopback 8397.
+No password, private key, token or host credential is recorded here.
+
+## What changed
+
+- The Geek Remote page is now a small SSH-host launcher. It lists only
+  saved SSH hosts, with Add/Edit and no live status, account card,
+  DSH Remote relay, session backup, auto-connect or native remote chat.
+- Tapping a host runs the app prefix's own OpenSSH
+  (`/data/data/com.termux/files/usr/bin/ssh`) with an app-managed
+  known_hosts, an askpass helper and a per-connection temporary key.
+  It starts or reuses the remote `dsh web` through the existing
+  bootstrap script, opens a local forward, and loads the official DSH
+  Web in the existing WebView. Closing the page kills the ssh process;
+  the remote dsh process stays running.
+- The native RemoteScreen remains for upstream builds; Geek builds
+  return the new Termux screen. In Geek mode the host sheet hides saved
+  SSH/relay hosts and startup forces the local host, so an older native
+  remote selection cannot bring the old path back.
+- `provision/install.bash` now installs `openssh` explicitly.
+
+## Verified
+
+1. Upgraded v37 -> v38. Host sheet showed only This phone and Manage
+   remote hosts; the previous native SSH/DSH Remote rows were hidden.
+2. Opened Remote host: only `RK3588-test / root@192.168.31.222` and
+   Add SSH host were shown. No online/offline state or DSH Remote card.
+3. First-connect flow: a deliberately unpinned host was scanned with
+   `ssh-keyscan`; the trust dialog showed
+   `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`.
+   Trust and connect pinned the fingerprint in `remote_ssh_hosts`.
+4. Tap to open: ssh ran as the app UID with
+   `HostKeyAlgorithms=ssh-ed25519`, `StrictHostKeyChecking=yes`,
+   password auth through `SSH_ASKPASS_REQUIRE=force`; the tunnel
+   command was
+   `-N -T -o ExitOnForwardFailure=yes -L 127.0.0.1:<ephemeral>:127.0.0.1:8397`.
+   The official DSH Web loaded fully (Into the Unknown, Standard mode,
+   composer) and accepted no additional app-side navigation.
+5. Back/close: the ssh tunnel process ended and the temporary
+   `dsh-termux-ssh-*` directory was removed; the remote `dsh web`
+   process remained alive and was reused by the next tap.
+6. Repeated tap on the same host reopened the Web page with a new
+   ephemeral local port and the same remote 8397 endpoint.
+7. Static checks: `dart analyze` on the changed Dart files reported only
+   the project's existing `package:flutter/material.dart` deprecation
+   info; no new errors or warnings.
+
+## Not verified
+
+- Private-key authentication (and a passphrase-protected key) end to end.
+- Non-22 SSH ports, IPv6, multiple hosts at once, server key rotation
+  after a pin change, and reconnect after network loss (by design the
+  new page has no status or automatic retry).
+- A clean install without an existing Termux prefix; the upgrade test
+  reused the v37 prefix, which already had OpenSSH. The install script
+  now requests `openssh` for new installs.
+- DSH Remote, session backup/restore, config sharing and native remote
+  chat are intentionally absent from the Geek Remote page. The old code
+  remains for upstream builds but is not reachable there.

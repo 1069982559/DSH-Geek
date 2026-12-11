@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v36-ssh-env.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v38-termux-ssh.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -419,6 +419,66 @@ the Dart AOT for one launch-command fix.
 The rebuilt APK is `build/DSH-Geek-single-v36-ssh-env.apk`
 (SHA-256 `f0dc0abcd7fb474baa1bcca97a51b6d03bfca494f6416492d894e623f79dac48`,
 versionCode 36). See the [v36 receipt](tests/v36-ssh-host-guest.txt).
+
+## v37 DSH Remote relay, remote Web, backup/restore and sharing
+
+v37 keeps the v36 SSH host support and adds acceptance against a self-hosted
+DSH Remote setup on the same Armbian/RK3588 host. The minimal Relay Server and
+`ds-harness-remote` 0.6.9 were used only as test infrastructure; the app signed
+in with a test account and pinned host identity `1210 99C2 8930`. The app first
+showed `LAN · armbian · Remote`, then `Relay · armbian · Remote` after the host
+enabled `forceRelay`. A clean `Reply only RELAY-37` returned exactly
+`RELAY-37` in 1.3 s / 1 step / 13.3K tokens. SSH DSH Web returned
+`WEB-SSH-37`; the minimal self-hosted server does not provide the Remote Web
+tunnel, so that path remains unverified for DSH Remote.
+
+On the same host, `WEB-SSH-37` was backed up and restored into `root` as
+`session-9faf84eb-3f6e-4470-978b-aef0f364f590`; after forcing Relay,
+`Relay-37 reply request` was backed up again. The v37 UI fix hides the unusable
+workspace selector when the active host is SSH/local and keeps the existing
+phone backups visible.
+
+Sharing was exercised end to end: card PNG (1,170x1,082, 664,040 bytes),
+`.dshgo` (417 bytes), HTML (88,967 bytes), Markdown (158 bytes), a 30-day
+encrypted go.chimneys.ai link whose ciphertext was decrypted locally with the
+fragment key, replay preview, Android VIEW import, and `Continue chat` into a
+new native conversation. The `/export` ZIP from v33 remains valid; config
+sharing and link deletion/expiry are still pending.
+
+The v37 kernel was rebuilt from the current worktree, snapshotted with the
+pinned Android ARM64 gen_snapshot, and packaged through the prebuilt-AOT Gradle
+step (donor SHA-256 `ea16dcb5…f3444`).
+
+The rebuilt APK is `build/DSH-Geek-single-v37-remote-backup.apk`
+(SHA-256 `851d185d1a3cb697fa417023c70edc3240cdb6cf6a60cad14ce50712d55d34e1`,
+versionCode 37). See the [v37 receipt](tests/v37-remote-backup-share-guest.txt).
+
+## v38 Termux OpenSSH remote hosts
+
+v38 replaces the Geek Remote page with a small SSH-host launcher. The page
+lists only saved SSH hosts, with Add/Edit and no live status, account card,
+DSH Remote relay, session backup, auto-connect or native remote chat. Tapping a
+host runs the app prefix's own OpenSSH with an app-managed known_hosts and
+askpass helper, starts or reuses the remote `dsh web` through the existing
+bootstrap script, opens a local forward and loads the official DSH Web in the
+existing WebView. Closing the page kills the local ssh process; the remote dsh
+process keeps running and is reused next time. `provision/install.bash` now
+installs `openssh` explicitly.
+
+Verified on the RK3588/Armbian host: the new page showed only
+`RK3588-test / root@192.168.31.222`, the first-connect dialog pinned
+`ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`, and the DSH Web
+loaded fully through a password-askpass Termux ssh tunnel. Back closed the
+tunnel and removed the temporary directory; the remote dsh stayed alive and the
+next tap reused it. Geek mode also hides the old SSH/relay rows in the host
+sheet and forces the local host at startup, so an older native remote choice
+cannot return. Private-key authentication, non-22 ports, key rotation and
+network-loss reconnect were not exercised by design.
+
+The rebuilt APK is `build/DSH-Geek-single-v38-termux-ssh.apk`
+(SHA-256 `003105130e754a95e68ee045980f8574e8cf1ac23acc7c89993cf118c2b3a228`,
+versionCode 38; donor `b36021d37d0e6f18503598d9106881acb583ff621dacb2cba1a43efeba6bdf01`).
+See the [v38 receipt](tests/v38-termux-ssh-host.txt).
 
 ## DSH core priority and Termux-native mapping
 

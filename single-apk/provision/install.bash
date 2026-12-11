@@ -31,7 +31,7 @@ fi
 phase 'package upgrade'
 "${apt[@]}" dist-upgrade
 phase 'runtime packages'
-"${apt[@]}" install nodejs-lts=24.23.0 util-linux=2.42.4 curl unzip git python ripgrep jq tmux
+"${apt[@]}" install nodejs-lts=24.23.0 util-linux=2.42.4 curl unzip git python ripgrep jq tmux openssh
 audit=$(dpkg --audit)
 [[ -z $audit ]]
 [[ $(node -p 'process.version+":"+process.platform+":"+process.arch+":"+process.versions.modules') == v24.23.0:android:arm64:137 ]]

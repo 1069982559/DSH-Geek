@@ -2107,6 +2107,441 @@ index 18b820fd6f682485c53bb672eb21886392d20bb7..998aba23619c9d67ea3ab073712c9d9a
        ..writeln('P=\$!')
        ..writeln('_st "\$P" > "\$D/web.st"')
        ..writeln('printf \'%s\\n\' "\$P" > "\$D/web.pid"')
+diff --git a/app/lib/remote/ssh/termux_ssh.dart b/app/lib/remote/ssh/termux_ssh.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..80c637f28bc538c0eccfb7058e2af36284f995cd
+--- /dev/null
++++ b/app/lib/remote/ssh/termux_ssh.dart
+@@ -0,0 +1,429 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:crypto/crypto.dart';
++
++import '../../l10n/l10n.dart';
++import 'remote_bootstrap.dart';
++import 'remote_shell.dart';
++import 'ssh_host_config.dart';
++import 'ssh_transport.dart';
++
++/// A failure in the Termux OpenSSH transport, already phrased for the person.
++class TermuxSshException implements Exception {
++  const TermuxSshException(this.message, {this.detail});
++
++  final String message;
++  final String? detail;
++
++  @override
++  String toString() => detail == null || detail!.isEmpty ? message : '$message\n$detail';
++}
++
++/// One host key as `ssh-keyscan` returned it.
++class TermuxHostKey {
++  const TermuxHostKey(this.type, this.fingerprint, this.line);
++
++  final String type;
++  final String fingerprint;
++  final String line;
++
++  String get shortType {
++    final t = type.toLowerCase();
++    if (t.contains('ed25519')) return 'ED25519';
++    if (t.contains('rsa')) return 'RSA';
++    if (t.contains('ecdsa')) return 'ECDSA';
++    return type;
++  }
++}
++
++/// The Termux prefix this build runs in. The Geek single APK is Termux itself,
++/// so its OpenSSH lives here; the fallbacks cover both package ids used by the
++/// project's builds.
++String termuxPrefix() {
++  final env = Platform.environment['PREFIX'];
++  if (env != null && File('$env/bin/ssh').existsSync()) return env;
++  final home = Platform.environment['HOME'];
++  if (home != null) {
++    final prefix = '${Directory(home).parent.path}/usr';
++    if (File('$prefix/bin/ssh').existsSync()) return prefix;
++  }
++  for (final prefix in const ['/data/data/com.termux/files/usr', '/data/data/com.dshtermux/files/usr']) {
++    if (File('$prefix/bin/ssh').existsSync()) return prefix;
++  }
++  return env ?? '/data/data/com.termux/files/usr';
++}
++
++String _termuxHome(String prefix) => '${Directory(prefix).parent.path}/home';
++
++Map<String, String> _termuxEnvironment(String prefix, {String? askpass, String? secret}) {
++  final env = Map<String, String>.of(Platform.environment);
++  final home = _termuxHome(prefix);
++  env
++    ..['HOME'] = home
++    ..['PREFIX'] = prefix
++    ..['TMPDIR'] = '$prefix/tmp'
++    ..['PATH'] = '$prefix/bin:/system/bin'
++    ..['LANG'] = 'C'
++    ..['LC_ALL'] = 'C'
++    ..['SHELL'] = '$prefix/bin/bash'
++    ..['TERM'] = 'dumb';
++  // Termux's LD_PRELOAD (libtermux-exec) is for its shell; ssh has an
++  // $ORIGIN rpath and does not need it.
++  env.remove('LD_PRELOAD');
++  if (askpass != null) {
++    env
++      ..['SSH_ASKPASS'] = askpass
++      ..['SSH_ASKPASS_REQUIRE'] = 'force'
++      ..['DISPLAY'] = ':0';
++    if (secret != null) env['DSH_SSH_SECRET'] = secret;
++  }
++  return env;
++}
++
++Future<void> _chmod(String path, String mode) async {
++  final prefix = termuxPrefix();
++  final result = await Process.run('$prefix/bin/chmod', [mode, path]);
++  if (result.exitCode != 0) {
++    throw TermuxSshException(appL10n.remoteErrSshConnection, detail: 'chmod $path: ${result.stderr}');
++  }
++}
++
++Future<RemoteExecResult> _collect(Process process, Duration timeout) async {
++  final out = StringBuffer();
++  final err = StringBuffer();
++  final stdoutDone = process.stdout.transform(utf8.decoder).listen(out.write).asFuture<void>();
++  final stderrDone = process.stderr.transform(utf8.decoder).listen(err.write).asFuture<void>();
++  final code = await process.exitCode.timeout(
++    timeout,
++    onTimeout: () {
++      process.kill();
++      return -1;
++    },
++  );
++  await Future.wait([stdoutDone, stderrDone]);
++  return RemoteExecResult(code, out.toString(), err.toString());
++}
++
++Future<List<TermuxHostKey>> _scanHostKeys(SshHostConfig config) async {
++  final prefix = termuxPrefix();
++  final scanner = '$prefix/bin/ssh-keyscan';
++  if (!File(scanner).existsSync()) {
++    throw TermuxSshException(appL10n.remoteErrSshConnection, detail: 'Termux openssh is missing: $scanner');
++  }
++  final Process process;
++  try {
++    process = await Process.start(
++      scanner,
++      ['-T', '12', '-p', '${config.port}', config.host],
++      environment: _termuxEnvironment(prefix),
++      workingDirectory: _termuxHome(prefix),
++    );
++  } on ProcessException catch (e) {
++    throw TermuxSshException(appL10n.remoteErrSshConnection, detail: e.message);
++  }
++  final result = await _collect(process, const Duration(seconds: 20));
++  if (result.exitCode != 0 && result.stdout.trim().isEmpty) {
++    throw TermuxSshException(
++      appL10n.remoteErrAddressUnresponsive(config.host, config.port),
++      detail: redactRemoteTokens(result.stderr.trim()),
++    );
++  }
++  final keys = <TermuxHostKey>[];
++  for (final raw in result.stdout.split('\n')) {
++    final line = raw.trimRight();
++    if (line.isEmpty || line.startsWith('#')) continue;
++    final fields = line.split(RegExp(r'\s+'));
++    if (fields.length < 3) continue;
++    final type = fields[1];
++    final blob = fields[2];
++    final String fingerprint;
++    try {
++      final digest = sha256.convert(base64Decode(blob));
++      fingerprint = 'SHA256:${base64.encode(digest.bytes).replaceAll('=', '')}';
++    } catch (_) {
++      continue;
++    }
++    keys.add(TermuxHostKey(type, fingerprint, '$line\n'));
++  }
++  keys.sort((a, b) {
++    int rank(String type) => type == 'ssh-ed25519'
++        ? 0
++        : type.startsWith('ecdsa-')
++        ? 1
++        : type == 'ssh-rsa'
++        ? 2
++        : 3;
++    return rank(a.type).compareTo(rank(b.type));
++  });
++  if (keys.isEmpty) {
++    throw TermuxSshException(appL10n.remoteErrNoFingerprint, detail: redactRemoteTokens(result.stderr.trim()));
++  }
++  return keys;
++}
++
++/// Reads the host's presented key for the first-connection confirmation.
++Future<PresentedHostKey> termuxHostKey(SshHostConfig config) async {
++  final keys = await _scanHostKeys(config);
++  final key = keys.first;
++  return PresentedHostKey(key.type, key.fingerprint);
++}
++
++/// A `dsh web` reached through Termux's own `ssh`, plus the local forward.
++class TermuxSshSession {
++  TermuxSshSession({required this.config, required this.secrets});
++
++  final SshHostConfig config;
++  final SshSecrets secrets;
++
++  late final String _prefix = termuxPrefix();
++  late final String _home = _termuxHome(_prefix);
++  Directory? _temp;
++  File? _knownHosts;
++  File? _keyFile;
++  File? _askpass;
++  File? _secretFile;
++  Process? _tunnel;
++  StreamSubscription<String>? _tunnelErrSub;
++  String? _pinnedType;
++
++  String get _ssh => '$_prefix/bin/ssh';
++
++  Future<void> prepare() async {
++    if (!File(_ssh).existsSync()) {
++      throw TermuxSshException(appL10n.remoteErrSshConnection, detail: 'Termux openssh is missing: $_ssh');
++    }
++    final temp = await Directory.systemTemp.createTemp('dsh-termux-ssh-');
++    _temp = temp;
++    final knownHosts = File('${temp.path}/known_hosts');
++    _knownHosts = knownHosts;
++    final keys = await _scanHostKeys(config);
++    final pinned = config.hostKeyFingerprint;
++    if (pinned == null || pinned.isEmpty) {
++      throw TermuxSshException(appL10n.remoteErrFingerprintUnconfirmed);
++    }
++    final matched = keys.where((k) => k.fingerprint == pinned).toList();
++    if (matched.isEmpty) {
++      throw TermuxSshException(
++        appL10n.remoteErrFingerprintChanged,
++        detail: '${keys.first.shortType} ${keys.first.fingerprint}',
++      );
++    }
++    _pinnedType = matched.first.type;
++    await knownHosts.writeAsString(matched.map((k) => k.line).join());
++    await _chmod(knownHosts.path, '600');
++
++    final askpass = File('${temp.path}/askpass.sh');
++    _askpass = askpass;
++    await askpass.writeAsString('#!$_prefix/bin/sh\ncat "\$DSH_SSH_SECRET"\n');
++    await _chmod(askpass.path, '700');
++
++    final secret = config.auth == SshAuthMethod.password ? secrets.password : secrets.passphrase;
++    if (secret != null && secret.isNotEmpty) {
++      final file = File('${temp.path}/secret');
++      _secretFile = file;
++      await file.writeAsString(secret);
++      await _chmod(file.path, '600');
++    }
++
++    if (config.auth == SshAuthMethod.privateKey) {
++      final pem = secrets.privateKey?.trim();
++      if (pem == null || pem.isEmpty) throw TermuxSshException(appL10n.remoteErrPrivateKeyMissing);
++      final keyFile = File('${temp.path}/id');
++      _keyFile = keyFile;
++      await keyFile.writeAsString('$pem\n');
++      await _chmod(keyFile.path, '600');
++    }
++  }
++
++  Map<String, String> get _environment =>
++      _termuxEnvironment(_prefix, askpass: _askpass?.path, secret: _secretFile?.path);
++
++  String? get _hostKeyAlgorithm {
++    final type = _pinnedType ?? config.hostKeyType;
++    if (type == null || type.isEmpty) return null;
++    if (type.contains('rsa')) return 'rsa-sha2-512,rsa-sha2-256,ssh-rsa';
++    return type;
++  }
++
++  List<String> _options({bool tunnel = false}) => [
++    '-o',
++    'BatchMode=no',
++    '-o',
++    'StrictHostKeyChecking=yes',
++    '-o',
++    'UserKnownHostsFile=${_knownHosts?.path ?? '/dev/null'}',
++    '-o',
++    'GlobalKnownHostsFile=/dev/null',
++    if (_hostKeyAlgorithm case final algorithm?) ...['-o', 'HostKeyAlgorithms=$algorithm'],
++    '-o',
++    'ConnectTimeout=15',
++    '-o',
++    'ServerAliveInterval=15',
++    '-o',
++    'ServerAliveCountMax=3',
++    '-o',
++    'NumberOfPasswordPrompts=1',
++    '-o',
++    'LogLevel=ERROR',
++    '-p',
++    '${config.port}',
++    if (_keyFile != null) ...['-i', _keyFile!.path],
++    if (config.auth == SshAuthMethod.privateKey) ...[
++      '-o',
++      'IdentitiesOnly=yes',
++      '-o',
++      'PreferredAuthentications=publickey',
++    ] else ...[
++      '-o',
++      'PubkeyAuthentication=no',
++      '-o',
++      'PreferredAuthentications=password,keyboard-interactive',
++    ],
++    if (tunnel) ...['-N', '-T', '-o', 'ExitOnForwardFailure=yes'],
++  ];
++
++  Future<RemoteExecResult> runRemote(String script, {Duration timeout = const Duration(seconds: 30)}) async {
++    final Process process;
++    try {
++      process = await Process.start(
++        _ssh,
++        [..._options(), '${config.user}@${config.host}', loginShell(script)],
++        environment: _environment,
++        workingDirectory: _home,
++      );
++    } on ProcessException catch (e) {
++      throw TermuxSshException(appL10n.remoteErrSshConnection, detail: e.message);
++    }
++    final result = await _collect(process, timeout);
++    if (result.exitCode == 255) {
++      throw _explain(result.stderr);
++    }
++    return result;
++  }
++
++  /// Starts or reuses the remote `dsh web` and returns its loopback endpoint.
++  Future<RemoteDshEndpoint> startDsh() async {
++    final shell = _TermuxRemoteShell(this);
++    try {
++      return await RemoteDshBootstrap(
++        shell,
++        launchCommand: config.launchCommand,
++        workingDirectory: config.workingDirectory,
++      ).ensureRunning();
++    } on TermuxSshException {
++      rethrow;
++    } on Object catch (e) {
++      throw TermuxSshException(appL10n.remoteErrDshStart, detail: _redact('$e'));
++    }
++  }
++
++  /// Opens a local forward to [remotePort] and waits until it accepts.
++  Future<int> openTunnel(int remotePort) async {
++    final local = await _freePort();
++    final Process process;
++    try {
++      process = await Process.start(
++        _ssh,
++        [..._options(tunnel: true), '-L', '127.0.0.1:$local:127.0.0.1:$remotePort', '${config.user}@${config.host}'],
++        environment: _environment,
++        workingDirectory: _home,
++      );
++    } on ProcessException catch (e) {
++      throw TermuxSshException(appL10n.remoteErrSshConnection, detail: e.message);
++    }
++    _tunnel = process;
++    final errors = StringBuffer();
++    _tunnelErrSub = process.stderr.transform(utf8.decoder).listen(errors.write);
++    unawaited(process.stdout.drain<void>());
++    var exited = false;
++    unawaited(process.exitCode.then((_) => exited = true));
++    final deadline = DateTime.now().add(const Duration(seconds: 25));
++    while (DateTime.now().isBefore(deadline)) {
++      if (exited) {
++        await _tunnelErrSub?.cancel();
++        _tunnelErrSub = null;
++        throw _explain(errors.toString());
++      }
++      try {
++        final socket = await Socket.connect(
++          InternetAddress.loopbackIPv4,
++          local,
++          timeout: const Duration(milliseconds: 500),
++        );
++        socket.destroy();
++        return local;
++      } catch (_) {
++        await Future<void>.delayed(const Duration(milliseconds: 200));
++      }
++    }
++    process.kill();
++    await _tunnelErrSub?.cancel();
++    _tunnelErrSub = null;
++    throw TermuxSshException(appL10n.remoteErrDshTunnel, detail: _redact(errors.toString()));
++  }
++
++  Future<void> close() async {
++    await _tunnelErrSub?.cancel();
++    _tunnelErrSub = null;
++    final tunnel = _tunnel;
++    _tunnel = null;
++    if (tunnel != null) {
++      tunnel.kill();
++      await tunnel.exitCode.timeout(const Duration(seconds: 2), onTimeout: () => -1);
++    }
++    final temp = _temp;
++    _temp = null;
++    if (temp != null) {
++      try {
++        await temp.delete(recursive: true);
++      } catch (_) {}
++    }
++  }
++
++  TermuxSshException _explain(String stderr) {
++    final text = stderr.toLowerCase();
++    final detail = _redact(stderr.trim());
++    if (text.contains('host key verification failed') || text.contains('identification has changed')) {
++      return TermuxSshException(appL10n.remoteErrFingerprintChanged, detail: detail);
++    }
++    if (text.contains('permission denied') ||
++        text.contains('authentication failed') ||
++        text.contains('no supported authentication methods')) {
++      return TermuxSshException(
++        config.auth == SshAuthMethod.privateKey
++            ? appL10n.remoteErrPrivateKeyRejected
++            : appL10n.remoteErrUsernamePassword,
++        detail: detail,
++      );
++    }
++    if (text.contains('connection refused') || text.contains('connection timed out')) {
++      return TermuxSshException(appL10n.remoteErrAddressRejected('${config.host}:${config.port}'), detail: detail);
++    }
++    if (text.contains('could not resolve') || text.contains('name or service not known')) {
++      return TermuxSshException(appL10n.remoteErrSshHostNotFound(config.host), detail: detail);
++    }
++    return TermuxSshException(appL10n.remoteErrSshConnection, detail: detail);
++  }
++
++  static String _redact(String text) => redactRemoteTokens(text);
++}
++
++/// Lets [RemoteDshBootstrap] use the same Termux ssh for its scripts.
++class _TermuxRemoteShell implements RemoteShell {
++  _TermuxRemoteShell(this.session);
++
++  final TermuxSshSession session;
++
++  @override
++  Future<RemoteExecResult> run(String script, {Duration timeout = const Duration(seconds: 30)}) =>
++      session.runRemote(script, timeout: timeout);
++}
++
++Future<int> _freePort() async {
++  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
++  final port = server.port;
++  await server.close();
++  return port;
++}
 diff --git a/app/lib/runtime/local_paths.dart b/app/lib/runtime/local_paths.dart
 index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19eec62687a 100644
 --- a/app/lib/runtime/local_paths.dart
@@ -2131,6 +2566,24 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19e
      try {
        final root = await channel.invokeMethod<String>('guestRoot');
        if (root != null && root.startsWith('/')) _root = root;
+diff --git a/app/lib/state/hosts_state.dart b/app/lib/state/hosts_state.dart
+index fc7eee7cd604ad1dba86c00e30fcf8941ffc725c..6ad0cc4282b9cdb81140c9b772db70280a60d4cf 100644
+--- a/app/lib/state/hosts_state.dart
++++ b/app/lib/state/hosts_state.dart
+@@ -363,6 +363,13 @@ class ActiveHostController extends Notifier<HostRef> {
+ 
+   Future<void> _restore() async {
+     final owner = ref;
++    // The Geek build has no native remote chat: SSH hosts open their DSH Web
++    // from the Remote page instead, so a host saved by an older build must
++    // not bring the native remote path back on startup.
++    if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1') {
++      state = HostRef.local;
++      return;
++    }
+     try {
+       final prefs = await SharedPreferences.getInstance();
+       final restored = HostRef.decode(prefs.getString(prefsKey));
 diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
 index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb692564a8 100644
 --- a/app/lib/ui/chat/composer.dart
@@ -2252,6 +2705,250 @@ index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee16
  
  /// Readable answers from the saved tool result; no optimistic user message.
  class QuestionReplyCard extends StatelessWidget {
+diff --git a/app/lib/ui/remote/host_switcher.dart b/app/lib/ui/remote/host_switcher.dart
+index 72a38f6fef1e9953dee7bbcd331f42bca5a11adc..0c85a4de8932a065e014d3980b4018e3dfaa4f5f 100644
+--- a/app/lib/ui/remote/host_switcher.dart
++++ b/app/lib/ui/remote/host_switcher.dart
+@@ -84,9 +84,12 @@ class HostSheet extends ConsumerWidget {
+   Widget build(BuildContext context, WidgetRef ref) {
+     final l10n = context.l10n;
+     final active = ref.watch(activeHostProvider);
+-    final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
++    final geek = const String.fromEnvironment('DSH_GEEK_BUILD') == '1';
++    final allSsh = ref.watch(hostsProvider.select((s) => s.ssh));
++    final ssh = geek ? const <SshHostConfig>[] : allSsh;
+     final account = ref.watch(relayAccountProvider).value;
+-    final relayHosts = account?.signedIn == true ? account!.hosts : const <RelayHost>[];
++    final relayHosts = !geek && account?.signedIn == true ? account!.hosts : const <RelayHost>[];
++    final hasHosts = ssh.isNotEmpty || relayHosts.isNotEmpty || (geek && allSsh.isNotEmpty);
+ 
+     Future<void> pick(HostRef host) async {
+       if (host == active) {
+@@ -170,14 +173,16 @@ class HostSheet extends ConsumerWidget {
+                     onTap: () {
+                       final navigator = Navigator.of(context);
+                       navigator.pop();
+-                      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true))));
++                      unawaited(
++                        navigator.push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true))),
++                      );
+                     },
+                   ),
+                   SettingsTile(
+-                    icon: ssh.isEmpty && relayHosts.isEmpty ? AppIcons.add : AppIcons.configure,
++                    icon: !hasHosts ? AppIcons.add : AppIcons.configure,
+                     tinted: false,
+-                    title: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectComputer : l10n.remoteManageHosts,
+-                    subtitle: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectionMethods : null,
++                    title: !hasHosts ? l10n.remoteConnectComputer : l10n.remoteManageHosts,
++                    subtitle: !hasHosts ? (geek ? l10n.remoteSshRequirements : l10n.remoteConnectionMethods) : null,
+                     onTap: () {
+                       Navigator.of(context).pop();
+                       onManage();
+diff --git a/app/lib/ui/remote/remote_screen.dart b/app/lib/ui/remote/remote_screen.dart
+index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..85b448e24206768e69d8f0df6950720e600ecfa8 100644
+--- a/app/lib/ui/remote/remote_screen.dart
++++ b/app/lib/ui/remote/remote_screen.dart
+@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
++import 'termux_remote_screen.dart';
++
+ import '../../l10n/l10n.dart';
+ import '../../remote/relay/relay_backend.dart';
+ import '../../runtime/local_footprint.dart';
+@@ -52,6 +54,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
+   @override
+   void initState() {
+     super.initState();
++    if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1') return;
+     // The account's hosts as they are now: who came online since the list
+     // was read (it is read once at start). Signed out: nothing to do. After
+     // the first frame: providers can't change while the tree builds.
+@@ -134,6 +137,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
+ 
+   @override
+   Widget build(BuildContext context) {
++    if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1') return const TermuxRemoteScreen();
+     final l10n = context.l10n;
+     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
+     final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
+diff --git a/app/lib/ui/remote/session_backup_page.dart b/app/lib/ui/remote/session_backup_page.dart
+index 2f621f7ba6a53dfd3a7914d581a0e8f4e68f9126..d862ba3adee33d8c0c1816089f7a599927e7b8f6 100644
+--- a/app/lib/ui/remote/session_backup_page.dart
++++ b/app/lib/ui/remote/session_backup_page.dart
+@@ -286,7 +286,8 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
+             children: [
+               if (session == null) ListTile(title: Text(l10n.backupConnectHost)),
+               if (workspace == null && session != null) ListTile(title: Text(l10n.backupNoWorkspace)),
+-              if (workspace != null)
++              // SSH / local hosts have no Remote session to transfer history over.
++              if (workspace != null && session != null)
+                 Padding(
+                   padding: const EdgeInsets.symmetric(horizontal: 16),
+                   child: DropdownButton<String>(
+diff --git a/app/lib/ui/remote/termux_remote_screen.dart b/app/lib/ui/remote/termux_remote_screen.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..69e35d15c380648b66ac167e2a9380eabef95107
+--- /dev/null
++++ b/app/lib/ui/remote/termux_remote_screen.dart
+@@ -0,0 +1,155 @@
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../remote/ssh/ssh_link.dart';
++import '../../remote/ssh/termux_ssh.dart';
++import '../../state/hosts_state.dart';
++import '../../state/settings_state.dart';
++import '../common/app_dialog.dart';
++import '../settings/settings_widgets.dart';
++import '../shell/page_frame.dart';
++import '../theme/app_icons.dart';
++import '../theme/theme.dart';
++import '../web/local_web_screen.dart' show localWebUri;
++import '../web/web_view_page.dart';
++import 'host_key_dialog.dart' show confirmHostKey;
++import 'ssh_host_form.dart';
++
++/// Remote hosts, reduced to what the Geek build needs: the SSH hosts this
++/// phone has used, and one tap to open each one's official DSH Web through a
++/// Termux OpenSSH forward.
++///
++/// There is no live status, account list, auto-reconnect or native remote
++/// chat here: the ssh process and the forwarded page live only while the DSH
++/// Web page is open. The remote `dsh web` itself keeps running.
++class TermuxRemoteScreen extends ConsumerStatefulWidget {
++  const TermuxRemoteScreen({super.key});
++
++  @override
++  ConsumerState<TermuxRemoteScreen> createState() => _TermuxRemoteScreenState();
++}
++
++class _TermuxRemoteScreenState extends ConsumerState<TermuxRemoteScreen> {
++  String? _busyId;
++
++  Future<void> _add() async {
++    await Navigator.of(context).push<SshHostConfig>(MaterialPageRoute(builder: (_) => const SshHostFormPage()));
++  }
++
++  Future<void> _edit(SshHostConfig host) async {
++    if (_busyId != null) return;
++    await Navigator.of(context).push<SshHostConfig>(MaterialPageRoute(builder: (_) => SshHostFormPage(existing: host)));
++  }
++
++  Future<void> _open(SshHostConfig initial) async {
++    if (_busyId != null) return;
++    setState(() => _busyId = initial.id);
++    TermuxSshSession? session;
++    try {
++      var config = initial;
++      final hosts = ref.read(hostsProvider.notifier);
++      final secrets = await hosts.loadSecrets(config.id, throwOnReadError: true);
++      if (config.hostKeyFingerprint == null) {
++        final key = await termuxHostKey(config);
++        if (!mounted) return;
++        final trusted = await confirmHostKey(
++          context,
++          HostKeyPrompt(hostName: config.name, address: config.address, key: key),
++        );
++        if (!trusted || !mounted) return;
++        await hosts.pinHostKey(config.id, key);
++        config = ref.read(hostsProvider).sshById(config.id) ?? config;
++      }
++      session = TermuxSshSession(config: config, secrets: secrets);
++      await session.prepare();
++      final endpoint = await session.startDsh();
++      final port = await session.openTunnel(endpoint.port);
++      if (!mounted) return;
++      final url = localWebUri('http://127.0.0.1:$port', endpoint.token);
++      await Navigator.of(context).push<void>(
++        MaterialPageRoute(
++          builder: (_) => WebViewPage(
++            url: url,
++            title: config.name,
++            subtitle: config.address,
++            // Android suspends the page in the background and its socket drops.
++            reloadAfterBackground: const Duration(seconds: 60),
++            dshWeb: true,
++            phoneLayout: ref.read(settingsProvider).webPhoneLayout,
++          ),
++        ),
++      );
++    } on TermuxSshException catch (e) {
++      if (mounted) await _showError(e.message, e.detail);
++    } on Object catch (e) {
++      if (mounted) await _showError(context.l10n.remoteErrRemoteConnection, '$e');
++    } finally {
++      await session?.close();
++      if (mounted) setState(() => _busyId = null);
++    }
++  }
++
++  Future<void> _showError(String message, String? detail) => showAppDialog<void>(
++    context: context,
++    builder: (dialog) => AlertDialog(
++      title: Text(message),
++      content: detail == null || detail.isEmpty
++          ? null
++          : SingleChildScrollView(child: SelectableText(detail, style: AppType.mono(size: 13))),
++      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l10n.commonClose))],
++    ),
++  );
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
++    final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
++    return AppPage.list(
++      title: l10n.commonRemoteHost,
++      subtitle: Text(l10n.remoteHostsIntro),
++      children: [
++        SettingsSection(
++          title: l10n.remoteSshHosts,
++          footer: Text(l10n.remoteSshRequirements),
++          children: [
++            if (readFailed)
++              SettingsTile(
++                icon: AppIcons.refresh,
++                tinted: false,
++                title: l10n.commonRetry,
++                subtitle: l10n.commonFailedTryAgain,
++                onTap: () => unawaited(ref.read(hostsProvider.notifier).ready),
++              ),
++            for (final host in ssh)
++              SettingsTile(
++                icon: AppIcons.computer,
++                tinted: false,
++                title: host.name,
++                subtitle: host.address,
++                onTap: _busyId == null ? () => unawaited(_open(host)) : null,
++                trailing: _busyId == host.id
++                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
++                    : IconButton(
++                        tooltip: l10n.commonEdit,
++                        visualDensity: VisualDensity.compact,
++                        icon: const Icon(AppIcons.configure, size: 20),
++                        onPressed: _busyId == null ? () => unawaited(_edit(host)) : null,
++                      ),
++              ),
++            SettingsTile(
++              icon: AppIcons.add,
++              tinted: false,
++              title: l10n.remoteAddSshHost,
++              subtitle: ssh.isEmpty ? l10n.remoteSshDirect : null,
++              onTap: _busyId == null ? () => unawaited(_add()) : null,
++            ),
++          ],
++        ),
++      ],
++    );
++  }
++}
 diff --git a/app/lib/ui/settings/appearance/hue_slider.dart b/app/lib/ui/settings/appearance/hue_slider.dart
 index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80211ae768 100644
 --- a/app/lib/ui/settings/appearance/hue_slider.dart

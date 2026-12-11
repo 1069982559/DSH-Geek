@@ -1,4 +1,4 @@
-# DSH-Geek Single v36 官方 SSH 远程主机与文件下载（v31-v36 验收）
+# DSH-Geek Single v38 Termux OpenSSH 远程主机（v31-v38 验收）
 
 以原作者 [DSH Go 1.7.0 使用指南](https://github.com/ccch1mneyyy/dsh-go/blob/main/docs/guide/README.md) 的用户功能为范围，对照本仓库 `export/upstream-revision` 固定的源码。对象是 Android ARM64 单 APK，不含 iOS、鸿蒙或旧双应用版的验收结果。这里按可见功能分组，不是逐个设置项的 UI 测试报告。
 
@@ -6,15 +6,15 @@
 
 | 标记 | 判定标准 |
 | --- | --- |
-| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作，并标注证据轮次（v19/v20/v22/v30-v36）。 |
+| ✓ 前端已验收 | 在同条单 APK 线上走过实际 Flutter 操作，并标注证据轮次（v19/v20/v22/v30-v38）。 |
 | △ 后端已验收 | 客体协议或离线夹具通过，不能算 Flutter 操作通过。 |
 | ◐ 部分通过 | 同一组里已有子项通过、仍有子项未接；说明里分别写明。 |
 | ✗ 当前未接通 | 代码明确关闭，或当前本机 stock Termux 缺少必要接口。远程主机可能不同。 |
 | ? 待验收 | 没有足够证据；界面存在不等于可用，也不等于失败。 |
 
-证据：[v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。v31/v32 复用 v30 AOT；v33 因 install.bash 改动重建，Flutter AOT 不变；v34 复用 v33 APK；v35 只重建 Android 前端以修复 Termux 物理路径下的文件下载，Flutter AOT 仍不变；v36 为 SSH 启动命令修复重建了 Dart AOT。v31 完成模型/渠道，v32 完成技能、普通子代理和自动化，v33 完成 pnpm 预装、插件页安装/启停/卸载和 npm/pnpm 审批，v34 打开官方 DSH Web 并在同一会话完成真实回合，v35 修复工作区文件保存到「下载」并核对官方会话日志导出；v36 在真实 Armbian/RK3588 主机上完成官方 SSH 主机连接、远程 DSH 启动、隧道和真实模型回合，并修复带环境赋值的自定义启动命令。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
+证据：[v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v37 DSH Remote 中继、备份恢复与分享](tests/v37-remote-backup-share-guest.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批后端](tests/v30-storage-package-guest.txt) · [v22 终端、预装工具链与共享存储](tests/v22-flutter-guest.txt) · [v19 干净安装、生命周期、真实 DeepSeek 聊天](tests/v19-first-run-guest.txt) · [v20 升级及后端回归](tests/v20-backend-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [早期单 APK Termux PTY](README.md#verified-on-the-guest)。v20 保留了 v19 的 Flutter AOT；v20 升级后读回了 v19 会话，2026-12-10 又在独立的全新 v20 客体上重发真实模型请求并完成附件、审批和会话操作验收。v31/v32 复用 v30 AOT；v33 因 install.bash 改动重建，Flutter AOT 不变；v34 复用 v33 APK；v35 只重建 Android 前端以修复 Termux 物理路径下的文件下载，Flutter AOT 仍不变；v36 为 SSH 启动命令修复重建了 Dart AOT；v37 仅调整 SSH 主机的对话备份页并重建 Dart AOT；v38 重写 Geek Remote 页并重建 Dart AOT。v31 完成模型/渠道，v32 完成技能、普通子代理和自动化，v33 完成 pnpm 预装、插件页安装/启停/卸载和 npm/pnpm 审批，v34 打开官方 DSH Web 并在同一会话完成真实回合，v35 修复工作区文件保存到「下载」并核对官方会话日志导出；v36 在真实 Armbian/RK3588 主机上完成官方 SSH 主机连接、远程 DSH 启动、隧道和真实模型回合，并修复带环境赋值的自定义启动命令；v37 在自建 DSH Remote 服务上完成 LAN 与强制 Relay 连接、真实 `RELAY-37` 回合、SSH 远程 Web、会话备份/恢复和加密分享链接/`.dshgo` 回放/继续聊。v38 把 Geek 的 Remote 页替换为 Termux OpenSSH 主机启动器：只列已保存主机，点击后用 Termux 自己的 ssh 建本地转发并打开官方 DSH Web；DSH Remote 和 Remote 页内的备份入口不再提供，v37 的 Relay/备份记录仅作历史。以下 `✗` 指**当前单 APK 本机**，不是对官方 DSH Go 或任意远程主机的判定。
 
-共 56 组：**16 组 ✓、5 组 △、4 组 ◐、11 组 ✗、20 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；v31 把模型切换、思考深度、last-choice 默认和自定义渠道从 △ 改为 ✓；v32 把技能与自动化改为 ✓，子代理/团队组因 Agent Team 面板为空改为 ◐；v33 把插件市场安装/启停/卸载改为 ◐；v34 把官方 DSH Web/同会话网页布局从 ? 改为 ✓；v35 把工作区文件保存到「下载」改为通过，编辑与 PDF/媒体预览仍待验（◐）；v36 把官方 SSH 主机管理/启动/连接/切换改为 ✓，并修复带 `NAME=value` 的自定义启动命令；自定义启动环境仍未接（◐）。
+共 56 组：**17 组 ✓、5 组 △、5 组 ◐、12 组 ✗、17 组 ?**。按功能组计数，不代表代码覆盖率。v22 把会话终端和手机存储映射从缺口改为通过/后端通过；v30 补齐权限页存储开关并加入独立包安装审批门；v31 把模型切换、思考深度、last-choice 默认和自定义渠道从 △ 改为 ✓；v32 把技能与自动化改为 ✓，子代理/团队组因 Agent Team 面板为空改为 ◐；v33 把插件市场安装/启停/卸载改为 ◐；v34 把官方 DSH Web/同会话网页布局从 ? 改为 ✓；v35 把工作区文件保存到「下载」改为通过，编辑与 PDF/媒体预览仍待验（◐）；v36 把官方 SSH 主机管理/启动/连接/切换改为 ✓，并修复带 `NAME=value` 的自定义启动命令；v37 把加密分享卡/链接/HTML/Markdown/`.dshgo` 导出组改为 ✓，把 DSH Remote 组和“回放/继续聊/ZIP/备份恢复/配置分享”组改为 ◐（自建 Relay 的 LAN/Relay 与备份恢复通过，官方托管 Remote Web、配置分享等仍未验）；v38 把 DSH Remote 组改为 ✗（Geek 版已移除），SSH 组改为 Termux OpenSSH 启动器并重新验收；自定义启动环境仍未接（◐）。
 
 ## 首启、宿主与终端
 
@@ -80,10 +80,10 @@
 | Go bridge 语音接口和原版语音启动注入 | ✗ | 本机 stock 后端不提供这条语音链。 |
 | 系统语音输入、其他 TTS 路径、通话及锁屏通话 | ? | 未验收，不能从缺少 bridge 推断每个独立语音路径都失效。 |
 | 官方 WebView 模式、同会话切换、手机网页布局 | ✓ | v34 从原生抽屉点 Switch to Web，WebView 打开官方 DSH Web 的当前会话；页面显示 Chat/Trajectory、历史回合和输入框。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话变为 4 turns / 7 steps，模型仍为 `deepseek-official / deepseek-flash / low`。720x1280 手机布局正常。WebView 控制台有两条非致命 TypeError，页面功能未受影响；回程用存储的 `ui.mode` 切回原生，未点 App 内 Switch mode 回程。 |
-| SSH 主机管理、启动/连接、主机切换 | ✓ | v36 在独立 Armbian/RK3588 主机（Node 24.23.0 + 官方 `@deepseek-ai/dsh` 0.2.2-rc.5）上验证 App 内 managed SSH：添加 `root@192.168.31.222:22`、信任 ED25519 指纹、启动远程 `dsh --profile web`、建立隧道并切换主机。远程聊天发送 `Reply only SSH-V36-OK` 后精确回复 `SSH-V36-OK`（1.2 s / 1 step / 9.7K tokens）。修复 `nohup` 不识别前置环境赋值的问题后，自然命令 `DSH_HOME=/root/.dsh-test dsh --profile web` 重启成功，再回复 `SSH-V36-FIX-OK`（0.8 s）。远程→本机（Stopped）→远程切换通过。DSH Remote 中转、密钥认证和断线重连未验。 |
-| DSH Remote 配对、LAN/P2P/TURN/中继及其 Web 模式 | ? | 未验收；可用性也由远端与连接方式决定。 |
-| 对话分享卡、加密链接、Markdown/HTML/`.dshgo` 导出 | ? | 未逐项验证分享、接收和失效。 |
-| 分享回放、继续聊、ZIP 日志、备份/恢复和配置分享 | ? | 与正常打开本机历史是不同流程。 |
+| SSH 主机列表、Termux OpenSSH 启动与远程 Web | ✓ | v38 用 Geek Remote 页仅列出已保存 SSH 主机；点击 `root@192.168.31.222` 后以 App 自身 UID 运行 Termux OpenSSH，信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，用 `HostKeyAlgorithms=ssh-ed25519`、密码 askpass 和 `-N -T -L 127.0.0.1:<ephemeral>:127.0.0.1:8397` 打开远端官方 DSH Web，页面完整显示 Into the Unknown / Standard mode / 输入框；关闭页面后 ssh 退出、远端 dsh 继续运行并复用于下一次打开。v36 的 native managed SSH 路径仍保留给上游构建，Geek 版不再暴露主机切换/状态。 |
+| DSH Remote 配对、LAN/P2P/TURN/中继及其 Web 模式 | ✗ | v38 的 Geek Remote 页和宿主切换器已移除 DSH Remote 账号/中继入口；v37 在自建最小 Server 上的 LAN/Relay 与备份记录仅作历史，不再作为当前版本可用功能。官方托管 Remote Web 未验。 |
+| 对话分享卡、加密链接、Markdown/HTML/`.dshgo` 导出 | ✓ | v37 分享一条回复：分享卡预览含问题、模型/步数、回答和隐藏密钥提示；Save image 写入 1,170x1,082、664,040 字节 PNG；Save 导出 417 字节 `.dshgo`，Web page 88,967 字节 HTML，Markdown 158 字节；30 天加密链接在 go.chimneys.ai 生成，复制到完整 `#k=` URL 后由本机 AES-256-GCM 解密 403 字节密文得到同一 417 字节文件，服务端只存密文；My shared links > Delete 后链接立即删除，服务端返回 404。过期/撤销和外部接收端未验。 |
+| 分享回放、继续聊、ZIP 日志、备份/恢复和配置分享 | ◐ | v37 `.dshgo` 的 Preview 回放、Android VIEW → `Continue chat` 新会话、`/export` ZIP（23,328 B，`session.v4.jsonl` 83 行）继续有效。v38 Geek Remote 页不再提供会话备份/恢复和配置分享入口；备份恢复只在 v37 历史记录中通过。 |
 | Deepy/鲸娘、Live2D 伙伴小屋、桌面悬浮、轻量伙伴和工坊 | ? | App 侧独立能力未验收，不能一概算 bridge 功能。 |
 | 引擎侧伙伴记忆/召回、任务、屏幕历史与信号 | ✗ | 缺少本机 Go bridge 配套。 |
 | 酒馆：角色卡、群聊、舞台、故事导出和备份 | ? | 独立模型请求路径，不由本机聊天验收覆盖。 |
@@ -92,4 +92,4 @@
 | 系统通知、快捷方式、磁贴、震动、权限、隐私与统计 | ? | 未逐项验证系统集成；引擎关闭遥测不证明 App 统计也关闭。 |
 | 原版 App 自更新 | ✗ | Geek 构建不沿用原版更新安装机制；v19 到 v20 是外部安装。 |
 
-v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。v31 复用 v30 AOT，完成模型切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的真实回合验收；v32 完成技能调用、普通子代理谱系和自动化的新建/运行/历史/编辑，Agent Team 面板仍为空。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：v33 已完成 pnpm/插件页和 npm/pnpm 审批，v34 已打开官方 DSH Web 并完成同会话回合；后续先做 DSH Remote/远程 Web、备份/恢复与分享，以及工作区文件编辑/预览；官方 SSH 主机已通过（v36），社区 `Made for DSH Go` 插件暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。
+v20 Flutter 已完成文件/图片选择到发送、审批点击到磁盘效果、回合停止和会话改名/归档/恢复/分叉/置顶验收；v22 已补齐会话终端、预装工具链和共享存储映射；v30 已补齐权限页存储开关，并给系统包安装加上独立审批门（前端仍复用现有审批卡，显示包安装专用原因）；临时 Key 实测 `pkg install -y cowsay` 审批、安装与跨 provision 持久化均通过。v31 复用 v30 AOT，完成模型切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的真实回合验收；v32 完成技能调用、普通子代理谱系和自动化的新建/运行/历史/编辑，Agent Team 面板仍为空。下一轮以 [DSH 核心清单](dsh-core-matrix.md) 为准：v33 已完成 pnpm/插件页和 npm/pnpm 审批，v34 已打开官方 DSH Web 并完成同会话回合；v35 修复文件下载，v36 完成官方 SSH 主机，v37 完成自建 DSH Remote 的 LAN/Relay、SSH 远程 Web、备份/恢复与加密分享；v38 用 Termux OpenSSH 取代 Geek 的 Remote 页，移除 DSH Remote 与备份入口；后续做工作区文件编辑/预览和配置分享（如恢复）；社区 `Made for DSH Go` 插件暂缓。主线代码不代表生产发布；客体签名、APK 和第三方二进制都不入库。除此之外，v20 后端改动的重点是修复 Android 图片存储，并非恢复所有 Go 扩展。

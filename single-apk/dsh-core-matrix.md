@@ -11,7 +11,7 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 ## DSH 核心功能
 
@@ -67,8 +67,8 @@
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
-| SSH 主机、DSH Remote、远程 Web | ◐ | v36 通过 App 内 managed SSH 连接独立 Armbian/RK3588 主机：信任主机指纹、启动官方 `dsh --profile web`、建立隧道并切换主机；远程真实回合精确返回 `SSH-V36-OK` 和修复后的 `SSH-V36-FIX-OK`。同时修复自定义启动命令前置 `NAME=value` 被 `nohup` 当作程序名的问题。DSH Remote 中转和远程 Web 模式未验。 |
-| 导出对话日志、备份/恢复、分享 | ◐ | v33 在 App 内执行 `/export` 并 Save to Downloads，得到 23,328 字节 ZIP；其中 `session.v4.jsonl` 83 行，包含 pnpm 命令和 WEB-V33-OK 回合。v35 升级保留了该会话，但未重跑导出。备份/恢复、分享卡和 `.dshgo` 导入导出仍未验收。 |
+| SSH 主机、Termux OpenSSH、远程 Web | ✓ | v38 Geek Remote 页只列已保存 SSH 主机，点击后由 App UID 运行 Termux OpenSSH（app prefix 自带 openssh），首次信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，用密码 askpass、`HostKeyAlgorithms=ssh-ed25519` 和 `-N -T -L 127.0.0.1:<ephemeral>:127.0.0.1:8397` 打开远端官方 DSH Web；页面完整加载，关闭后本地 ssh 退出、远端 dsh 继续并可复用。v36 的 native managed SSH 仍保留给上游构建；Geek 版不再提供 DSH Remote 或主机切换状态。 |
+| 导出对话日志、分享、备份/恢复 | ◐ | v33 `/export` + Save to Downloads 得到 23,328 字节 ZIP（`session.v4.jsonl` 83 行）；v37 分享卡 PNG 1,170x1,082、`.dshgo`、HTML、Markdown、30 天加密链接（本机解密验证）和 `.dshgo` 回放/继续聊均通过。v38 Geek Remote 页移除了会话备份/恢复与配置分享入口；备份恢复只保留 v37 历史证据。 |
 | 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
 
 ## PRoot → Termux 对照
@@ -114,7 +114,7 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 ## 下一轮顺序
 
-1. DSH Remote 中转、远程 Web、备份/恢复与分享（SSH 主机已在 v36 验证，会话日志导出 v33 已验，Web 本地模式 v34 已通过）。
+1. 工作区文件编辑/预览和配置分享（v38 已用 Termux OpenSSH 打开官方 DSH Web；v37 分享与 v36 SSH 历史、v33 日志导出、v34 Web 本地模式已验）。DSH Remote 和 Remote 页备份入口已从 Geek 版移除。
 2. 工作区分组/移除、文件编辑/预览、自动制品下载的网络回退（文件下载已在 v35 修复）。
 3. 官方插件兼容性：跟踪 `dsh-media` 对 rc.5 的更新；必要时再评估显式版本豁免，不默认绕过。
 4. 插件/Cordis 收尾：更新、导入 `.tgz`、动态面板和插件重启后行为；社区 `Made for DSH Go` 插件暂缓。

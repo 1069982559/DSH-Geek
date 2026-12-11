@@ -103,6 +103,7 @@ single-apk/tests/v37-remote-backup-share-guest.txt
 single-apk/tests/v38-termux-ssh-host.txt
 single-apk/tests/v39-termux-sessions.txt
 single-apk/tests/v40-termux-sections.txt
+single-apk/tests/v41-archive-delete.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

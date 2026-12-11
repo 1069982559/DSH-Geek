@@ -1604,7 +1604,7 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
  }
  
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..83f6cab797b4368587c07716802915a81a3ee8a8 100644
+index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..49887a22233daad35badc735f0cae046833d4ef7 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
 @@ -6659,6 +6659,20 @@
@@ -1621,15 +1621,15 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..83f6cab797b4368587c07716802915a8
 +  "shellTermuxSessions": "Termux terminals",
 +  "shellAiSessions": "AI chats",
 +  "shellNoTermuxSessions": "No Termux terminals yet",
-+  "shellTermuxEnd": "End session",
-+  "shellTermuxEndNamed": "End “{title}”?",
-+  "shellTermuxEndBody": "The terminal process will stop and the session will be removed from the left list.",
-+  "shellTermuxEnded": "Ended “{title}”",
++  "shellTermuxEnd": "Delete session",
++  "shellTermuxEndNamed": "Delete “{title}”?",
++  "shellTermuxEndBody": "Running commands will stop, the PTY will close, and this session will be removed from the session list.",
++  "shellTermuxEnded": "Deleted “{title}”",
    "speechReadAloud": "Read aloud",
    "speechReadAloudStop": "Stop reading",
    "speechReadSection": "Read aloud",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2ce0498d90caed07ec972bc8b59deba74c43559a..a9ef5e82af40d5b103cc605bafea97efa8320d05 100644
+index 2ce0498d90caed07ec972bc8b59deba74c43559a..36623338ada33a2af6b4184ac1daa77169cadbc9 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
 @@ -13101,6 +13101,41 @@
@@ -1653,8 +1653,8 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..a9ef5e82af40d5b103cc605bafea97ef
 +  "shellTermuxSessions": "Termux 终端",
 +  "shellAiSessions": "AI 会话",
 +  "shellNoTermuxSessions": "还没有 Termux 终端",
-+  "shellTermuxEnd": "结束会话",
-+  "shellTermuxEndNamed": "结束「{title}」？",
++  "shellTermuxEnd": "删除会话",
++  "shellTermuxEndNamed": "删除「{title}」？",
 +  "@shellTermuxEndNamed": {
 +    "placeholders": {
 +      "title": {
@@ -1662,8 +1662,8 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..a9ef5e82af40d5b103cc605bafea97ef
 +      }
 +    }
 +  },
-+  "shellTermuxEndBody": "终端进程会停止，这个会话会从左栏删除。",
-+  "shellTermuxEnded": "已结束「{title}」",
++  "shellTermuxEndBody": "正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。",
++  "shellTermuxEnded": "已删除「{title}」",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
 +      "title": {
@@ -1675,7 +1675,7 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..a9ef5e82af40d5b103cc605bafea97ef
    "speechReadAloudStop": "停止朗读",
    "speechReadSection": "朗读",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..a0b24018dad6e94d53e385fd41fe23a3c11c5eb3 100644
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..d7684947a8445b8828bf9df29ab1784dac2cfb04 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -40068,6 +40068,90 @@ abstract class L10n {
@@ -1745,35 +1745,35 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..a0b24018dad6e94d53e385fd41fe23a3
 +  /// No description provided for @shellTermuxEnd.
 +  ///
 +  /// In zh, this message translates to:
-+  /// **'结束会话'**
++  /// **'删除会话'**
 +  String get shellTermuxEnd;
 +
 +  /// No description provided for @shellTermuxEndNamed.
 +  ///
 +  /// In zh, this message translates to:
-+  /// **'结束「{title}」？'**
++  /// **'删除「{title}」？'**
 +  String shellTermuxEndNamed(String title);
 +
 +  /// No description provided for @shellTermuxEndBody.
 +  ///
 +  /// In zh, this message translates to:
-+  /// **'终端进程会停止，这个会话会从左栏删除。'**
++  /// **'正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。'**
 +  String get shellTermuxEndBody;
 +
 +  /// No description provided for @shellTermuxEnded.
 +  ///
 +  /// In zh, this message translates to:
-+  /// **'已结束「{title}」'**
++  /// **'已删除「{title}」'**
 +  String shellTermuxEnded(String title);
 +
    /// No description provided for @speechReadAloud.
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 5b1099a81584c6310f03c58d378af806226c9462..310ea3778c4f177b1630b7350b622512be94e3df 100644
+index 5b1099a81584c6310f03c58d378af806226c9462..05a069b0db638543072c515edfcb119827712728 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -23002,6 +23002,54 @@ class L10nEn extends L10n {
+@@ -23002,6 +23002,55 @@ class L10nEn extends L10n {
      return 'Change these in $path';
    }
  
@@ -1810,26 +1810,27 @@ index 5b1099a81584c6310f03c58d378af806226c9462..310ea3778c4f177b1630b7350b622512
 +  String get shellNoTermuxSessions => 'No Termux terminals yet';
 +
 +  @override
-+  String get shellTermuxEnd => 'End session';
++  String get shellTermuxEnd => 'Delete session';
 +
 +  @override
 +  String shellTermuxEndNamed(String title) {
-+    return 'End “$title”?';
++    return 'Delete “$title”?';
 +  }
 +
 +  @override
-+  String get shellTermuxEndBody => 'The terminal process will stop and the session will be removed from the left list.';
++  String get shellTermuxEndBody =>
++      'Running commands will stop, the PTY will close, and this session will be removed from the session list.';
 +
 +  @override
 +  String shellTermuxEnded(String title) {
-+    return 'Ended “$title”';
++    return 'Deleted “$title”';
 +  }
 +
    @override
    String get speechReadAloud => 'Read aloud';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..ac0ba80f8f9082b38d9ab3f51161a6d893994625 100644
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..571ef55db224b20ac8f8d05dee69ee773628354f 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
 @@ -21809,6 +21809,54 @@ class L10nZh extends L10n {
@@ -1869,26 +1870,26 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..ac0ba80f8f9082b38d9ab3f51161a6d8
 +  String get shellNoTermuxSessions => '还没有 Termux 终端';
 +
 +  @override
-+  String get shellTermuxEnd => '结束会话';
++  String get shellTermuxEnd => '删除会话';
 +
 +  @override
 +  String shellTermuxEndNamed(String title) {
-+    return '结束「$title」？';
++    return '删除「$title」？';
 +  }
 +
 +  @override
-+  String get shellTermuxEndBody => '终端进程会停止，这个会话会从左栏删除。';
++  String get shellTermuxEndBody => '正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。';
 +
 +  @override
 +  String shellTermuxEnded(String title) {
-+    return '已结束「$title」';
++    return '已删除「$title」';
 +  }
 +
    @override
    String get speechReadAloud => '朗读';
  
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
-index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..7c852032df743f85f91d0a2b4e77efcca7fc3d01 100644
+index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..923795bda7a8f076f24f59f5560af75dae2f9652 100644
 --- a/app/lib/l10n/parts/shell_en.arb
 +++ b/app/lib/l10n/parts/shell_en.arb
 @@ -286,4 +286,41 @@
@@ -1914,8 +1915,8 @@ index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..7c852032df743f85f91d0a2b4e77efcc
 +  "shellTermuxSessions": "Termux terminals",
 +  "shellAiSessions": "AI chats",
 +  "shellNoTermuxSessions": "No Termux terminals yet",
-+  "shellTermuxEnd": "End session",
-+  "shellTermuxEndNamed": "End “{title}”?",
++  "shellTermuxEnd": "Delete session",
++  "shellTermuxEndNamed": "Delete “{title}”?",
 +  "@shellTermuxEndNamed": {
 +    "placeholders": {
 +      "title": {
@@ -1923,8 +1924,8 @@ index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..7c852032df743f85f91d0a2b4e77efcc
 +      }
 +    }
 +  },
-+  "shellTermuxEndBody": "The terminal process will stop and the session will be removed from the left list.",
-+  "shellTermuxEnded": "Ended “{title}”",
++  "shellTermuxEndBody": "Running commands will stop, the PTY will close, and this session will be removed from the session list.",
++  "shellTermuxEnded": "Deleted “{title}”",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
 +      "title": {
@@ -1934,7 +1935,7 @@ index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..7c852032df743f85f91d0a2b4e77efcc
 +  }
  }
 diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
-index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..3d8a923996299b4fabe9b45442920d682627c082 100644
+index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..41fdc01a4d94ae9ac1172951be038eefe72df0c2 100644
 --- a/app/lib/l10n/parts/shell_zh.arb
 +++ b/app/lib/l10n/parts/shell_zh.arb
 @@ -635,4 +635,41 @@
@@ -1960,8 +1961,8 @@ index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..3d8a923996299b4fabe9b45442920d68
 +  "shellTermuxSessions": "Termux 终端",
 +  "shellAiSessions": "AI 会话",
 +  "shellNoTermuxSessions": "还没有 Termux 终端",
-+  "shellTermuxEnd": "结束会话",
-+  "shellTermuxEndNamed": "结束「{title}」？",
++  "shellTermuxEnd": "删除会话",
++  "shellTermuxEndNamed": "删除「{title}」？",
 +  "@shellTermuxEndNamed": {
 +    "placeholders": {
 +      "title": {
@@ -1969,8 +1970,8 @@ index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..3d8a923996299b4fabe9b45442920d68
 +      }
 +    }
 +  },
-+  "shellTermuxEndBody": "终端进程会停止，这个会话会从左栏删除。",
-+  "shellTermuxEnded": "已结束「{title}」",
++  "shellTermuxEndBody": "正在运行的命令会停止，PTY 会关闭，这个会话会从会话栏删除。",
++  "shellTermuxEnded": "已删除「{title}」",
 +  "@shellTermuxEnded": {
 +    "placeholders": {
 +      "title": {
@@ -3270,14 +3271,14 @@ index 0000000000000000000000000000000000000000..a4ebdc01aed97546f249bfb2177e5878
 +);
 diff --git a/app/lib/state/termux_session_actions.dart b/app/lib/state/termux_session_actions.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..7860eaab54d8eaadcd516b7eb1644874e0b5fcf5
+index 0000000000000000000000000000000000000000..0e8f708fbde6c1dec836adb959699b26185ef03c
 --- /dev/null
 +++ b/app/lib/state/termux_session_actions.dart
 @@ -0,0 +1,37 @@
-+// Ending a Termux session: stop every PTY it owns, forget its local marker,
-+// and hide the blank Host Session. The Host has no safe permanent-deletion
-+// seam here, so an archive is the durable hide; without the marker the blank
-+// row cannot return to the drawer or archive list.
++// Deleting a Termux session: stop every PTY it owns, forget its local marker,
++// and hide the blank Host Session. This host exposes no permanent-deletion
++// seam for the empty record, so archive is the durable hide; without the
++// marker the blank row never returns to the drawer or archive list.
 +
 +import 'package:dsh_client/dsh_client.dart';
 +import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -3286,7 +3287,7 @@ index 0000000000000000000000000000000000000000..7860eaab54d8eaadcd516b7eb1644874
 +import 'sessions_state.dart';
 +import 'terminal_sessions_state.dart';
 +
-+Future<void> endTermuxSession(WidgetRef ref, String sessionId) async {
++Future<void> deleteTermuxSession(WidgetRef ref, String sessionId) async {
 +  final terminals = ref.read(terminalSessionsProvider.notifier);
 +  final sessions = ref.read(sessionsProvider.notifier);
 +  final current = ref.read(currentSessionProvider.notifier);
@@ -4107,6 +4108,211 @@ index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5
  /// A status filter with no matches.
  class _FilterEmpty extends StatelessWidget {
    const _FilterEmpty(this.filter, {super.key});
+diff --git a/app/lib/ui/shell/drawer/selection_bars.dart b/app/lib/ui/shell/drawer/selection_bars.dart
+index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e7736f38f336 100644
+--- a/app/lib/ui/shell/drawer/selection_bars.dart
++++ b/app/lib/ui/shell/drawer/selection_bars.dart
+@@ -1,6 +1,6 @@
+ // The drawer's chrome while choosing conversations: a
+ // header (全选 · 已选 N 个 · 完成) in place of the brand row, and an action bar
+-// (移到文件夹 · 置顶 · 归档 · 删除) in place of the identity bar, at the same heights
++// (移到文件夹 · 置顶 · 归档) in place of the identity bar, at the same heights
+ // so nothing below or above moves.
+ 
+ import 'package:flutter/material.dart';
+@@ -9,8 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import '../../../l10n/l10n.dart';
+ import '../../../state/drawer_view_state.dart';
+ import '../../../state/workspaces_state.dart';
+-import '../../../state/session_deletion_state.dart';
+-import 'session_deletion.dart';
+ import '../../common/pressable.dart';
+ import '../../theme/app_icons.dart';
+ import '../../theme/theme.dart';
+@@ -161,13 +159,11 @@ class SelectionActionBar extends ConsumerWidget {
+     required this.onMove,
+     required this.onPin,
+     required this.onArchive,
+-    required this.onDelete,
+   });
+ 
+   final VoidCallback onMove;
+   final VoidCallback onPin;
+   final VoidCallback onArchive;
+-  final VoidCallback onDelete;
+ 
+   /// Least key height; the drawer lays the bar over the identity bar, so the
+   /// keys fill that height.
+@@ -181,15 +177,6 @@ class SelectionActionBar extends ConsumerWidget {
+     final canPin = ref.watch(workspacesProvider.select((s) => s.ready));
+     final none = selected.isEmpty;
+     final allPinned = !none && selected.every(pinned.contains);
+-    final busy = ref.watch(sessionDeletionBusyProvider);
+-    final scope = ref.watch(drawerScopeProvider);
+-    final deleteReason = sessionDeletionDisabledReason(
+-      context,
+-      available: ref.watch(sessionDeletionAvailableProvider),
+-      busy: busy,
+-      sessions: scope?.sessions ?? const [],
+-      ids: selected,
+-    );
+     return Padding(
+       padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+       child: Row(
+@@ -199,7 +186,7 @@ class SelectionActionBar extends ConsumerWidget {
+             child: _ActionKey(
+               icon: AppIcons.moveToFolder,
+               label: l10n.shellMoveToFolder,
+-              onTap: none || busy ? null : onMove,
++              onTap: none ? null : onMove,
+             ),
+           ),
+           const SizedBox(width: 8),
+@@ -207,25 +194,12 @@ class SelectionActionBar extends ConsumerWidget {
+             child: _ActionKey(
+               icon: allPinned ? AppIcons.pinActive : AppIcons.pin,
+               label: allPinned ? l10n.shellUnpin : l10n.commonPin,
+-              onTap: none || !canPin || busy ? null : onPin,
++              onTap: none || !canPin ? null : onPin,
+             ),
+           ),
+           const SizedBox(width: 8),
+           Expanded(
+-            child: _ActionKey(icon: AppIcons.archive, label: l10n.shellArchive, onTap: none || busy ? null : onArchive),
+-          ),
+-          const SizedBox(width: 8),
+-          Expanded(
+-            child: Tooltip(
+-              message: deleteReason ?? l10n.shellDeleteNoUndo,
+-              child: _ActionKey(
+-                icon: AppIcons.delete,
+-                label: busy ? l10n.shellDeletingChats : l10n.commonDelete,
+-                onTap: none || deleteReason != null || scope?.readOnly != false ? null : onDelete,
+-                destructive: true,
+-                busy: busy,
+-              ),
+-            ),
++            child: _ActionKey(icon: AppIcons.archive, label: l10n.shellArchive, onTap: none ? null : onArchive),
+           ),
+         ],
+       ),
+diff --git a/app/lib/ui/shell/drawer/session_deletion.dart b/app/lib/ui/shell/drawer/session_deletion.dart
+index 24a0515112776457cceafac064c5c9938a4f781c..46dcb1f7fa52bea46ab1c6895a4ef8fcc9924ba9 100644
+--- a/app/lib/ui/shell/drawer/session_deletion.dart
++++ b/app/lib/ui/shell/drawer/session_deletion.dart
+@@ -1,4 +1,4 @@
+-// Permanent deletion is separate from archive and never has an undo window.
++// Permanent deletion runs only from the archive and never has an undo window.
+ import 'dart:async';
+ 
+ import 'package:dsh_client/dsh_client.dart' show SessionSummary;
+@@ -54,16 +54,12 @@ class SessionDeleteTile extends ConsumerWidget {
+     required this.ids,
+     required this.onTap,
+     required this.owner,
+-    this.archived = false,
+   });
+ 
+   final List<String> ids;
+   final VoidCallback onTap;
+   final SessionDeletionOwner? owner;
+ 
+-  /// Validate against the live archive instead of the drawer's visible rows.
+-  final bool archived;
+-
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+     final scope = ref.watch(drawerScopeProvider);
+@@ -71,9 +67,7 @@ class SessionDeleteTile extends ConsumerWidget {
+       context,
+       available: ref.watch(sessionDeletionAvailableProvider),
+       busy: ref.watch(sessionDeletionBusyProvider),
+-      sessions: archived
+-          ? ref.read(sessionsProvider.notifier).archivedSessions
+-          : scope?.sessions ?? const <SessionSummary>[],
++      sessions: ref.read(sessionsProvider.notifier).archivedSessions,
+       ids: ids,
+     );
+     final current = owner?.isCurrent(ref) == true;
+@@ -90,18 +84,6 @@ class SessionDeleteTile extends ConsumerWidget {
+   }
+ }
+ 
+-Future<void> deleteSelectionFlow(BuildContext context, WidgetRef ref) async {
+-  final chosen = ref.read(drawerSelectionProvider);
+-  if (chosen == null || chosen.isEmpty) return;
+-  final owner = captureSessionDeletionOwner(ref);
+-  if (owner == null) return;
+-  try {
+-    await deleteSessionsFlow(context, ref, chosen.toList(), owner: owner, selection: chosen);
+-  } finally {
+-    owner.close();
+-  }
+-}
+-
+ /// [owner] must predate every sheet in the intent (including a row's action
+ /// sheet). Its irrevocable lease prevents A -> B -> A from reviving consent.
+ Future<void> deleteSessionsFlow(
+@@ -109,13 +91,11 @@ Future<void> deleteSessionsFlow(
+   WidgetRef ref,
+   List<String> ids, {
+   required SessionDeletionOwner owner,
+-  Set<String>? selection,
+-  bool archived = false,
+ }) async {
+   if (ids.isEmpty || !owner.isCurrent(ref)) return;
+   final scope = ref.read(drawerScopeProvider);
+   if (scope == null || scope.readOnly) return;
+-  final rows = archived ? ref.read(sessionsProvider.notifier).archivedSessions : scope.sessions;
++  final rows = ref.read(sessionsProvider.notifier).archivedSessions;
+   final reason = sessionDeletionDisabledReason(
+     context,
+     available: ref.read(sessionDeletionAvailableProvider),
+@@ -138,9 +118,7 @@ Future<void> deleteSessionsFlow(
+           context,
+           available: available,
+           busy: busy,
+-          sessions: archived
+-              ? ref.read(sessionsProvider.notifier).archivedSessions
+-              : scope?.sessions ?? const <SessionSummary>[],
++          sessions: ref.read(sessionsProvider.notifier).archivedSessions,
+           ids: ids,
+         );
+         final current = owner.isCurrent(ref);
+@@ -174,9 +152,6 @@ Future<void> deleteSessionsFlow(
+     ),
+   );
+   if (!context.mounted || confirmed != true || !owner.isCurrent(ref)) return;
+-  // Do not reinterpret an old selection as a newly created selection with the
+-  // same IDs while the confirmation was open.
+-  if (selection != null && !identical(ref.read(drawerSelectionProvider), selection)) return;
+   // One thud for the lot, however many were picked.
+   Feel.thud();
+   final navigator = Navigator.of(context, rootNavigator: true);
+@@ -214,23 +189,6 @@ Future<void> deleteSessionsFlow(
+     if (navigator.mounted && progress.isActive) navigator.removeRoute(progress);
+   }
+   if (!context.mounted || !owner.isCurrent(ref)) return;
+-  if (selection != null) {
+-    if (!identical(ref.read(drawerSelectionProvider), selection)) return;
+-    final notifier = ref.read(drawerSelectionProvider.notifier);
+-    if (failures.isEmpty) {
+-      notifier.end();
+-    } else {
+-      // Successful rows disappear only after server acknowledgement. Failed
+-      // rows stay selected so they can be inspected or explicitly retried.
+-      notifier.setAll(failures.keys);
+-    }
+-    if (!context.mounted || !owner.isCurrent(ref)) return;
+-    final current = ref.read(drawerSelectionProvider);
+-    final selectionChanged = failures.isEmpty
+-        ? current != null
+-        : current == null || current.length != failures.length || !current.containsAll(failures.keys);
+-    if (selectionChanged) return;
+-  }
+   if (failures.isEmpty) {
+     _showDeletionReceipt(context, deleted.length);
+     return;
 diff --git a/app/lib/ui/shell/drawer/session_tile.dart b/app/lib/ui/shell/drawer/session_tile.dart
 index 27aceb15f1a78608b03613a2594894ff744918af..5f62b9dc820fe44a0cd49b186ce4a38b6ffd25e4 100644
 --- a/app/lib/ui/shell/drawer/session_tile.dart
@@ -4346,8 +4552,29 @@ index 0000000000000000000000000000000000000000..4871b821180fa0d3810e8aa1ba453953
 +    messenger?.showSnackBar(SnackBar(content: Text(l10n.shellNewSessionTermuxFailed)));
 +  }
 +}
+diff --git a/app/lib/ui/shell/session_search_page.dart b/app/lib/ui/shell/session_search_page.dart
+index 9d8f4b5d78d94a4357aecb747c3ab63e22c9c65c..26720f442926688c367686c06b48663b29d3bdd8 100644
+--- a/app/lib/ui/shell/session_search_page.dart
++++ b/app/lib/ui/shell/session_search_page.dart
+@@ -461,7 +461,6 @@ class _SearchBody extends ConsumerWidget {
+                   SessionDeleteTile(
+                     ids: [session.sessionId],
+                     owner: deletionOwner,
+-                    archived: true,
+                     onTap: () => Navigator.pop(sheet, _ArchivedAction.delete),
+                   ),
+                 ],
+@@ -473,7 +472,7 @@ class _SearchBody extends ConsumerWidget {
+       );
+       if (!context.mounted) return;
+       if (action == _ArchivedAction.delete && deletionOwner != null) {
+-        await deleteSessionsFlow(context, ref, [session.sessionId], owner: deletionOwner, archived: true);
++        await deleteSessionsFlow(context, ref, [session.sessionId], owner: deletionOwner);
+         return;
+       }
+       if (action != _ArchivedAction.restore || !owned()) return;
 diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
-index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e462d4448 100644
+index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..c6bfb025bcd23fd8cd17c14cd8b4088eae374256 100644
 --- a/app/lib/ui/shell/sessions_drawer.dart
 +++ b/app/lib/ui/shell/sessions_drawer.dart
 @@ -22,6 +22,7 @@ import '../../state/hosts_state.dart';
@@ -4372,15 +4599,16 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
  import '../common/smooth_size.dart';
  import '../common/read_list_status.dart';
  import '../common/status_dot.dart';
-@@ -59,6 +63,7 @@ import 'drawer/drawer_filter_bar.dart';
+@@ -58,7 +62,7 @@ import 'drawer/archive_notice.dart';
+ import 'drawer/drawer_filter_bar.dart';
  import 'drawer/drawer_list.dart';
  import 'drawer/selection_bars.dart';
- import 'drawer/session_deletion.dart';
+-import 'drawer/session_deletion.dart';
 +import 'new_session_sheet.dart';
  import 'session_search_page.dart';
  
  export '../../state/drawer_view_state.dart' show SessionDay, sessionDayOf;
-@@ -116,9 +121,16 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -116,9 +120,16 @@ class SessionsDrawer extends ConsumerWidget {
  
    @override
    Widget build(BuildContext context, WidgetRef ref) {
@@ -4399,7 +4627,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
      }
  
      void manageWorkspaces() {
-@@ -182,7 +194,7 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -182,7 +193,7 @@ class SessionsDrawer extends ConsumerWidget {
                        // When even the lockup's room is not enough, 新对话
                        // keeps its glyph and lets its words go.
                        NewChatButton(
@@ -4408,7 +4636,19 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
                          compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
                        ),
                      ],
-@@ -521,9 +533,90 @@ class _SessionList extends ConsumerWidget {
+@@ -302,11 +313,6 @@ class SessionsDrawer extends ConsumerWidget {
+                                   archiveSelectionFlow(context, ref);
+                                 }
+                               },
+-                              onDelete: () {
+-                                if (ref.read(drawerScopeProvider)?.readOnly == false) {
+-                                  unawaited(deleteSelectionFlow(context, ref));
+-                                }
+-                              },
+                             )
+                           : const SizedBox.shrink(),
+                     ),
+@@ -521,7 +527,88 @@ class _SessionList extends ConsumerWidget {
            _showActions(context, ref, s);
          }
        },
@@ -4420,9 +4660,9 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
 +          _showTerminalActions(context, ref, s);
 +        }
 +      },
-     );
-   }
- 
++    );
++  }
++
 +  Future<void> _showTerminalActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
 +    final l10n = context.l10n;
 +    final title = sessionTitle(s);
@@ -4445,11 +4685,11 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
 +                    onTap: () => Navigator.of(sheet).pop('rename'),
 +                  ),
 +                  ListPageRow(
-+                    icon: AppIcons.stop,
++                    icon: AppIcons.delete,
 +                    title: l10n.shellTermuxEnd,
 +                    danger: true,
 +                    chevron: false,
-+                    onTap: () => Navigator.of(sheet).pop('end'),
++                    onTap: () => Navigator.of(sheet).pop('delete'),
 +                  ),
 +                ],
 +              ),
@@ -4458,7 +4698,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
 +          ),
 +        ),
 +      ),
-+    );
+     );
 +    if (!context.mounted || action == null) return;
 +    final messenger = ScaffoldMessenger.maybeOf(context);
 +    switch (action) {
@@ -4470,7 +4710,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
 +        } catch (_) {
 +          messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
 +        }
-+      case 'end':
++      case 'delete':
 +        final ok = await showAppDialog<bool>(
 +          context: context,
 +          builder: (dialog) => AlertDialog(
@@ -4490,17 +4730,40 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e
 +          ),
 +        );
 +        if (ok != true || !context.mounted) return;
-+        await endTermuxSession(ref, s.sessionId);
++        await deleteTermuxSession(ref, s.sessionId);
 +        onClose();
 +        messenger?.showSnackBar(SnackBar(content: Text(l10n.shellTermuxEnded(title))));
 +    }
-+  }
-+
+   }
+ 
    Future<void> _showActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
-     // Consent belongs to the host/generation present before the action sheet.
-     final owner = captureSessionDeletionOwner(ref);
+@@ -592,13 +679,6 @@ class _SessionList extends ConsumerWidget {
+                       subtitle: Text(context.l10n.shellArchiveStopsTurn),
+                       onTap: () => Navigator.pop(sheet, 'archive'),
+                     ),
+-                    SessionDeleteTile(
+-                      ids: [s.sessionId],
+-                      owner: deletionOwner,
+-                      onTap: () {
+-                        if (deletionOwner?.isCurrent(ref) == true) Navigator.pop(sheet, 'delete');
+-                      },
+-                    ),
+                   ],
+                 ),
+                 const SizedBox(height: 12),
+@@ -637,10 +717,6 @@ class _SessionList extends ConsumerWidget {
+         } catch (_) {
+           messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
+         }
+-      case 'delete':
+-        if (deletionOwner != null && deletionOwner.isCurrent(ref)) {
+-          await deleteSessionsFlow(context, ref, [s.sessionId], owner: deletionOwner);
+-        }
+       case 'archive':
+         unawaited(
+           scheduleArchiveNotice(context, ref, [
 diff --git a/app/lib/ui/terminal/terminal_page.dart b/app/lib/ui/terminal/terminal_page.dart
-index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b8c7d756f 100644
+index 75f2a69443230b21d72417309cb99a368bf9bd27..05d27dc1613b426c7df6444c3987e0a397e9c053 100644
 --- a/app/lib/ui/terminal/terminal_page.dart
 +++ b/app/lib/ui/terminal/terminal_page.dart
 @@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
@@ -4602,7 +4865,7 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b
 +                    title: appL10n.shellTermuxEnd,
 +                    danger: true,
 +                    chevron: false,
-+                    onTap: () => Navigator.of(sheet).pop(_SingleTerminalAction.end),
++                    onTap: () => Navigator.of(sheet).pop(_SingleTerminalAction.delete),
 +                  ),
 +                ],
 +              ),
@@ -4618,15 +4881,15 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b
 +        _screen.currentState?.showKeyboard();
 +      case _SingleTerminalAction.paste:
 +        await _screen.currentState?.pasteClipboard();
-+      case _SingleTerminalAction.end:
-+        await _endSession();
++      case _SingleTerminalAction.delete:
++        await _deleteSession();
 +    }
 +  }
 +
-+  Future<void> _endSession() async {
++  Future<void> _deleteSession() async {
 +    if (_ending) return;
 +    _ending = true;
-+    await endTermuxSession(ref, widget.sessionId);
++    await deleteTermuxSession(ref, widget.sessionId);
 +  }
 +
    Future<void> _rename(TerminalTab tab) async {
@@ -4674,7 +4937,7 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b
 +            previous.id == next.id &&
 +            previous.phase == TerminalPhase.live &&
 +            next.phase == TerminalPhase.ended) {
-+          unawaited(_endSession());
++          unawaited(_deleteSession());
 +        }
 +      });
 +      _maintainSingle(selected, workspace, state);
@@ -4801,7 +5064,7 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b
    }
  }
  
-+enum _SingleTerminalAction { keyboard, paste, end }
++enum _SingleTerminalAction { keyboard, paste, delete }
 +
  enum _TerminalInputAction { keyboard, paste }
  
@@ -4969,12 +5232,34 @@ index 912555cb57f530adaced2720c6bc3bd437043aaf..63385600b482a4319545563500ac35d4
    for (final kind in ['question', 'approval']) {
      for (final alreadyReady in [false, true]) {
        testWidgets('replacement client drops settled $kind; already ready=$alreadyReady', (tester) async {
+diff --git a/app/test/drawer/drawer_geometry_test.dart b/app/test/drawer/drawer_geometry_test.dart
+index 96cdd1f1611f3efededce0c2adb44816e65608b0..0aec362e2d6fce30583a405abfba15bb31660a87 100644
+--- a/app/test/drawer/drawer_geometry_test.dart
++++ b/app/test/drawer/drawer_geometry_test.dart
+@@ -201,7 +201,7 @@ void main() {
+       expect(memberTitle.left - drawer.left, _near(20 + SessionTile.folderIndent + SessionTile.checkSlot));
+     });
+ 
+-    testWidgets('the action bar is as tall as the identity bar; four equal keys on the 10 lines', (tester) async {
++    testWidgets('the action bar is as tall as the identity bar; three equal keys on the 10 lines', (tester) async {
+       final container = await _pump(tester);
+       final drawer = _rect(tester, find.byType(SessionsDrawer));
+       final identity = _rect(tester, find.byType(IdentityBar));
+@@ -212,7 +212,7 @@ void main() {
+       expect(bar.height, _near(identity.height));
+       expect(bar.bottom, _near(identity.bottom));
+       final keys = [
+-        for (final label in ['移到文件夹', '置顶', '归档', '删除'])
++        for (final label in ['移到文件夹', '置顶', '归档'])
+           _rect(tester, find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first),
+       ];
+       expect(keys.first.left - drawer.left, _near(10));
 diff --git a/app/test/drawer/terminal_sessions_test.dart b/app/test/drawer/terminal_sessions_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..49f2ec715ba2e3da3f70c72e873dad76057a978e
+index 0000000000000000000000000000000000000000..198afe3541855a671dffc448f9d078396bc6d019
 --- /dev/null
 +++ b/app/test/drawer/terminal_sessions_test.dart
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,220 @@
 +// Termux sessions are ordinary Host Sessions tagged on this phone: the
 +// drawer shows them beside chats, 新建会话 offers both, and opening one
 +// swaps the chat for the terminal with the drawer still one key away.
@@ -5139,6 +5424,31 @@ index 0000000000000000000000000000000000000000..49f2ec715ba2e3da3f70c72e873dad76
 +    await _settle(tester);
 +    expect(find.byType(NewChatButton), findsOneWidget);
 +  });
++  testWidgets('Termux long-press deletes the session and forgets the row', (tester) async {
++    final backend = FakeTerminalBackend(terminals: [infoJson('t1'), infoJson('t2')]);
++    final (host, container) = await _start(
++      tester,
++      prefs: {
++        TerminalSessionsController.keyFor(HostRef.local): ['s2'],
++      },
++      overrides: terminalOverrides(backend),
++    );
++
++    await tester.longPress(find.widgetWithText(SessionTile, 'Termux 测试'));
++    await _settle(tester);
++    expect(find.text(appL10n.shellTermuxEnd), findsOneWidget);
++    expect(find.text(appL10n.shellArchive), findsNothing);
++    await tester.tap(find.text(appL10n.shellTermuxEnd));
++    await _settle(tester);
++    expect(find.text(appL10n.shellTermuxEndNamed('Termux 测试')), findsOneWidget);
++    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(appL10n.shellTermuxEnd)));
++    await _settle(tester);
++
++    expect(container.read(terminalSessionsProvider).contains('s2'), isFalse);
++    expect(find.widgetWithText(SessionTile, 'Termux 测试'), findsNothing);
++    expect(host.argsOf('workspace/archiveSession').map((args) => (args['request']! as Map)['sessionId']), contains('s2'));
++  });
++
 +  testWidgets('exit ends the Termux session and removes its row', (tester) async {
 +    final backend = FakeTerminalBackend(terminals: [infoJson('t1')]);
 +    final (_, container) = await _start(
@@ -5202,6 +5512,521 @@ index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bf
    });
  
    group('scripts against /bin/sh', () {
+diff --git a/app/test/state/drawer_delete_test.dart b/app/test/state/drawer_delete_test.dart
+index 7838fa76e5fedcc6205370ead8a90ad0772832be..26d0674da62e588684e28904fa5646f11cb2a197 100644
+--- a/app/test/state/drawer_delete_test.dart
++++ b/app/test/state/drawer_delete_test.dart
+@@ -1,20 +1,14 @@
+-// Real drawer UI with in-memory hosts and a fake deletion backend only.
+-// Never connects to or deletes a user's sessions.
+-import 'dart:async';
+-
++// The drawer's two-stage deletion: active chats archive first, and only the
++// archive offers permanent deletion. A host refusal never falls back to
++// archive. Never connects to or deletes a user's sessions.
+ import 'package:dsh_app/state/connection_state.dart';
+ import 'package:dsh_app/state/drawer_view_state.dart';
+-import 'package:dsh_app/state/hosts_state.dart';
+-import 'package:dsh_app/state/image_snapshots.dart';
+ import 'package:dsh_app/state/session_deletion_state.dart';
+-import 'package:dsh_app/state/sessions_state.dart';
+ import 'package:dsh_app/state/workspaces_state.dart';
+-import 'package:dsh_app/ui/chat/composer.dart';
+ import 'package:dsh_app/ui/shell/drawer/selection_bars.dart';
+ import 'package:dsh_app/ui/shell/drawer/session_deletion.dart';
+ import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
+ import 'package:dsh_app/ui/shell/home_shell.dart';
+-import 'package:dsh_client/dsh_client.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
+@@ -25,262 +19,68 @@ import '../shell/golden_harness.dart';
+ import '../workspace/support.dart';
+ import 'read_list_refresh_test.dart' show SwitchConnection, switchConnectionProvider;
+ 
+-class _NoSnapshots extends ImageSnapshots {
+-  @override
+-  Future<void> removeSession(String host, String sessionId) async {}
+-}
+-
+-class _DeletionBackend implements SessionDeletionBackend {
+-  final hosts = <DshClient, DrawerHost>{};
+-  final calls = <({DshClient client, String id})>[];
+-  final failures = <String, String>{};
+-  bool available = true;
+-  Object? supportError;
+-  Completer<bool>? supportReply;
+-  Completer<void>? firstDeleteReply;
+-
+-  @override
+-  Future<bool> supported(DshClient client) async {
+-    if (supportError case final error?) throw error;
+-    if (supportReply != null) return supportReply!.future;
+-    return available;
+-  }
+-
+-  @override
+-  Future<void> delete(DshClient client, String sessionId) async {
+-    calls.add((client: client, id: sessionId));
+-    if (calls.length == 1 && firstDeleteReply != null) await firstDeleteReply!.future;
+-    final code = failures[sessionId];
+-    if (code == 'connection-lost') throw const DshClosedException('controlled fake transport loss');
+-    if (code == 'protocol-error') throw const DshProtocolException('controlled fake protocol error');
+-    if (code != null) throw DshRemoteException(code, 'controlled fake rejection');
+-    final host = hosts[client]!;
+-    // Only a test fixture list is modified, not a file or real backend.
+-    host.sessions.removeWhere((row) => row['sessionId'] == sessionId);
+-  }
+-}
+-
+ Future<void> _settle(WidgetTester tester) async {
+   await tester.pump();
+   await tester.pump(const Duration(milliseconds: 450));
+   await tester.pump(const Duration(milliseconds: 450));
+ }
+ 
+-DrawerHost _host(String name) {
++DrawerHost _host() {
+   final host = DrawerHost();
+   final now = DateTime(2026, 10, 28, 10);
+-  host.seedSession('s1', '$name first', now);
+-  host.seedSession('s2', '$name second', now.subtract(const Duration(seconds: 1)));
+-  host.seedSession('running', '$name running', now.subtract(const Duration(seconds: 2)), running: true);
+-  host.seedWorkspace('/root/$name', sessionIds: ['s1', 's2', 'running']);
++  host.seedSession('s1', 'A first', now);
++  host.seedSession('s2', 'A second', now.subtract(const Duration(seconds: 1)));
++  host.seedWorkspace('/root/A', sessionIds: ['s1', 's2']);
+   return host;
+ }
+ 
+-Future<({DrawerHost host, HostConnection connection, ProviderContainer container, _DeletionBackend backend})> _start(
+-  WidgetTester tester, {
+-  _DeletionBackend? backend,
+-  bool showChat = false,
+-}) async {
++Future<(DrawerHost, ProviderContainer)> _start(WidgetTester tester) async {
+   SharedPreferences.setMockInitialValues({});
+-  final host = _host('A');
++  final host = _host();
+   final connection = workspaceHost(host);
+   addTearDown(connection.client.close);
+-  final fake = backend ?? _DeletionBackend();
+-  fake.hosts[connection.client] = host;
+   usePhoneSurface(tester);
+   await tester.pumpWidget(
+     goldenApp(
+       brightness: Brightness.light,
+-      home: HomeShell(chatBuilder: showChat ? null : (_) => const SizedBox.expand(), initiallyOpen: true),
++      home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
+       overrides: [
+         ...workspaceOverrides(host, current: 's1', prefs: const WorkspacePrefs(loaded: true)).skip(1),
+         switchConnectionProvider.overrideWith(() => SwitchConnection(connection)),
+         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
+-        sessionDeletionBackendProvider.overrideWithValue(fake),
+-        imageSnapshotsProvider.overrideWithValue(_NoSnapshots()),
+       ],
+     ),
+   );
+   await _settle(tester);
+   final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+-  return (host: host, connection: connection, container: container, backend: fake);
++  return (host, container);
+ }
+ 
+ Finder _tile(String title) => find.widgetWithText(SessionTile, title);
+-Finder get _deleteAction => find.byKey(const ValueKey('session-delete-action'));
+-Finder get _confirmation => find.byKey(const ValueKey('session-delete-confirmation'));
+-Finder get _confirm => find.byKey(const ValueKey('session-delete-confirm'));
+-
+-Future<void> _singleConfirmation(WidgetTester tester) async {
+-  await tester.longPress(_tile('A first'));
+-  await _settle(tester);
+-  await tester.ensureVisible(_deleteAction);
+-  await tester.tap(_deleteAction);
+-  await _settle(tester);
+-  expect(_confirmation, findsOneWidget);
+-}
+-
+-Future<void> _bulkConfirmation(WidgetTester tester, ProviderContainer container) async {
+-  container.read(drawerSelectionProvider.notifier).start('s1');
+-  container.read(drawerSelectionProvider.notifier).toggle('s2');
+-  await _settle(tester);
+-  await tester.tap(find.descendant(of: find.byType(SelectionActionBar), matching: find.text('删除')));
+-  await _settle(tester);
+-  expect(_confirmation, findsOneWidget);
+-}
+-
+-Future<HostConnection> _switchToB(WidgetTester tester, ProviderContainer container, _DeletionBackend backend) async {
+-  final host = _host('B');
+-  final connection = workspaceHost(host, local: false);
+-  addTearDown(connection.client.close);
+-  backend.hosts[connection.client] = host;
+-  container.read(switchConnectionProvider.notifier).set(connection);
+-  container.read(activeHostProvider.notifier).select(HostRef.ssh('pc'));
+-  await _settle(tester);
+-  return connection;
+-}
+ 
+ void main() {
+-  testWidgets('long press keeps archive, names chat, warns about retained data, and cancel sends nothing', (
+-    tester,
+-  ) async {
+-    final fixture = await _start(tester);
+-    await tester.longPress(_tile('A first'));
+-    await _settle(tester);
+-    expect(find.text('归档'), findsOneWidget);
+-    await tester.ensureVisible(_deleteAction);
+-    await tester.tap(_deleteAction);
+-    await _settle(tester);
+-    expect(find.text('永久删除「A first」？'), findsOneWidget);
+-    expect(find.textContaining('无法撤销'), findsOneWidget);
+-    expect(find.textContaining('工作目录、文件、分叉对话、共享附件和云端分享都会保留'), findsOneWidget);
+-    await tester.tap(find.descendant(of: _confirmation, matching: find.text('取消')));
+-    await _settle(tester);
+-    expect(fixture.backend.calls, isEmpty);
+-    expect(fixture.host.argsOf('workspace/archiveSession'), isEmpty);
+-    expect(_tile('A first'), findsOneWidget);
+-  });
+-
+-  testWidgets('confirmed single deletion removes only acknowledged row, never archives', (tester) async {
+-    final fixture = await _start(tester);
+-    await _singleConfirmation(tester);
+-    expect(fixture.backend.calls, isEmpty);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(fixture.backend.calls.map((call) => call.id), ['s1']);
+-    expect(_tile('A first'), findsNothing);
+-    expect(_tile('A second'), findsOneWidget);
+-    expect(fixture.container.read(currentSessionProvider), isNull);
+-    expect(fixture.host.argsOf('workspace/archiveSession'), isEmpty);
+-    expect(find.text('已永久删除 1 个对话'), findsOneWidget);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('deletion receipt leaves the real composer visible and tappable after closing the drawer', (
+-    tester,
+-  ) async {
+-    await _start(tester, showChat: true);
+-    await _singleConfirmation(tester);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(find.text('已永久删除 1 个对话'), findsOneWidget);
+-
+-    // The drawer's scrim closes it while the receipt is still on screen.
+-    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+-    await tester.tapAt(Offset(size.width - 20, size.height / 2));
+-    await _settle(tester);
+-    final input = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText));
+-    expect(input, findsOneWidget);
+-    final receipt = find.text('已永久删除 1 个对话');
+-    final receiptCard = find.ancestor(of: receipt, matching: find.byType(Material)).first;
+-    expect(tester.getRect(receiptCard).bottom, lessThan(tester.getRect(input).top));
+-    await tester.tap(input);
+-    await tester.pump(const Duration(milliseconds: 100));
+-    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+-    await tester.enterText(input, '继续输入');
+-    expect(tester.widget<EditableText>(input).controller.text, '继续输入');
+-
+-    tester.view.viewInsets = FakeViewPadding(bottom: 300 * tester.view.devicePixelRatio);
+-    await tester.pump(const Duration(milliseconds: 400));
+-    expect(find.text('已永久删除 1 个对话'), findsOneWidget);
+-    expect(tester.getRect(receiptCard).bottom, lessThan(tester.getRect(input).top));
+-    expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+-    await tester.pump(const Duration(seconds: 4));
+-    await tester.pump(const Duration(milliseconds: 400));
+-    expect(find.byType(MaterialBanner), findsNothing);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('deletion receipt can be dismissed without dismissing the conversation', (tester) async {
+-    await _start(tester);
+-    await _singleConfirmation(tester);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    await tester.tap(find.descendant(of: find.byType(MaterialBanner), matching: find.text('关闭')));
+-    await _settle(tester);
+-    expect(find.byType(MaterialBanner), findsNothing);
+-    expect(find.byType(HomeShell), findsOneWidget);
+-    await tester.pump(const Duration(seconds: 4));
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('a retired deletion receipt cannot dismiss the next banner', (tester) async {
+-    await _start(tester);
+-    await _singleConfirmation(tester);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    final messenger = ScaffoldMessenger.of(tester.element(find.byType(HomeShell)));
+-    messenger.removeCurrentMaterialBanner();
+-    messenger.showMaterialBanner(
+-      MaterialBanner(
+-        content: const Text('Another notice'),
+-        actions: [TextButton(onPressed: () {}, child: const Text('OK'))],
+-      ),
+-    );
+-    await _settle(tester);
+-    await tester.pump(const Duration(seconds: 5));
+-    expect(find.text('Another notice'), findsOneWidget);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('unsupported host explains disabled delete without archive fallback', (tester) async {
+-    final fixture = await _start(tester, backend: _DeletionBackend()..available = false);
++  testWidgets('active chat actions archive but never offer permanent deletion', (tester) async {
++    final (host, _) = await _start(tester);
+     await tester.longPress(_tile('A first'));
+     await _settle(tester);
+-    await tester.ensureVisible(_deleteAction);
+-    final tile = tester.widget<ListTile>(_deleteAction);
+-    expect(tile.enabled, isFalse);
+-    expect(tile.onTap, isNull);
+-    expect(find.text('这台主机不支持永久删除，可以先用归档。'), findsOneWidget);
+     expect(find.text('归档'), findsOneWidget);
+-    expect(fixture.backend.calls, isEmpty);
+-    expect(fixture.host.argsOf('workspace/archiveSession'), isEmpty);
++    expect(find.byKey(const ValueKey('session-delete-action')), findsNothing);
++    expect(find.text('永久删除'), findsNothing);
++    expect(host.argsOf('workspace/archiveSession'), isEmpty);
++    expect(host.argsOf('workspace/unarchiveSession'), isEmpty);
+   });
+ 
+-  testWidgets('capability probe errors show unavailable and never archive instead', (tester) async {
+-    final backend = _DeletionBackend()..supportError = const DshClosedException('controlled fake failure');
+-    final fixture = await _start(tester, backend: backend);
+-    await tester.longPress(_tile('A first'));
++  testWidgets('bulk selection offers archive but no destructive delete', (tester) async {
++    final (host, container) = await _start(tester);
++    container.read(drawerSelectionProvider.notifier).start('s1');
++    container.read(drawerSelectionProvider.notifier).toggle('s2');
+     await _settle(tester);
+-    await tester.ensureVisible(_deleteAction);
+-    expect(tester.widget<ListTile>(_deleteAction).onTap, isNull);
+-    expect(find.text('永久删除暂不可用，请重连或更新主机（未自动归档）。'), findsOneWidget);
+-    expect(backend.calls, isEmpty);
+-    expect(fixture.host.argsOf('workspace/archiveSession'), isEmpty);
+-  });
+-
+-  testWidgets('capability loading disables deletion until safe support is confirmed', (tester) async {
+-    final gate = Completer<bool>();
+-    final fixture = await _start(tester, backend: _DeletionBackend()..supportReply = gate);
+-    await tester.longPress(_tile('A first'));
+-    await _settle(tester);
+-    await tester.ensureVisible(_deleteAction);
+-    expect(tester.widget<ListTile>(_deleteAction).onTap, isNull);
+-    expect(find.text('正在检查此主机是否支持永久删除…'), findsOneWidget);
+-    gate.complete(true);
+-    await _settle(tester);
+-    expect(tester.widget<ListTile>(_deleteAction).onTap, isNotNull);
+-    expect(fixture.backend.calls, isEmpty);
++    final bar = find.byType(SelectionActionBar);
++    expect(bar, findsOneWidget);
++    expect(find.descendant(of: bar, matching: find.text('归档')), findsOneWidget);
++    expect(find.descendant(of: bar, matching: find.text('删除')), findsNothing);
++    expect(find.byIcon(Icons.delete), findsNothing);
++    expect(host.argsOf('workspace/archiveSession'), isEmpty);
+   });
+ 
+   testWidgets('capability states map to three different explanations, never a false refusal', (tester) async {
+@@ -296,192 +96,17 @@ void main() {
+         ),
+       ),
+     );
+-    String? reason(SessionDeletionSupport support, {List<String> ids = const ['s1']}) =>
+-        sessionDeletionDisabledReason(
+-          context,
+-          available: AsyncData(support),
+-          busy: false,
+-          sessions: const [],
+-          ids: ids,
+-        );
++    String? reason(SessionDeletionSupport support, {List<String> ids = const ['s1']}) => sessionDeletionDisabledReason(
++      context,
++      available: AsyncData(support),
++      busy: false,
++      sessions: const [],
++      ids: ids,
++    );
+     // Not asked yet (no live connection / no ready mux generation) is a
+     // "temporarily unavailable", never "this host does not support it".
+     expect(reason(SessionDeletionSupport.unknown), '永久删除暂不可用，请重连或更新主机（未自动归档）。');
+     expect(reason(SessionDeletionSupport.unsupported), '这台主机不支持永久删除，可以先用归档。');
+     expect(reason(SessionDeletionSupport.supported, ids: const []), isNull);
+   });
+-
+-  testWidgets('running single and mixed bulk selection cannot request deletion', (tester) async {
+-    final fixture = await _start(tester);
+-    await tester.longPress(_tile('A running'));
+-    await _settle(tester);
+-    await tester.ensureVisible(_deleteAction);
+-    expect(tester.widget<ListTile>(_deleteAction).onTap, isNull);
+-    expect(find.textContaining('请先停掉正在跑的任务'), findsOneWidget);
+-    await tester.tapAt(const Offset(380, 100));
+-    await _settle(tester);
+-    fixture.container.read(drawerSelectionProvider.notifier).start('s1');
+-    fixture.container.read(drawerSelectionProvider.notifier).toggle('running');
+-    await _settle(tester);
+-    final label = find.descendant(of: find.byType(SelectionActionBar), matching: find.text('删除'));
+-    final ink = find.ancestor(of: label, matching: find.byType(InkWell)).first;
+-    expect(tester.widget<InkWell>(ink).onTap, isNull);
+-    expect(fixture.backend.calls, isEmpty);
+-  });
+-
+-  testWidgets('bulk count confirmation reports exact partial failures and keeps failed rows', (tester) async {
+-    final backend = _DeletionBackend()..failures['s2'] = 'writer-held';
+-    final fixture = await _start(tester, backend: backend);
+-    await _bulkConfirmation(tester, fixture.container);
+-    expect(find.text('永久删除 2 个对话？'), findsOneWidget);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(backend.calls.map((call) => call.id), ['s1', 's2']);
+-    expect(_tile('A first'), findsNothing);
+-    expect(_tile('A second'), findsOneWidget);
+-    expect(fixture.container.read(drawerSelectionProvider), {'s2'});
+-    expect(find.text('已删除 1 个，失败 1 个'), findsOneWidget);
+-    expect(find.textContaining('A second\ns2\n'), findsOneWidget);
+-    expect(find.textContaining('(writer-held)'), findsOneWidget);
+-    expect(fixture.host.argsOf('workspace/archiveSession'), isEmpty);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('all failures retain rows and report each exact stable reason', (tester) async {
+-    final backend = _DeletionBackend()
+-      ..failures['s1'] = 'session-active'
+-      ..failures['s2'] = 'session-related';
+-    final fixture = await _start(tester, backend: backend);
+-    await _bulkConfirmation(tester, fixture.container);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(_tile('A first'), findsOneWidget);
+-    expect(_tile('A second'), findsOneWidget);
+-    expect(fixture.container.read(drawerSelectionProvider), {'s1', 's2'});
+-    expect(find.text('已删除 0 个，失败 2 个'), findsOneWidget);
+-    expect(find.textContaining('A first\ns1\n'), findsOneWidget);
+-    expect(find.textContaining('(session-active)'), findsOneWidget);
+-    expect(find.textContaining('A second\ns2\n'), findsOneWidget);
+-    expect(find.textContaining('(session-related)'), findsOneWidget);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('unconfirmed deletion stops batch and marks remaining IDs not attempted', (tester) async {
+-    final backend = _DeletionBackend()..failures['s1'] = 'connection-lost';
+-    final fixture = await _start(tester, backend: backend);
+-    await _bulkConfirmation(tester, fixture.container);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(backend.calls.map((call) => call.id), ['s1']);
+-    expect(_tile('A first'), findsOneWidget);
+-    expect(_tile('A second'), findsOneWidget);
+-    expect(find.textContaining('(connection-lost)'), findsOneWidget);
+-    expect(find.textContaining('(not-attempted)'), findsOneWidget);
+-    expect(find.textContaining('连接断了，不确定删没删掉。请刷新列表后再看。'), findsOneWidget);
+-    expect(fixture.container.read(drawerSelectionProvider), {'s1', 's2'});
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('a replacement selection cannot inherit an old bulk confirmation', (tester) async {
+-    final fixture = await _start(tester);
+-    await _bulkConfirmation(tester, fixture.container);
+-    fixture.container.read(drawerSelectionProvider.notifier).start('s1');
+-    fixture.container.read(drawerSelectionProvider.notifier).toggle('s2');
+-    final newer = fixture.container.read(drawerSelectionProvider);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(fixture.backend.calls, isEmpty);
+-    expect(fixture.container.read(drawerSelectionProvider), same(newer));
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('held batch shows progress and leaves rows until acknowledgement', (tester) async {
+-    final gate = Completer<void>();
+-    addTearDown(() {
+-      if (!gate.isCompleted) gate.complete();
+-    });
+-    final backend = _DeletionBackend()..firstDeleteReply = gate;
+-    final fixture = await _start(tester, backend: backend);
+-    await _bulkConfirmation(tester, fixture.container);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(find.byKey(const ValueKey('session-delete-progress')), findsOneWidget);
+-    expect(fixture.container.read(sessionDeletionBusyProvider), isTrue);
+-    expect(_tile('A first'), findsOneWidget);
+-    expect(backend.calls, hasLength(1));
+-    gate.complete();
+-    await _settle(tester);
+-    expect(find.byKey(const ValueKey('session-delete-progress')), findsNothing);
+-    expect(fixture.container.read(drawerSelectionProvider), isNull);
+-    expect(find.text('已永久删除 2 个对话'), findsOneWidget);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  for (final stage in ['action sheet', 'confirmation']) {
+-    testWidgets('A to B to A permanently retires old $stage consent', (tester) async {
+-      final fixture = await _start(tester);
+-      await tester.longPress(_tile('A first'));
+-      await _settle(tester);
+-      await tester.ensureVisible(_deleteAction);
+-      if (stage == 'confirmation') {
+-        await tester.tap(_deleteAction);
+-        await _settle(tester);
+-      }
+-      await _switchToB(tester, fixture.container, fixture.backend);
+-      fixture.container.read(switchConnectionProvider.notifier).set(fixture.connection);
+-      fixture.container.read(activeHostProvider.notifier).select(HostRef.local);
+-      await _settle(tester);
+-      if (stage == 'confirmation') {
+-        expect(tester.widget<FilledButton>(_confirm).onPressed, isNull);
+-      } else {
+-        expect(tester.widget<ListTile>(_deleteAction).onTap, isNull);
+-      }
+-      expect(find.text('主机或连接变了，原确认已失效，请取消后重新操作。'), findsOneWidget);
+-      expect(fixture.backend.calls, isEmpty);
+-      expect(tester.takeException(), isNull);
+-    });
+-  }
+-
+-  testWidgets('a same-client mux reconnect keeps the open confirmation valid', (tester) async {
+-    final fixture = await _start(tester);
+-    await _singleConfirmation(tester);
+-    final ready = fixture.connection.client.mux.lastReadyGenerationNumber;
+-    fixture.connection.client.mux.reconnect();
+-    await _settle(tester);
+-    expect(fixture.connection.client.mux.lastReadyGenerationNumber, greaterThan(ready));
+-    // Deleting is one HTTP request, not an event-stream operation: the same
+-    // client reconnected to the same host is still the same authority, so the
+-    // confirmation is not thrown away (nor shown as "the host changed").
+-    expect(find.text('主机或连接变了，原确认已失效，请取消后重新操作。'), findsNothing);
+-    await _settle(tester);
+-    expect(tester.widget<FilledButton>(_confirm).onPressed, isNotNull);
+-    expect(fixture.backend.calls, isEmpty);
+-    expect(tester.takeException(), isNull);
+-  });
+-
+-  testWidgets('host switch while delete is held stops remaining batch and suppresses late UI', (tester) async {
+-    final gate = Completer<void>();
+-    addTearDown(() {
+-      if (!gate.isCompleted) gate.complete();
+-    });
+-    final backend = _DeletionBackend()..firstDeleteReply = gate;
+-    final fixture = await _start(tester, backend: backend);
+-    await _bulkConfirmation(tester, fixture.container);
+-    await tester.tap(_confirm);
+-    await _settle(tester);
+-    expect(backend.calls, hasLength(1));
+-    final b = await _switchToB(tester, fixture.container, backend);
+-    fixture.container.read(drawerSelectionProvider.notifier).start('s1');
+-    final newer = fixture.container.read(drawerSelectionProvider);
+-    gate.complete();
+-    await _settle(tester);
+-    expect(backend.calls, hasLength(1));
+-    expect(backend.calls.where((call) => identical(call.client, b.client)), isEmpty);
+-    expect(fixture.container.read(drawerSelectionProvider), same(newer));
+-    expect(_tile('B first'), findsOneWidget);
+-    expect(find.byKey(const ValueKey('session-delete-failures')), findsNothing);
+-    expect(find.text('已永久删除 2 个对话'), findsNothing);
+-    expect(find.byKey(const ValueKey('session-delete-progress')), findsNothing);
+-    expect(tester.takeException(), isNull);
+-  });
+ }
 diff --git a/app/test/workspace/support.dart b/app/test/workspace/support.dart
 index 1a585ee7eac904e3561396f77307f70314301dc9..b92b73f40a880d8ecd16785508ea2528353a487a 100644
 --- a/app/test/workspace/support.dart

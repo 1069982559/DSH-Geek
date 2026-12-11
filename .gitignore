@@ -41,4 +41,6 @@ __pycache__/
 !/single-apk/tests/v36-ssh-host-guest.txt
 !/single-apk/tests/v37-remote-backup-share-guest.txt
 !/single-apk/tests/v38-termux-ssh-host.txt
+!/single-apk/tests/v39-termux-sessions.txt
+!/single-apk/tests/v40-termux-sections.txt
 !/single-apk/tests/package-approval.test.mjs

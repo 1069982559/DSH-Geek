@@ -1603,6 +1603,382 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
      id("org.jetbrains.kotlin.android") version "2.4.0" apply false
  }
  
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..83f6cab797b4368587c07716802915a81a3ee8a8 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -6659,6 +6659,20 @@
+   "shellPanelTodosLeft": "{count, plural, =1{1 more to-do} other{{count} more to-dos}}",
+   "shellQuickPanel": "Shortcuts",
+   "shellQuickPanelHint": "Change these in {path}",
++  "shellNewSession": "New session",
++  "shellNewSessionAi": "AI chat",
++  "shellNewSessionAiHint": "Chat with a model, tools and skills",
++  "shellNewSessionTermux": "Termux session",
++  "shellNewSessionTermuxHint": "Open a command line in Termux on this phone",
++  "shellNewSessionTermuxFailed": "Couldn’t start a Termux session",
++  "shellNewSessionTermuxTitle": "Termux {count}",
++  "shellTermuxSessions": "Termux terminals",
++  "shellAiSessions": "AI chats",
++  "shellNoTermuxSessions": "No Termux terminals yet",
++  "shellTermuxEnd": "End session",
++  "shellTermuxEndNamed": "End “{title}”?",
++  "shellTermuxEndBody": "The terminal process will stop and the session will be removed from the left list.",
++  "shellTermuxEnded": "Ended “{title}”",
+   "speechReadAloud": "Read aloud",
+   "speechReadAloudStop": "Stop reading",
+   "speechReadSection": "Read aloud",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index 2ce0498d90caed07ec972bc8b59deba74c43559a..a9ef5e82af40d5b103cc605bafea97efa8320d05 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -13101,6 +13101,41 @@
+       }
+     }
+   },
++  "shellNewSession": "新建会话",
++  "shellNewSessionAi": "AI 对话",
++  "shellNewSessionAiHint": "和模型聊天，调用工具和技能",
++  "shellNewSessionTermux": "Termux 会话",
++  "shellNewSessionTermuxHint": "在本机 Termux 中打开命令行",
++  "shellNewSessionTermuxFailed": "没能新建 Termux 会话",
++  "shellNewSessionTermuxTitle": "Termux {count}",
++  "@shellNewSessionTermuxTitle": {
++    "placeholders": {
++      "count": {
++        "type": "int"
++      }
++    }
++  },
++  "shellTermuxSessions": "Termux 终端",
++  "shellAiSessions": "AI 会话",
++  "shellNoTermuxSessions": "还没有 Termux 终端",
++  "shellTermuxEnd": "结束会话",
++  "shellTermuxEndNamed": "结束「{title}」？",
++  "@shellTermuxEndNamed": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "shellTermuxEndBody": "终端进程会停止，这个会话会从左栏删除。",
++  "shellTermuxEnded": "已结束「{title}」",
++  "@shellTermuxEnded": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
+   "speechReadAloud": "朗读",
+   "speechReadAloudStop": "停止朗读",
+   "speechReadSection": "朗读",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..a0b24018dad6e94d53e385fd41fe23a3c11c5eb3 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -40068,6 +40068,90 @@ abstract class L10n {
+   /// **'在「{path}」里调整'**
+   String shellQuickPanelHint(String path);
+ 
++  /// No description provided for @shellNewSession.
++  ///
++  /// In zh, this message translates to:
++  /// **'新建会话'**
++  String get shellNewSession;
++
++  /// No description provided for @shellNewSessionAi.
++  ///
++  /// In zh, this message translates to:
++  /// **'AI 对话'**
++  String get shellNewSessionAi;
++
++  /// No description provided for @shellNewSessionAiHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'和模型聊天，调用工具和技能'**
++  String get shellNewSessionAiHint;
++
++  /// No description provided for @shellNewSessionTermux.
++  ///
++  /// In zh, this message translates to:
++  /// **'Termux 会话'**
++  String get shellNewSessionTermux;
++
++  /// No description provided for @shellNewSessionTermuxHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'在本机 Termux 中打开命令行'**
++  String get shellNewSessionTermuxHint;
++
++  /// No description provided for @shellNewSessionTermuxFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能新建 Termux 会话'**
++  String get shellNewSessionTermuxFailed;
++
++  /// No description provided for @shellNewSessionTermuxTitle.
++  ///
++  /// In zh, this message translates to:
++  /// **'Termux {count}'**
++  String shellNewSessionTermuxTitle(int count);
++
++  /// No description provided for @shellTermuxSessions.
++  ///
++  /// In zh, this message translates to:
++  /// **'Termux 终端'**
++  String get shellTermuxSessions;
++
++  /// No description provided for @shellAiSessions.
++  ///
++  /// In zh, this message translates to:
++  /// **'AI 会话'**
++  String get shellAiSessions;
++
++  /// No description provided for @shellNoTermuxSessions.
++  ///
++  /// In zh, this message translates to:
++  /// **'还没有 Termux 终端'**
++  String get shellNoTermuxSessions;
++
++  /// No description provided for @shellTermuxEnd.
++  ///
++  /// In zh, this message translates to:
++  /// **'结束会话'**
++  String get shellTermuxEnd;
++
++  /// No description provided for @shellTermuxEndNamed.
++  ///
++  /// In zh, this message translates to:
++  /// **'结束「{title}」？'**
++  String shellTermuxEndNamed(String title);
++
++  /// No description provided for @shellTermuxEndBody.
++  ///
++  /// In zh, this message translates to:
++  /// **'终端进程会停止，这个会话会从左栏删除。'**
++  String get shellTermuxEndBody;
++
++  /// No description provided for @shellTermuxEnded.
++  ///
++  /// In zh, this message translates to:
++  /// **'已结束「{title}」'**
++  String shellTermuxEnded(String title);
++
+   /// No description provided for @speechReadAloud.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 5b1099a81584c6310f03c58d378af806226c9462..310ea3778c4f177b1630b7350b622512be94e3df 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -23002,6 +23002,54 @@ class L10nEn extends L10n {
+     return 'Change these in $path';
+   }
+ 
++  @override
++  String get shellNewSession => 'New session';
++
++  @override
++  String get shellNewSessionAi => 'AI chat';
++
++  @override
++  String get shellNewSessionAiHint => 'Chat with a model, tools and skills';
++
++  @override
++  String get shellNewSessionTermux => 'Termux session';
++
++  @override
++  String get shellNewSessionTermuxHint => 'Open a command line in Termux on this phone';
++
++  @override
++  String get shellNewSessionTermuxFailed => 'Couldn’t start a Termux session';
++
++  @override
++  String shellNewSessionTermuxTitle(int count) {
++    return 'Termux $count';
++  }
++
++  @override
++  String get shellTermuxSessions => 'Termux terminals';
++
++  @override
++  String get shellAiSessions => 'AI chats';
++
++  @override
++  String get shellNoTermuxSessions => 'No Termux terminals yet';
++
++  @override
++  String get shellTermuxEnd => 'End session';
++
++  @override
++  String shellTermuxEndNamed(String title) {
++    return 'End “$title”?';
++  }
++
++  @override
++  String get shellTermuxEndBody => 'The terminal process will stop and the session will be removed from the left list.';
++
++  @override
++  String shellTermuxEnded(String title) {
++    return 'Ended “$title”';
++  }
++
+   @override
+   String get speechReadAloud => 'Read aloud';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..ac0ba80f8f9082b38d9ab3f51161a6d893994625 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -21809,6 +21809,54 @@ class L10nZh extends L10n {
+     return '在「$path」里调整';
+   }
+ 
++  @override
++  String get shellNewSession => '新建会话';
++
++  @override
++  String get shellNewSessionAi => 'AI 对话';
++
++  @override
++  String get shellNewSessionAiHint => '和模型聊天，调用工具和技能';
++
++  @override
++  String get shellNewSessionTermux => 'Termux 会话';
++
++  @override
++  String get shellNewSessionTermuxHint => '在本机 Termux 中打开命令行';
++
++  @override
++  String get shellNewSessionTermuxFailed => '没能新建 Termux 会话';
++
++  @override
++  String shellNewSessionTermuxTitle(int count) {
++    return 'Termux $count';
++  }
++
++  @override
++  String get shellTermuxSessions => 'Termux 终端';
++
++  @override
++  String get shellAiSessions => 'AI 会话';
++
++  @override
++  String get shellNoTermuxSessions => '还没有 Termux 终端';
++
++  @override
++  String get shellTermuxEnd => '结束会话';
++
++  @override
++  String shellTermuxEndNamed(String title) {
++    return '结束「$title」？';
++  }
++
++  @override
++  String get shellTermuxEndBody => '终端进程会停止，这个会话会从左栏删除。';
++
++  @override
++  String shellTermuxEnded(String title) {
++    return '已结束「$title」';
++  }
++
+   @override
+   String get speechReadAloud => '朗读';
+ 
+diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
+index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..7c852032df743f85f91d0a2b4e77efcca7fc3d01 100644
+--- a/app/lib/l10n/parts/shell_en.arb
++++ b/app/lib/l10n/parts/shell_en.arb
+@@ -286,4 +286,41 @@
+       }
+     }
+   }
++,
++  "shellNewSession": "New session",
++  "shellNewSessionAi": "AI chat",
++  "shellNewSessionAiHint": "Chat with a model, tools and skills",
++  "shellNewSessionTermux": "Termux session",
++  "shellNewSessionTermuxHint": "Open a command line in Termux on this phone",
++  "shellNewSessionTermuxFailed": "Couldn’t start a Termux session",
++  "shellNewSessionTermuxTitle": "Termux {count}",
++  "@shellNewSessionTermuxTitle": {
++    "placeholders": {
++      "count": {
++        "type": "int"
++      }
++    }
++  }
++,
++  "shellTermuxSessions": "Termux terminals",
++  "shellAiSessions": "AI chats",
++  "shellNoTermuxSessions": "No Termux terminals yet",
++  "shellTermuxEnd": "End session",
++  "shellTermuxEndNamed": "End “{title}”?",
++  "@shellTermuxEndNamed": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "shellTermuxEndBody": "The terminal process will stop and the session will be removed from the left list.",
++  "shellTermuxEnded": "Ended “{title}”",
++  "@shellTermuxEnded": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  }
+ }
+diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
+index 9a8105e6b2ca8102bc4ec36024ed9a89230f6da0..3d8a923996299b4fabe9b45442920d682627c082 100644
+--- a/app/lib/l10n/parts/shell_zh.arb
++++ b/app/lib/l10n/parts/shell_zh.arb
+@@ -635,4 +635,41 @@
+       }
+     }
+   }
++,
++  "shellNewSession": "新建会话",
++  "shellNewSessionAi": "AI 对话",
++  "shellNewSessionAiHint": "和模型聊天，调用工具和技能",
++  "shellNewSessionTermux": "Termux 会话",
++  "shellNewSessionTermuxHint": "在本机 Termux 中打开命令行",
++  "shellNewSessionTermuxFailed": "没能新建 Termux 会话",
++  "shellNewSessionTermuxTitle": "Termux {count}",
++  "@shellNewSessionTermuxTitle": {
++    "placeholders": {
++      "count": {
++        "type": "int"
++      }
++    }
++  }
++,
++  "shellTermuxSessions": "Termux 终端",
++  "shellAiSessions": "AI 会话",
++  "shellNoTermuxSessions": "还没有 Termux 终端",
++  "shellTermuxEnd": "结束会话",
++  "shellTermuxEndNamed": "结束「{title}」？",
++  "@shellTermuxEndNamed": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "shellTermuxEndBody": "终端进程会停止，这个会话会从左栏删除。",
++  "shellTermuxEnded": "已结束「{title}」",
++  "@shellTermuxEnded": {
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  }
+ }
 diff --git a/app/lib/main_offline.dart b/app/lib/main_offline.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..ad4f95f4a25340831c62d57a74e331e393afc5a2
@@ -2543,7 +2919,7 @@ index 0000000000000000000000000000000000000000..80c637f28bc538c0eccfb7058e2af362
 +  return port;
 +}
 diff --git a/app/lib/runtime/local_paths.dart b/app/lib/runtime/local_paths.dart
-index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19eec62687a 100644
+index e9b28e5afb21790218c668c2390ae36c3061d712..d4976ce0ff744cf92b15aa3771d346af6c53d329 100644
 --- a/app/lib/runtime/local_paths.dart
 +++ b/app/lib/runtime/local_paths.dart
 @@ -17,8 +17,7 @@ class LocalPaths {
@@ -2556,7 +2932,29 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19e
    static String? get root => _root;
  
    /// Whether the engine sees real paths and has no guest around it.
-@@ -34,7 +33,8 @@ class LocalPaths {
+@@ -27,6 +26,21 @@ class LocalPaths {
+   /// Home of the engine's user.
+   static String get home => '${_root ?? ''}/root';
+ 
++  /// The Termux user's home when this engine runs inside official Termux
++  /// (`guestRoot` is `$HOME/.local/share/dsh-go`); null elsewhere, so callers
++  /// can fall back to [home].
++  static String? get termuxHome {
++    final root = _root;
++    if (root == null) return null;
++    const suffix = '/.local/share/dsh-go';
++    if (!root.endsWith(suffix)) return null;
++    return root.substring(0, root.length - suffix.length);
++  }
++
++  /// Starting directory for a Termux session: the Termux home when known,
++  /// else the engine's own home.
++  static String get shellHome => termuxHome ?? home;
++
+   /// Default working directory for sessions created on the phone.
+   static String get workspace => '$home/workspace';
+ 
+@@ -34,7 +48,8 @@ class LocalPaths {
    /// iOS). Without an answer the paths stay Android's and the engine refuses them,
    /// which shows up as a failed session rather than a wrong folder.
    static Future<void> load({bool? ohos, MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
@@ -2566,6 +2964,47 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..4dec86f54d27dbb666b697a62493f19e
      try {
        final root = await channel.invokeMethod<String>('guestRoot');
        if (root != null && root.startsWith('/')) _root = root;
+diff --git a/app/lib/state/drawer_view_state.dart b/app/lib/state/drawer_view_state.dart
+index 8b09239a90513a023c4ad75fdf83f9ff1b83fc99..ee8f16ec21919542f5a72ea7c68e6240ec0cbe16 100644
+--- a/app/lib/state/drawer_view_state.dart
++++ b/app/lib/state/drawer_view_state.dart
+@@ -25,6 +25,7 @@ import 'reply_versions_state.dart';
+ import 'session_attention_state.dart';
+ import 'session_created_state.dart';
+ import 'sessions_state.dart';
++import 'terminal_sessions_state.dart';
+ import 'workspaces_state.dart';
+ 
+ // ── Folders ──────────────────────────────────────────────────────────────────
+@@ -564,10 +565,13 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
+   // A workspace is selected but its members haven't arrived: wait rather
+   // than flash every conversation.
+   final members = workspace?.sessionIds.toSet();
++  final terminals = ref.watch(terminalSessionsProvider.select((s) => s.ids));
+   final archived = registryCurrent && registry.ready ? registry.archivedSessionIds.toSet() : const <String>{};
+   final inScope = [
+     for (final s in all)
+-      if (!archived.contains(s.sessionId) && (members == null || members.contains(s.sessionId))) s,
++      if (!archived.contains(s.sessionId) &&
++          (members == null || members.contains(s.sessionId) || terminals.contains(s.sessionId)))
++        s,
+   ];
+   final botOwned = ref.watch(dsBotOwnedSessionsProvider);
+   final result = DrawerScope(
+@@ -799,8 +803,12 @@ List<DrawerBlock>? watchDrawerBlocks(WidgetRef ref, {DateTime? now}) {
+   final scope = ref.watch(drawerScopeProvider);
+   if (scope == null) return null;
+   final view = ref.watch(drawerViewProvider);
++  final terminals = ref.watch(terminalSessionsProvider.select((s) => s.ids));
+   return drawerBlocks(
+-    sessions: scope.sessions,
++    sessions: [
++      for (final session in scope.sessions)
++        if (!terminals.contains(session.sessionId)) session,
++    ],
+     pinnedIds: ref.watch(workspacesProvider.select((s) => s.pinnedSessionIds)),
+     view: view,
+     filter: ref.watch(drawerFilterProvider),
 diff --git a/app/lib/state/hosts_state.dart b/app/lib/state/hosts_state.dart
 index fc7eee7cd604ad1dba86c00e30fcf8941ffc725c..6ad0cc4282b9cdb81140c9b772db70280a60d4cf 100644
 --- a/app/lib/state/hosts_state.dart
@@ -2584,6 +3023,356 @@ index fc7eee7cd604ad1dba86c00e30fcf8941ffc725c..6ad0cc4282b9cdb81140c9b772db7028
      try {
        final prefs = await SharedPreferences.getInstance();
        final restored = HostRef.decode(prefs.getString(prefsKey));
+diff --git a/app/lib/state/session_deletion_state.dart b/app/lib/state/session_deletion_state.dart
+index 13afe4932bb34071dc0812a5b5f494584f23cc6e..fc83738098a0b9aa0fe6cb5d1d59ced33ccf51d6 100644
+--- a/app/lib/state/session_deletion_state.dart
++++ b/app/lib/state/session_deletion_state.dart
+@@ -15,6 +15,7 @@ import 'image_snapshots.dart';
+ import 'read_list_cache.dart';
+ import 'read_list_identity.dart';
+ import 'sessions_state.dart';
++import 'terminal_sessions_state.dart';
+ 
+ /// Test seam; production always uses the authenticated Host bridge, never
+ /// direct phone filesystem access or archive as a substitute for deletion.
+@@ -175,6 +176,7 @@ class SessionDeletionController extends Notifier<bool> {
+           ref.read(composerQuoteProvider.notifier).clear(id);
+           if (!owned()) break;
+           sessions.confirmDeleted(id);
++          await ref.read(terminalSessionsProvider.notifier).forget(id);
+           // "本对话都允许" keeps its controller (and the whole transcript)
+           // alive for good; a deleted session has nothing left to approve.
+           if (ref.exists(chatProvider(id))) ref.read(chatProvider(id).notifier).setAutoApprove(false);
+diff --git a/app/lib/state/sessions_state.dart b/app/lib/state/sessions_state.dart
+index 94758c20d236ac6a56b499974f6ec240859f3037..8c8c4630dcb6b99e2013d82179dfa46da48f4adb 100644
+--- a/app/lib/state/sessions_state.dart
++++ b/app/lib/state/sessions_state.dart
+@@ -16,6 +16,7 @@ import 'read_list_cache.dart';
+ import 'read_list_identity.dart';
+ import 'reply_versions_state.dart';
+ import 'settings_state.dart';
++import 'terminal_sessions_state.dart';
+ import 'workspaces_state.dart';
+ 
+ /// Default working directory for sessions created on the phone.
+@@ -198,6 +199,11 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     ref.listen(companionSessionFilterProvider, (_, _) {
+       if (state.hasValue && !state.isLoading) state = AsyncData(_visible());
+     });
++    // A Termux session is a blank Host Session (no chat turn) that this phone
++    // still shows. Its marker may arrive after the list.
++    ref.listen(terminalSessionsProvider, (_, _) {
++      if (state.hasValue && !state.isLoading) state = AsyncData(_visible());
++    });
+     final seq = ++_loadSeq;
+     final host = ref.watch(activeHostProvider);
+     if (host != _host) {
+@@ -335,6 +341,8 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     return true;
+   }
+ 
++  bool _isTerminal(String sessionId) => ref.read(terminalSessionsProvider).ids.contains(sessionId);
++
+   List<SessionSummary> _visible() {
+     final pendingIds = {for (final pending in _archives) ...pending.ids};
+     // Her conversation lives in 伙伴小屋, not the drawer.
+@@ -346,7 +354,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+           _rows()
+               .where(
+                 (s) =>
+-                    !s.blank &&
++                    (!s.blank || _isTerminal(s.sessionId)) &&
+                     !s.isSubagent &&
+                     !_archived.contains(s.sessionId) &&
+                     !pendingIds.contains(s.sessionId) &&
+@@ -516,7 +524,9 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+   /// re-emit [state], so watchers of [sessionsProvider] see them.
+   List<SessionSummary> get archivedSessions {
+     if (_archived.isEmpty) return [];
+-    return _rows().where((s) => !s.blank && !s.isSubagent && _archived.contains(s.sessionId)).toList()
++    return _rows()
++        .where((s) => (!s.blank || _isTerminal(s.sessionId)) && !s.isSubagent && _archived.contains(s.sessionId))
++        .toList()
+       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+   }
+ 
+@@ -605,12 +615,28 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     return createForConnection(conn, autoApprove: autoApprove, isCurrent: () => true);
+   }
+ 
++  /// Creates a Termux session at exactly [cwd], outside the drawer's
++  /// workspace. A separate entry point keeps existing createForConnection
++  /// overrides (companions, presets) source-compatible.
++  Future<String> createAt(String cwd, {bool autoApprove = false}) async {
++    final conn = ref.read(activeConnectionProvider).value;
++    if (conn == null) throw StateError('not connected');
++    return _create(conn, autoApprove: autoApprove, cwd: cwd, isCurrent: () => true);
++  }
++
+   /// Creates for a captured connection. The caller retires its intent through
+   /// [isCurrent]; waits and workspace fallback must not start a later write.
+   Future<String> createForConnection(
+     HostConnection conn, {
+     required bool Function() isCurrent,
+     bool autoApprove = true,
++  }) => _create(conn, autoApprove: autoApprove, isCurrent: isCurrent);
++
++  Future<String> _create(
++    HostConnection conn, {
++    required bool Function() isCurrent,
++    bool autoApprove = true,
++    String? cwd,
+   }) async {
+     final owner = ref;
+     void checkCurrent() {
+@@ -621,9 +647,11 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     // Remote hosts: the working directory configured for that host, else the
+     // workspace used last (as the official client does), else the remote DSH's
+     // own default.
+-    var workspaceId = await workspaceForNewSession(ref);
++    // A caller that names a directory (a Termux session opening in $HOME)
++    // starts there rather than in the drawer's workspace.
++    var workspaceId = cwd == null ? await workspaceForNewSession(ref) : null;
+     checkCurrent();
+-    if (workspaceId == null && _hostPicksNewChatDirectory(conn)) {
++    if (cwd == null && workspaceId == null && _hostPicksNewChatDirectory(conn)) {
+       await _listsForNewChat();
+       checkCurrent();
+       final sameHost = identical(ref.read(activeConnectionProvider).value?.client, conn.client);
+@@ -632,7 +660,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     final created = await createSessionInWorkspace(
+       conn.client,
+       workspaceId,
+-      cwd: conn.isLocal ? localWorkspaceDir : conn.workingDirectory,
++      cwd: cwd ?? (conn.isLocal ? localWorkspaceDir : conn.workingDirectory),
+       checkCurrent: checkCurrent,
+     );
+     checkCurrent();
+@@ -674,7 +702,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+     }
+     final remaining = Set<String>.of(idsSet);
+     for (final row in _all) {
+-      if (!row.blank && !row.isSubagent) remaining.remove(row.sessionId);
++      if ((!row.blank || _isTerminal(row.sessionId)) && !row.isSubagent) remaining.remove(row.sessionId);
+       if (remaining.isEmpty) break;
+     }
+     if (remaining.isNotEmpty) {
+@@ -738,7 +766,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+         try {
+           final current = await conn.client.listSessions();
+           if (!pending.owned) break;
+-          if (!current.any((row) => row.sessionId == id && !row.blank && !row.isSubagent)) {
++          if (!current.any((row) => row.sessionId == id && (!row.blank || _isTerminal(id)) && !row.isSubagent)) {
+             failed.add(id);
+             continue;
+           }
+@@ -816,7 +844,9 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
+   /// authoritative about jobs, descendants and other writers.
+   String? beginDeletion(String sessionId) {
+     if (state.isLoading || !state.hasValue || _host != ref.read(activeHostProvider)) return 'inventory-changed';
+-    final row = _all.where((s) => s.sessionId == sessionId && !s.blank && !s.isSubagent).firstOrNull;
++    final row = _all
++        .where((s) => s.sessionId == sessionId && (!s.blank || _isTerminal(sessionId)) && !s.isSubagent)
++        .firstOrNull;
+     if (row == null || _deleted.contains(sessionId)) return 'inventory-changed';
+     if (row.running) return 'session-active';
+     if (_archiveLeases.any((p) => p.ids.contains(sessionId))) return 'archive-pending';
+diff --git a/app/lib/state/terminal_sessions_state.dart b/app/lib/state/terminal_sessions_state.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4ebdc01aed97546f249bfb2177e5878540cfdc8
+--- /dev/null
++++ b/app/lib/state/terminal_sessions_state.dart
+@@ -0,0 +1,85 @@
++// Which conversations are Termux sessions. A Termux session is an ordinary
++// Host Session whose pane this app opens as a terminal instead of a chat; the
++// ids live on this phone, per Host, so the drawer can tell the two apart
++// before the terminal list has been read.
++
++import 'dart:async';
++
++import 'package:flutter/foundation.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import 'hosts_state.dart';
++
++@immutable
++class TerminalSessionsState {
++  const TerminalSessionsState({this.loaded = false, this.ids = const {}});
++
++  final bool loaded;
++  final Set<String> ids;
++
++  bool contains(String? sessionId) => sessionId != null && ids.contains(sessionId);
++}
++
++/// Termux session ids of the active Host, in shared preferences.
++class TerminalSessionsController extends Notifier<TerminalSessionsState> {
++  String _key = '';
++  int _generation = 0;
++  Future<void> _ready = Future.value();
++
++  static String keyFor(HostRef host) => 'terminal.sessions.${host.kind.name}.${host.id}';
++
++  @override
++  TerminalSessionsState build() {
++    final key = keyFor(ref.watch(activeHostProvider));
++    _key = key;
++    final generation = ++_generation;
++    _ready = _load(key, generation);
++    return const TerminalSessionsState();
++  }
++
++  Future<void> _load(String key, int generation) async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      if (!ref.mounted || _key != key || _generation != generation) return;
++      final ids = prefs.getStringList(key) ?? const <String>[];
++      state = TerminalSessionsState(loaded: true, ids: ids.toSet());
++    } catch (_) {
++      // No preferences backend (tests) or a damaged entry: start empty.
++      if (ref.mounted && _key == key && _generation == generation) {
++        state = const TerminalSessionsState(loaded: true);
++      }
++    }
++  }
++
++  Future<void> mark(String sessionId) async {
++    final key = _key;
++    await _ready;
++    if (!ref.mounted || _key != key || sessionId.isEmpty || state.ids.contains(sessionId)) return;
++    state = TerminalSessionsState(loaded: state.loaded, ids: {...state.ids, sessionId});
++    await _save();
++  }
++
++  Future<void> forget(String sessionId) async {
++    final key = _key;
++    await _ready;
++    if (!ref.mounted || _key != key || !state.ids.contains(sessionId)) return;
++    state = TerminalSessionsState(loaded: state.loaded, ids: {...state.ids}..remove(sessionId));
++    await _save();
++  }
++
++  Future<void> _save() async {
++    final key = _key;
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      if (!ref.mounted || _key != key) return;
++      await prefs.setStringList(key, state.ids.toList()..sort());
++    } catch (_) {
++      // Kept for this run only.
++    }
++  }
++}
++
++final terminalSessionsProvider = NotifierProvider<TerminalSessionsController, TerminalSessionsState>(
++  TerminalSessionsController.new,
++);
+diff --git a/app/lib/state/termux_session_actions.dart b/app/lib/state/termux_session_actions.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..7860eaab54d8eaadcd516b7eb1644874e0b5fcf5
+--- /dev/null
++++ b/app/lib/state/termux_session_actions.dart
+@@ -0,0 +1,37 @@
++// Ending a Termux session: stop every PTY it owns, forget its local marker,
++// and hide the blank Host Session. The Host has no safe permanent-deletion
++// seam here, so an archive is the durable hide; without the marker the blank
++// row cannot return to the drawer or archive list.
++
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import 'connection_state.dart';
++import 'sessions_state.dart';
++import 'terminal_sessions_state.dart';
++
++Future<void> endTermuxSession(WidgetRef ref, String sessionId) async {
++  final terminals = ref.read(terminalSessionsProvider.notifier);
++  final sessions = ref.read(sessionsProvider.notifier);
++  final current = ref.read(currentSessionProvider.notifier);
++  final connection = ref.read(activeConnectionProvider).value;
++  if (connection != null && connection.client.supportsTerminals) {
++    try {
++      final open = await connection.client.listTerminals(sessionId);
++      for (final tab in open) {
++        await connection.client.closeTerminal(sessionId, tab.id);
++      }
++    } catch (_) {
++      // The Host may already have lost the PTYs; the marker still goes.
++    }
++  }
++  // Leave the terminal surface before clearing its marker: the shell is gone,
++  // and the page's ref may be disposed as soon as the drawer row changes.
++  if (ref.read(currentSessionProvider) == sessionId) current.select(null);
++  await terminals.forget(sessionId);
++  try {
++    await sessions.archive(sessionId);
++  } catch (_) {
++    // Hidden by the cleared marker even when the Host cannot archive now.
++  }
++}
+diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
+index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af1536deda8e 100644
+--- a/app/lib/ui/chat/chat_screen.dart
++++ b/app/lib/ui/chat/chat_screen.dart
+@@ -89,6 +89,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
+ import '../settings/settings_widgets.dart' show SettingsTile;
+ import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
+ import '../shell/drawer/folder_sheets.dart';
++import '../shell/new_session_sheet.dart';
+ import '../theme/app_icons.dart';
+ import '../theme/theme.dart';
+ import '../wallpaper/wallpaper_backdrop.dart';
+@@ -958,6 +959,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
+   }
+ 
++  Future<void> _newSession() async {
++    final choice = await showNewSessionSheet(context);
++    if (!mounted || choice == null) return;
++    if (choice == NewSessionChoice.ai) {
++      ref.read(currentSessionProvider.notifier).select(null);
++    } else {
++      await startTerminalSession(context, ref);
++    }
++  }
++
+   /// 「引用」 on a reply of [sessionId]: the passage above its composer.
+   void _quote(String sessionId, String passage) {
+     ref.read(composerQuoteProvider.notifier).set(sessionId, passage);
+@@ -2158,7 +2169,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                             ? null
+                             : () {
+                                 Feel.tick();
+-                                ref.read(currentSessionProvider.notifier).select(null);
++                                unawaited(_newSession());
+                               },
+                         onCall: isChild ? null : _callFromHeader,
+                         // The title pill opens the whole session's details (on a
+@@ -2340,7 +2351,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                   curve: AppMotion.std,
+                                   alignment: Alignment.bottomCenter,
+                                   child: sessionId != null && !readOnly
+-                                      ? PhoneSkillBanner(sessionId: sessionId, padding: const EdgeInsets.only(bottom: 8))
++                                      ? PhoneSkillBanner(
++                                          sessionId: sessionId,
++                                          padding: const EdgeInsets.only(bottom: 8),
++                                        )
+                                       : const SizedBox(width: double.infinity),
+                                 ),
+                                 SmoothSize(
+@@ -2417,10 +2431,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                             style: Theme.of(context).textTheme.titleSmall,
+                                           ),
+                                           const SizedBox(height: 6),
+-                                          SelectableText(
+-                                            prepared.text,
+-                                            style: Theme.of(context).textTheme.bodyMedium,
+-                                          ),
++                                          SelectableText(prepared.text, style: Theme.of(context).textTheme.bodyMedium),
+                                           const SizedBox(height: 10),
+                                           Row(
+                                             mainAxisAlignment: MainAxisAlignment.end,
 diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
 index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb692564a8 100644
 --- a/app/lib/ui/chat/composer.dart
@@ -2997,6 +3786,1047 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80d
              SettingsTile(
                icon: AppIcons.remoteHosts,
                tint: SettingsHues.hosts,
+diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
+index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5c5ec4d63 100644
+--- a/app/lib/ui/shell/drawer/drawer_list.dart
++++ b/app/lib/ui/shell/drawer/drawer_list.dart
+@@ -12,20 +12,41 @@ import '../../../state/drawer_view_state.dart';
+ import '../../../state/session_attention_state.dart';
+ import '../../../state/session_created_state.dart';
+ import '../../../state/sessions_state.dart';
++import '../../../state/terminal_sessions_state.dart';
+ import '../../common/empty_view.dart';
++import '../../common/pressable.dart';
+ import '../../common/fluid_bits.dart';
+ import '../../theme/app_icons.dart';
+-import '../../theme/motion.dart';
++import '../../theme/theme.dart';
+ import '../sessions_drawer.dart' show sessionTitle;
+ import 'drawer_actions.dart';
+ import 'folder_header.dart';
+ import 'session_tile.dart';
+ 
++class _TermuxSectionOpen extends Notifier<bool> {
++  @override
++  bool build() => true;
++
++  void toggle() => state = !state;
++}
++
++final _termuxSectionOpenProvider = NotifierProvider<_TermuxSectionOpen, bool>(_TermuxSectionOpen.new);
++
++class _AiSectionOpen extends Notifier<bool> {
++  @override
++  bool build() => true;
++
++  void toggle() => state = !state;
++}
++
++final _aiSectionOpenProvider = NotifierProvider<_AiSectionOpen, bool>(_AiSectionOpen.new);
++
+ class DrawerConversationList extends ConsumerWidget {
+   const DrawerConversationList({
+     super.key,
+     required this.onOpen,
+     required this.onLongPress,
++    this.onTerminalLongPress,
+     this.onNewChat,
+     this.leading,
+     this.now,
+@@ -41,6 +62,9 @@ class DrawerConversationList extends ConsumerWidget {
+   /// A conversation's actions.
+   final void Function(SessionSummary session) onLongPress;
+ 
++  /// A Termux row's own actions (rename / end the session).
++  final void Function(SessionSummary session)? onTerminalLongPress;
++
+   /// Above everything when nothing is filtered or chosen (DS Bot's row).
+   final Widget? leading;
+ 
+@@ -56,6 +80,14 @@ class DrawerConversationList extends ConsumerWidget {
+     final l10n = context.l10n;
+     final blocks = watchDrawerBlocks(ref, now: now);
+     if (blocks == null) return const SizedBox.shrink();
++    final scope = ref.watch(drawerScopeProvider);
++    final terminalIds = ref.watch(terminalSessionsProvider.select((s) => s.ids));
++    final terminalSessions = [
++      for (final session in scope?.sessions ?? const <SessionSummary>[])
++        if (terminalIds.contains(session.sessionId)) session,
++    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
++    final termuxOpen = ref.watch(_termuxSectionOpenProvider);
++    final aiOpen = ref.watch(_aiSectionOpenProvider);
+     final selecting = !readOnly && ref.watch(drawerSelectionProvider.select((s) => s != null));
+     final filter = ref.watch(drawerFilterProvider);
+     final current = ref.watch(currentSessionProvider);
+@@ -88,6 +120,7 @@ class DrawerConversationList extends ConsumerWidget {
+           pending: readOnly ? null : pending[id],
+           unread: !readOnly && unread.contains(id),
+           pinned: pinned,
++          terminal: false,
+           indent: inFolder ? SessionTile.folderIndent : 0,
+           selecting: selecting,
+           selected: ref.watch(drawerSelectionProvider.select((s) => s?.contains(id) ?? false)),
+@@ -101,6 +134,21 @@ class DrawerConversationList extends ConsumerWidget {
+       );
+     }
+ 
++    Widget terminalTile(SessionSummary s) {
++      final id = s.sessionId;
++      return Consumer(
++        key: ValueKey('terminal-${s.sessionId}'),
++        builder: (context, ref, _) => SessionTile(
++          title: sessionTitle(s),
++          running: false,
++          current: id == current,
++          onTap: () => onOpen(id),
++          onLongPress: readOnly || onTerminalLongPress == null ? null : () => onTerminalLongPress!(s),
++          terminal: true,
++        ),
++      );
++    }
++
+     // Keep only builders for off-screen rows: preparing a title and a tile for
+     // every conversation makes even a selection change scale with the history.
+     final rows = <({Key key, WidgetBuilder builder})>[];
+@@ -111,57 +159,95 @@ class DrawerConversationList extends ConsumerWidget {
+       }
+     }
+ 
+-    final showLeading = leading != null && filter == DrawerFilter.all && !selecting;
++    // Headers appear only when there is something to separate. A phone that
++    // never used a Termux session keeps the original chat list untouched.
++    final grouped = terminalSessions.isNotEmpty;
++    final showAiBody = !grouped || aiOpen;
++    if (grouped) {
++      const termuxHeaderKey = ValueKey('section-termux');
++      add(
++        termuxHeaderKey,
++        (_) => DrawerSectionHeader(
++          key: termuxHeaderKey,
++          title: l10n.shellTermuxSessions,
++          icon: AppIcons.terminal,
++          count: terminalSessions.length,
++          open: termuxOpen,
++          onTap: ref.read(_termuxSectionOpenProvider.notifier).toggle,
++        ),
++      );
++      if (termuxOpen) {
++        for (final s in terminalSessions) {
++          add(ValueKey('terminal-${s.sessionId}'), (_) => terminalTile(s));
++        }
++      }
++      final aiCount = blocks.fold<int>(0, (count, block) => count + block.items.length);
++      const aiHeaderKey = ValueKey('section-ai');
++      add(
++        aiHeaderKey,
++        (_) => DrawerSectionHeader(
++          key: aiHeaderKey,
++          title: l10n.shellAiSessions,
++          icon: AppIcons.chat,
++          count: aiCount,
++          open: aiOpen,
++          onTap: ref.read(_aiSectionOpenProvider.notifier).toggle,
++        ),
++      );
++    }
++    final showLeading = showAiBody && leading != null && filter == DrawerFilter.all && !selecting;
+     if (showLeading) {
+       const key = ValueKey('leading');
+       add(key, (_) => KeyedSubtree(key: key, child: leading!));
+     }
+-    var foldersLabelled = false;
+-    for (final block in blocks) {
+-      switch (block) {
+-        case FilteredBlock(filter: final matching, :final items) when items.isEmpty:
+-          const key = ValueKey('filter-empty');
+-          add(key, (_) => _FilterEmpty(matching, key: key));
+-        case FilteredBlock(:final items):
+-          addSessions(items);
+-        case PinnedBlock(:final items):
+-          const key = ValueKey('pinned-label');
+-          add(key, (_) => DrawerEyebrow(l10n.commonPin, key: key));
+-          addSessions(items);
+-        case FolderBlock(:final folder, :final items, :final pinnedIds):
+-          if (!foldersLabelled) {
+-            foldersLabelled = true;
+-            const key = ValueKey('folders-label');
+-            add(key, (_) => DrawerEyebrow(l10n.shellFolders, key: key));
+-          }
+-          final headerKey = ValueKey('folder-${folder.id}');
+-          add(
+-            headerKey,
+-            (_) => DrawerFolderHeader(
+-              key: headerKey,
+-              folder: folder,
+-              count: items.length,
+-              onTap: () => ref.read(drawerViewProvider.notifier).toggleCollapsed(folder.id),
+-              onLongPress: () {
+-                if (!readOnly) folderActionsFlow(context, ref, folder, onNewChat: onNewChat);
+-              },
+-            ),
+-          );
+-          final bodyKey = ValueKey('folder-body-${folder.id}');
+-          add(
+-            bodyKey,
+-            (_) => DrawerFolderBody(
+-              key: bodyKey,
+-              open: !folder.collapsed,
+-              childrenBuilder: () => [
+-                for (final s in items) tile(s, inFolder: true, pinned: pinnedIds.contains(s.sessionId)),
+-              ],
+-            ),
+-          );
+-        case DayBlock(:final day, :final items):
+-          final key = ValueKey('day-${day.name}');
+-          add(key, (_) => DrawerEyebrow(sessionDayLabels[day]!, key: key));
+-          addSessions(items);
++    if (showAiBody) {
++      var foldersLabelled = false;
++      for (final block in blocks) {
++        switch (block) {
++          case FilteredBlock(filter: final matching, :final items) when items.isEmpty:
++            const key = ValueKey('filter-empty');
++            add(key, (_) => _FilterEmpty(matching, key: key));
++          case FilteredBlock(:final items):
++            addSessions(items);
++          case PinnedBlock(:final items):
++            const key = ValueKey('pinned-label');
++            add(key, (_) => DrawerEyebrow(l10n.commonPin, key: key));
++            addSessions(items);
++          case FolderBlock(:final folder, :final items, :final pinnedIds):
++            if (!foldersLabelled) {
++              foldersLabelled = true;
++              const key = ValueKey('folders-label');
++              add(key, (_) => DrawerEyebrow(l10n.shellFolders, key: key));
++            }
++            final headerKey = ValueKey('folder-${folder.id}');
++            add(
++              headerKey,
++              (_) => DrawerFolderHeader(
++                key: headerKey,
++                folder: folder,
++                count: items.length,
++                onTap: () => ref.read(drawerViewProvider.notifier).toggleCollapsed(folder.id),
++                onLongPress: () {
++                  if (!readOnly) folderActionsFlow(context, ref, folder, onNewChat: onNewChat);
++                },
++              ),
++            );
++            final bodyKey = ValueKey('folder-body-${folder.id}');
++            add(
++              bodyKey,
++              (_) => DrawerFolderBody(
++                key: bodyKey,
++                open: !folder.collapsed,
++                childrenBuilder: () => [
++                  for (final s in items) tile(s, inFolder: true, pinned: pinnedIds.contains(s.sessionId)),
++                ],
++              ),
++            );
++          case DayBlock(:final day, :final items):
++            final key = ValueKey('day-${day.name}');
++            add(key, (_) => DrawerEyebrow(sessionDayLabels[day]!, key: key));
++            addSessions(items);
++        }
+       }
+     }
+     // Preserve keyed row/folder state when pinning, sorting or hiding the
+@@ -180,6 +266,75 @@ class DrawerConversationList extends ConsumerWidget {
+   }
+ }
+ 
++/// A collapsible top-level section: Termux terminals and AI chats.
++class DrawerSectionHeader extends StatelessWidget {
++  const DrawerSectionHeader({
++    super.key,
++    required this.title,
++    required this.icon,
++    required this.count,
++    required this.open,
++    required this.onTap,
++  });
++
++  final String title;
++  final IconData icon;
++  final int count;
++  final bool open;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final colors = DshColors.of(context);
++    return Pressable(
++      child: Material(
++        type: MaterialType.transparency,
++        child: InkWell(
++          onTap: onTap,
++          customBorder: Squircle.border(AppShape.md),
++          child: SizedBox(
++            height: 40,
++            child: Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 10),
++              child: Row(
++                children: [
++                  Icon(icon, size: 17, color: colors.textTertiary),
++                  const SizedBox(width: 8),
++                  Expanded(
++                    child: Text(
++                      title,
++                      maxLines: 1,
++                      overflow: TextOverflow.ellipsis,
++                      style: theme.textTheme.bodyLarge?.copyWith(
++                        fontSize: 15,
++                        height: 1.4,
++                        fontWeight: FontWeight.w600,
++                      ),
++                    ),
++                  ),
++                  if (count > 0)
++                    Text(
++                      '$count',
++                      style: AppType.tabular(theme.textTheme.bodySmall!.copyWith(color: colors.textTertiary)),
++                    ),
++                  const SizedBox(width: 4),
++                  AnimatedRotation(
++                    turns: open ? 0 : -0.25,
++                    duration: AppMotion.of(context, AppMotion.collapse),
++                    curve: AppMotion.collapseCurve,
++                    child: Icon(AppIcons.expand, size: 18, color: colors.textTertiary),
++                  ),
++                ],
++              ),
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
+ /// A status filter with no matches.
+ class _FilterEmpty extends StatelessWidget {
+   const _FilterEmpty(this.filter, {super.key});
+diff --git a/app/lib/ui/shell/drawer/session_tile.dart b/app/lib/ui/shell/drawer/session_tile.dart
+index 27aceb15f1a78608b03613a2594894ff744918af..5f62b9dc820fe44a0cd49b186ce4a38b6ffd25e4 100644
+--- a/app/lib/ui/shell/drawer/session_tile.dart
++++ b/app/lib/ui/shell/drawer/session_tile.dart
+@@ -26,6 +26,7 @@ class SessionTile extends StatelessWidget {
+     this.pending,
+     this.unread = false,
+     this.pinned = false,
++    this.terminal = false,
+     this.indent = 0,
+     this.selecting = false,
+     this.selected = false,
+@@ -44,6 +45,9 @@ class SessionTile extends StatelessWidget {
+   /// Shown as a small pin (inside folders; elsewhere 置顶 says it).
+   final bool pinned;
+ 
++  /// This conversation opens as a Termux terminal.
++  final bool terminal;
++
+   /// Content inset from the 20 line (folder members: [folderIndent]).
+   final double indent;
+   final bool selecting;
+@@ -85,6 +89,7 @@ class SessionTile extends StatelessWidget {
+       if (pending == null && running) l10n.shellCurrentlyRunning,
+       if (pending == null && !running && unread) l10n.shellUnread,
+       if (pinned) l10n.shellPinned,
++      if (terminal) l10n.shellNewSessionTermux,
+     ].join(l10n.shellSemanticsSeparator);
+     return Semantics(
+       selected: highlighted,
+@@ -137,6 +142,10 @@ class SessionTile extends StatelessWidget {
+                       child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                     ),
+                   ),
++                  if (terminal) ...[
++                    const SizedBox(width: 6),
++                    Icon(AppIcons.terminal, size: 15, color: colors.textTertiary),
++                  ],
+                   if (pinned) ...[
+                     const SizedBox(width: 8),
+                     Icon(AppIcons.pinActive, size: 14, color: colors.textTertiary),
+diff --git a/app/lib/ui/shell/home_shell.dart b/app/lib/ui/shell/home_shell.dart
+index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bcef9430aa 100644
+--- a/app/lib/ui/shell/home_shell.dart
++++ b/app/lib/ui/shell/home_shell.dart
+@@ -19,6 +19,7 @@ import '../../state/android_features.dart';
+ import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
+ import '../../state/quick_panel_state.dart';
+ import '../../state/sessions_state.dart' show currentSessionProvider;
++import '../../state/terminal_sessions_state.dart';
+ import '../bots/bot_alerts.dart';
+ import '../chat/chat_screen.dart';
+ import '../chat/composer_toast.dart' show composerToastGap;
+@@ -38,6 +39,7 @@ import '../remote/host_switcher.dart' show showHostSheet;
+ import '../remote/remote_screen.dart';
+ import '../safe_mode/safe_mode_notice_listener.dart';
+ import '../session/session_detail_page.dart';
++import '../terminal/terminal_page.dart';
+ import '../settings/search/settings_search_page.dart';
+ import '../settings/settings_screen.dart';
+ import '../share_code/share_code_host.dart';
+@@ -137,11 +139,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+   );
+ 
+   /// [QuickPanel.width], plus what it covers on a phone on its side.
+-  double _quickPanelWidth(BuildContext context) => math.min(
+-    (ref.read(currentSessionProvider) == null ? QuickPanel.width : QuickPanel.conversationWidth) +
+-        MediaQuery.paddingOf(context).right,
+-    MediaQuery.sizeOf(context).width - 56,
+-  );
++  double _quickPanelWidth(BuildContext context) {
++    final sessionId = ref.read(currentSessionProvider);
++    final terminal = ref.read(terminalSessionsProvider).contains(sessionId);
++    return math.min(
++      (sessionId == null || terminal ? QuickPanel.width : QuickPanel.conversationWidth) +
++          MediaQuery.paddingOf(context).right,
++      MediaQuery.sizeOf(context).width - 56,
++    );
++  }
+ 
+   void _slideOpen(AnimationController side) {
+     FocusManager.instance.primaryFocus?.unfocus();
+@@ -291,6 +297,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+   Widget build(BuildContext context) {
+     final width = _drawerWidth(context);
+     final sessionId = ref.watch(currentSessionProvider);
++    final terminalSession = ref.watch(terminalSessionsProvider).contains(sessionId);
+     final prefs = ref.watch(layoutPrefsProvider);
+     // Multi-select in a list on screen (the open drawer, or the sidebar):
+     // back ends it before anything else.
+@@ -298,7 +305,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+     final layout = _layout = AdaptiveLayout.resolve(
+       window: MediaQuery.sizeOf(context),
+       padding: MediaQuery.paddingOf(context),
+-      hasSession: sessionId != null,
++      hasSession: sessionId != null && !terminalSession,
+       sidebarOpen: prefs.sidebarOpen,
+       panelOpen: prefs.panelOpen,
+     );
+@@ -307,13 +314,23 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+     final sidebar = layout.left == LeftPane.sidebar;
+     // With a conversation open the panel has that to show, whatever shortcuts it lists.
+     final quickPanelOn =
+-        !sidebar && ref.watch(quickPanelProvider.select((p) => p.available || (p.swipe && sessionId != null)));
++        !sidebar &&
++        ref.watch(quickPanelProvider.select((p) => p.available || (p.swipe && sessionId != null && !terminalSession)));
+     if (!quickPanelOn && _quickPanel.value > 0) {
+       WidgetsBinding.instance.addPostFrameCallback((_) {
+         if (mounted) _quickPanel.value = 0;
+       });
+     }
+-    final chat = widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
++    final chat = terminalSession
++        ? TerminalPage(
++            key: ValueKey('terminal-$sessionId'),
++            sessionId: sessionId!,
++            embedded: true,
++            singleTerminal: true,
++            onMenu: _onMenu,
++            menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
++          )
++        : widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
+     // The floating pet outside the app hears every pet state.
+     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
+     final openSignals = Listenable.merge([_drawerOpen, _quickPanelOpen]);
+@@ -386,10 +403,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+                       const BotAlertsHost(),
+                       ListenableBuilder(
+                         listenable: openSignals,
+-                        builder: (context, child) => ExcludeSemantics(
+-                          excluding: _drawerOpen.value || _quickPanelOpen.value,
+-                          child: child!,
+-                        ),
++                        builder: (context, child) =>
++                            ExcludeSemantics(excluding: _drawerOpen.value || _quickPanelOpen.value, child: child!),
+                         child: _SideParallax(
+                           drawer: _drawer,
+                           drawerWidth: width,
+@@ -423,7 +438,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+                               onWeb: () => _openDestination(DrawerDestination.web),
+                               onSettings: () => _openDestination(DrawerDestination.settings),
+                             ),
+-                            panel: layout.panelAvailable && sessionId != null
++                            panel: layout.panelAvailable && sessionId != null && !terminalSession
+                                 ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
+                                 : null,
+                           ),
+@@ -462,7 +477,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+                                 motion: _quickPanel,
+                                 onOpen: _openDestination,
+                                 onClose: _closeQuickPanel,
+-                                sessionId: open ? sessionId : null,
++                                sessionId: open && !terminalSession ? sessionId : null,
+                               ),
+                             ),
+                             onClose: _closeQuickPanel,
+diff --git a/app/lib/ui/shell/new_session_sheet.dart b/app/lib/ui/shell/new_session_sheet.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..4871b821180fa0d3810e8aa1ba453953c1a672ab
+--- /dev/null
++++ b/app/lib/ui/shell/new_session_sheet.dart
+@@ -0,0 +1,77 @@
++// 新建会话: an AI chat (a blank conversation) or a Termux session (a Host
++// Session this app keeps and opens as a terminal). Both live in the same
++// drawer list; only the pane behind them differs.
++
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../runtime/local_paths.dart';
++import '../../state/sessions_state.dart';
++import '../../state/terminal_sessions_state.dart';
++import '../common/app_sheet.dart';
++import '../common/list_page_row.dart';
++import '../common/sheet_title_bar.dart';
++import '../theme/app_icons.dart';
++
++enum NewSessionChoice { ai, terminal }
++
++Future<NewSessionChoice?> showNewSessionSheet(BuildContext context) => showAppSheet<NewSessionChoice>(
++  context,
++  builder: (sheet) => SafeArea(
++    top: false,
++    child: SingleChildScrollView(
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          SheetTitleBar(context.l10n.shellNewSession),
++          SheetGroup(
++            children: [
++              ListPageRow(
++                icon: AppIcons.chat,
++                title: context.l10n.shellNewSessionAi,
++                subtitle: context.l10n.shellNewSessionAiHint,
++                chevron: false,
++                onTap: () => Navigator.of(sheet).pop(NewSessionChoice.ai),
++              ),
++              ListPageRow(
++                icon: AppIcons.terminal,
++                title: context.l10n.shellNewSessionTermux,
++                subtitle: context.l10n.shellNewSessionTermuxHint,
++                chevron: false,
++                onTap: () => Navigator.of(sheet).pop(NewSessionChoice.terminal),
++              ),
++            ],
++          ),
++          const SizedBox(height: 4),
++        ],
++      ),
++    ),
++  ),
++);
++
++/// A Host Session with no chat turns, opened as a terminal. The terminal
++/// itself is created by [TerminalPage] when it first opens the session.
++Future<void> startTerminalSession(BuildContext context, WidgetRef ref) async {
++  final l10n = context.l10n;
++  final messenger = ScaffoldMessenger.maybeOf(context);
++  final sessions = ref.read(sessionsProvider.notifier);
++  final terminals = ref.read(terminalSessionsProvider.notifier);
++  try {
++    final id = await sessions.createAt(LocalPaths.shellHome);
++    await terminals.mark(id);
++    ref.read(currentSessionProvider.notifier).select(id);
++    final title = l10n.shellNewSessionTermuxTitle(ref.read(terminalSessionsProvider).ids.length);
++    unawaited(
++      sessions.rename(id, title).catchError((Object _) {
++        // The row still opens; only its title stays the Host's default.
++      }),
++    );
++  } catch (_) {
++    if (!context.mounted) return;
++    messenger?.showSnackBar(SnackBar(content: Text(l10n.shellNewSessionTermuxFailed)));
++  }
++}
+diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
+index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..aa17f1273a893f9d889fbe0c8c99503e462d4448 100644
+--- a/app/lib/ui/shell/sessions_drawer.dart
++++ b/app/lib/ui/shell/sessions_drawer.dart
+@@ -22,6 +22,7 @@ import '../../state/hosts_state.dart';
+ import '../../state/drawer_view_state.dart';
+ import '../../state/session_attention_state.dart';
+ import '../../state/session_deletion_state.dart';
++import '../../state/termux_session_actions.dart';
+ import '../../state/sessions_state.dart';
+ import '../../state/read_list_identity.dart';
+ import '../../state/workspaces_state.dart';
+@@ -29,10 +30,13 @@ import '../bots/bots_page.dart' show BotsPage, UnreadBadge;
+ import '../chat/media/media_format.dart' show chatTitleShown;
+ import '../companion/companion_drawer_row.dart';
+ import '../companion/companion_page.dart';
++import '../common/app_dialog.dart';
+ import '../common/app_sheet.dart';
+ import '../common/empty_view.dart';
++import '../common/list_page_row.dart';
+ import '../common/pressable.dart';
+ import '../common/scroll_edge_fade.dart';
++import '../common/sheet_title_bar.dart';
+ import '../common/smooth_size.dart';
+ import '../common/read_list_status.dart';
+ import '../common/status_dot.dart';
+@@ -59,6 +63,7 @@ import 'drawer/drawer_filter_bar.dart';
+ import 'drawer/drawer_list.dart';
+ import 'drawer/selection_bars.dart';
+ import 'drawer/session_deletion.dart';
++import 'new_session_sheet.dart';
+ import 'session_search_page.dart';
+ 
+ export '../../state/drawer_view_state.dart' show SessionDay, sessionDayOf;
+@@ -116,9 +121,16 @@ class SessionsDrawer extends ConsumerWidget {
+ 
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+-    void newChat() {
+-      ref.read(currentSessionProvider.notifier).select(null);
++    Future<void> newSession() async {
++      final choice = await showNewSessionSheet(context);
++      if (!context.mounted || choice == null) return;
++      if (choice == NewSessionChoice.ai) {
++        ref.read(currentSessionProvider.notifier).select(null);
++        onClose();
++        return;
++      }
+       onClose();
++      await startTerminalSession(context, ref);
+     }
+ 
+     void manageWorkspaces() {
+@@ -182,7 +194,7 @@ class SessionsDrawer extends ConsumerWidget {
+                       // When even the lockup's room is not enough, 新对话
+                       // keeps its glyph and lets its words go.
+                       NewChatButton(
+-                        onTap: newChat,
++                        onTap: () => unawaited(newSession()),
+                         compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
+                       ),
+                     ],
+@@ -521,9 +533,90 @@ class _SessionList extends ConsumerWidget {
+           _showActions(context, ref, s);
+         }
+       },
++      onTerminalLongPress: (s) {
++        final current = ref.read(drawerScopeProvider);
++        if (ref.read(readListIdentityProvider) == identity &&
++            current?.readOnly == false &&
++            current!.sessions.any((row) => identical(row, s))) {
++          _showTerminalActions(context, ref, s);
++        }
++      },
+     );
+   }
+ 
++  Future<void> _showTerminalActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
++    final l10n = context.l10n;
++    final title = sessionTitle(s);
++    final action = await showAppSheet<String>(
++      context,
++      builder: (sheet) => SafeArea(
++        top: false,
++        child: SingleChildScrollView(
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              SheetTitleBar(title),
++              SheetGroup(
++                children: [
++                  ListPageRow(
++                    icon: AppIcons.rename,
++                    title: l10n.commonRename,
++                    chevron: false,
++                    onTap: () => Navigator.of(sheet).pop('rename'),
++                  ),
++                  ListPageRow(
++                    icon: AppIcons.stop,
++                    title: l10n.shellTermuxEnd,
++                    danger: true,
++                    chevron: false,
++                    onTap: () => Navigator.of(sheet).pop('end'),
++                  ),
++                ],
++              ),
++              const SizedBox(height: 12),
++            ],
++          ),
++        ),
++      ),
++    );
++    if (!context.mounted || action == null) return;
++    final messenger = ScaffoldMessenger.maybeOf(context);
++    switch (action) {
++      case 'rename':
++        final next = await _askTitle(context, s.title?.trim() ?? '');
++        if (next == null || next.isEmpty || next == s.title) return;
++        try {
++          await ref.read(sessionsProvider.notifier).rename(s.sessionId, next);
++        } catch (_) {
++          messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
++        }
++      case 'end':
++        final ok = await showAppDialog<bool>(
++          context: context,
++          builder: (dialog) => AlertDialog(
++            title: Text(l10n.shellTermuxEndNamed(title)),
++            content: Text(l10n.shellTermuxEndBody),
++            actions: [
++              TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
++              FilledButton(
++                style: FilledButton.styleFrom(
++                  backgroundColor: DshColors.of(dialog).danger,
++                  foregroundColor: DshColors.of(dialog).onDanger,
++                ),
++                onPressed: () => Navigator.pop(dialog, true),
++                child: Text(l10n.shellTermuxEnd),
++              ),
++            ],
++          ),
++        );
++        if (ok != true || !context.mounted) return;
++        await endTermuxSession(ref, s.sessionId);
++        onClose();
++        messenger?.showSnackBar(SnackBar(content: Text(l10n.shellTermuxEnded(title))));
++    }
++  }
++
+   Future<void> _showActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
+     // Consent belongs to the host/generation present before the action sheet.
+     final owner = captureSessionDeletionOwner(ref);
+diff --git a/app/lib/ui/terminal/terminal_page.dart b/app/lib/ui/terminal/terminal_page.dart
+index 75f2a69443230b21d72417309cb99a368bf9bd27..cb1b92453b7b6af08b91193a6e0d2e3b8c7d756f 100644
+--- a/app/lib/ui/terminal/terminal_page.dart
++++ b/app/lib/ui/terminal/terminal_page.dart
+@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
+ import '../../state/android_features.dart';
+ import '../../state/runtime_capabilities_state.dart';
+ import '../../state/terminal_state.dart';
++import '../../state/termux_session_actions.dart';
+ import '../common/app_dialog.dart';
+ import '../common/app_sheet.dart';
+ import '../common/empty_view.dart';
+@@ -36,10 +37,28 @@ import 'terminal_screen.dart';
+ /// Leaving the page only disconnects: the terminal keeps running in the engine
+ /// and reattaches on return. Only closing a tab ends its process.
+ class TerminalPage extends ConsumerStatefulWidget {
+-  const TerminalPage({super.key, required this.sessionId});
++  const TerminalPage({
++    super.key,
++    required this.sessionId,
++    this.embedded = false,
++    this.singleTerminal = false,
++    this.onMenu,
++    this.menuTooltip,
++  });
+ 
+   final String sessionId;
+ 
++  /// One Termux session owns exactly one PTY: no tabs, no extra shells.
++  final bool singleTerminal;
++
++  /// Drawn as the home body rather than a pushed page: no backdrop of its
++  /// own, and [onMenu] replaces the back key.
++  final bool embedded;
++
++  /// Opens the sessions drawer where this page is embedded.
++  final VoidCallback? onMenu;
++  final String? menuTooltip;
++
+   static Route<void> route(String sessionId) =>
+       MaterialPageRoute<void>(builder: (_) => TerminalPage(sessionId: sessionId));
+ 
+@@ -58,6 +77,9 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+   final _modifiers = TerminalModifiers();
+   final _screen = GlobalKey<TerminalScreenState>();
+   late final AppLifecycleListener _lifecycle;
++  bool _ending = false;
++  bool _initialized = false;
++  bool _extrasClosed = false;
+ 
+   NotifierProvider<TerminalWorkspace, TerminalWorkspaceState> get _provider =>
+       terminalWorkspaceProvider(widget.sessionId);
+@@ -79,6 +101,7 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+   // ── Actions ──
+ 
+   Future<void> _showActions(TerminalTab tab) async {
++    if (widget.singleTerminal) return _showSingleActions(tab);
+     final workspace = ref.read(_provider.notifier);
+     final canInput = ref.read(_provider).selected?.id == tab.id && tab.phase == TerminalPhase.live && tab.writable;
+     late Future<Object?> sheetClosed;
+@@ -118,6 +141,72 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+     }
+   }
+ 
++  Future<void> _showSingleActions(TerminalTab tab) async {
++    final canInput = ref.read(_provider).selected?.id == tab.id && tab.phase == TerminalPhase.live && tab.writable;
++    final action = await showAppSheet<_SingleTerminalAction>(
++      context,
++      isScrollControlled: true,
++      builder: (sheet) => SafeArea(
++        top: false,
++        child: SingleChildScrollView(
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              SheetTitleBar(tab.title.isEmpty ? appL10n.botsTerminal : tab.title),
++              if (canInput)
++                SheetGroup(
++                  margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
++                  children: [
++                    ListPageRow(
++                      icon: AppIcons.terminal,
++                      title: appL10n.botsTerminalShowKeyboard,
++                      chevron: false,
++                      onTap: () => Navigator.of(sheet).pop(_SingleTerminalAction.keyboard),
++                    ),
++                    ListPageRow(
++                      icon: AppIcons.paste,
++                      title: appL10n.commonPaste,
++                      chevron: false,
++                      onTap: () => Navigator.of(sheet).pop(_SingleTerminalAction.paste),
++                    ),
++                  ],
++                ),
++              SheetGroup(
++                margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
++                children: [
++                  ListPageRow(
++                    icon: AppIcons.stop,
++                    title: appL10n.shellTermuxEnd,
++                    danger: true,
++                    chevron: false,
++                    onTap: () => Navigator.of(sheet).pop(_SingleTerminalAction.end),
++                  ),
++                ],
++              ),
++              const SizedBox(height: 4),
++            ],
++          ),
++        ),
++      ),
++    );
++    if (!mounted || action == null) return;
++    switch (action) {
++      case _SingleTerminalAction.keyboard:
++        _screen.currentState?.showKeyboard();
++      case _SingleTerminalAction.paste:
++        await _screen.currentState?.pasteClipboard();
++      case _SingleTerminalAction.end:
++        await _endSession();
++    }
++  }
++
++  Future<void> _endSession() async {
++    if (_ending) return;
++    _ending = true;
++    await endTermuxSession(ref, widget.sessionId);
++  }
++
+   Future<void> _rename(TerminalTab tab) async {
+     final next = await showTextPrompt(
+       context,
+@@ -157,6 +246,29 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+     ref.read(_provider.notifier).closeTab(tab.id);
+   }
+ 
++  /// One PTY per Termux session: drop legacy extra tabs, and replace a tab
++  /// that already ended before this page opened with a fresh shell.
++  void _maintainSingle(TerminalTab? selected, TerminalWorkspace workspace, TerminalWorkspaceState state) {
++    if (!_initialized && !state.loading && selected != null) {
++      _initialized = true;
++      if (selected.phase == TerminalPhase.ended || selected.phase == TerminalPhase.missing) {
++        WidgetsBinding.instance.addPostFrameCallback((_) {
++          if (mounted && !_ending) unawaited(workspace.newTerminal(replacing: selected.id));
++        });
++      }
++    }
++    if (_initialized && !_extrasClosed && state.tabs.length > 1) {
++      _extrasClosed = true;
++      final keep = selected?.id;
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (!mounted) return;
++        for (final tab in ref.read(_provider).tabs) {
++          if (tab.id != keep) ref.read(_provider.notifier).closeTab(tab.id);
++        }
++      });
++    }
++  }
++
+   // ── Build ──
+ 
+   @override
+@@ -166,6 +278,19 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+     final state = ref.watch(_provider);
+     final workspace = ref.read(_provider.notifier);
+     final selected = state.selected;
++    if (widget.singleTerminal) {
++      ref.listen<TerminalTab?>(_provider.select((s) => s.selected), (previous, next) {
++        if (!_ending &&
++            previous != null &&
++            next != null &&
++            previous.id == next.id &&
++            previous.phase == TerminalPhase.live &&
++            next.phase == TerminalPhase.ended) {
++          unawaited(_endSession());
++        }
++      });
++      _maintainSingle(selected, workspace, state);
++    }
+     final padding = MediaQuery.paddingOf(context);
+     final cwd = selected?.info?.cwd ?? state.environment?.cwd ?? '';
+     // HarmonyOS's own engine has no PTY and says so; asked before the first attach fails.
+@@ -222,48 +347,49 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+       );
+     }
+ 
+-    return AnnotatedRegion<SystemUiOverlayStyle>(
+-      value: dshSystemOverlay(theme.brightness),
+-      child: AppBackdrop(
+-        child: Scaffold(
+-          backgroundColor: Colors.transparent,
+-          // A phone on its side: clear of the cutout on both sides.
+-          body: SideSafeArea(
+-            child: Padding(
+-              padding: EdgeInsets.only(top: padding.top),
+-              child: Column(
+-                crossAxisAlignment: CrossAxisAlignment.stretch,
+-                children: [
+-                  _TopBar(
+-                    subtitle: _directoryName(cwd),
+-                    onMore: selected == null ? null : () => unawaited(_showActions(selected)),
+-                  ),
+-                  if (state.tabs.isNotEmpty)
+-                    _TabsRow(
+-                      tabs: state.tabs,
+-                      selectedId: selected?.id,
+-                      onSelect: workspace.select,
+-                      onActions: (tab) => unawaited(_showActions(tab)),
+-                      onNew: () => unawaited(workspace.newTerminal()),
+-                    ),
+-                  Expanded(
+-                    child: Padding(
+-                      padding: EdgeInsets.fromLTRB(
+-                        TerminalPage.gutter,
+-                        state.tabs.isEmpty ? TerminalPage.gutter : 0,
+-                        TerminalPage.gutter,
+-                        TerminalPage.gutter + padding.bottom,
+-                      ),
+-                      child: body,
+-                    ),
++    final page = Scaffold(
++      backgroundColor: Colors.transparent,
++      // A phone on its side: clear of the cutout on both sides.
++      body: SideSafeArea(
++        child: Padding(
++          padding: EdgeInsets.only(top: padding.top),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              _TopBar(
++                subtitle: _directoryName(cwd),
++                onMore: selected == null ? null : () => unawaited(_showActions(selected)),
++                onMenu: widget.onMenu,
++                menuTooltip: widget.menuTooltip,
++              ),
++              if (!widget.singleTerminal && state.tabs.isNotEmpty)
++                _TabsRow(
++                  tabs: state.tabs,
++                  selectedId: selected?.id,
++                  onSelect: workspace.select,
++                  onActions: (tab) => unawaited(_showActions(tab)),
++                  onNew: () => unawaited(workspace.newTerminal()),
++                ),
++              Expanded(
++                child: Padding(
++                  padding: EdgeInsets.fromLTRB(
++                    TerminalPage.gutter,
++                    (widget.singleTerminal || state.tabs.isEmpty) ? TerminalPage.gutter : 0,
++                    TerminalPage.gutter,
++                    TerminalPage.gutter + padding.bottom,
+                   ),
+-                ],
++                  child: body,
++                ),
+               ),
+-            ),
++            ],
+           ),
+         ),
+       ),
+     );
++    return AnnotatedRegion<SystemUiOverlayStyle>(
++      value: dshSystemOverlay(theme.brightness),
++      child: widget.embedded ? page : AppBackdrop(child: page),
++    );
+   }
+ 
+   /// Last path segment of the shell's starting directory.
+@@ -278,10 +404,12 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
+ /// Back · 「终端」 over the directory · more. The two round keys mirror each
+ /// other so the title stays centred.
+ class _TopBar extends StatelessWidget {
+-  const _TopBar({required this.subtitle, required this.onMore});
++  const _TopBar({required this.subtitle, required this.onMore, this.onMenu, this.menuTooltip});
+ 
+   final String subtitle;
+   final VoidCallback? onMore;
++  final VoidCallback? onMenu;
++  final String? menuTooltip;
+ 
+   @override
+   Widget build(BuildContext context) {
+@@ -295,10 +423,10 @@ class _TopBar extends StatelessWidget {
+           child: Row(
+             children: [
+               GlassIconButton(
+-                key: const ValueKey('terminal-back'),
+-                icon: AppIcons.back,
+-                tooltip: l10n.commonBack,
+-                onPressed: () => Navigator.of(context).maybePop(),
++                key: ValueKey(onMenu == null ? 'terminal-back' : 'terminal-menu'),
++                icon: onMenu == null ? AppIcons.back : AppIcons.menu,
++                tooltip: onMenu == null ? l10n.commonBack : (menuTooltip ?? l10n.shellChatList),
++                onPressed: onMenu ?? () => Navigator.of(context).maybePop(),
+               ),
+               const SizedBox(width: 8),
+               Expanded(
+@@ -423,6 +551,8 @@ class _TabsRow extends StatelessWidget {
+   }
+ }
+ 
++enum _SingleTerminalAction { keyboard, paste, end }
++
+ enum _TerminalInputAction { keyboard, paste }
+ 
+ /// 输入 · 重命名 · 新建终端(选 Shell) · 关闭终端.
+diff --git a/app/test/chat/chat_screen_test.dart b/app/test/chat/chat_screen_test.dart
+index a014ae7e627683fd078b7c8b72a7d5a82ff1a481..deebf0b95f28265667f08cc1614b58f298c94a31 100644
+--- a/app/test/chat/chat_screen_test.dart
++++ b/app/test/chat/chat_screen_test.dart
+@@ -453,11 +453,15 @@ void main() {
+     expect(find.text('每条消息最多 9 个附件'), findsOneWidget);
+   });
+ 
+-  testWidgets('new conversation header action clears the selection', (tester) async {
++  testWidgets('new conversation header action asks AI chat or Termux, then clears the selection', (tester) async {
+     await pumpScreen(tester, ChatHarness(session: 's1'));
+     expect(find.byKey(const ValueKey('chat-new-chat')), findsOneWidget);
+     await tester.tap(find.byKey(const ValueKey('chat-new-chat')));
+     await pumpFrames(tester);
++    expect(find.text(appL10n.shellNewSessionAi), findsOneWidget);
++    expect(find.text(appL10n.shellNewSessionTermux), findsOneWidget);
++    await tester.tap(find.text(appL10n.shellNewSessionAi));
++    await pumpFrames(tester);
+     expect(containerOf(tester).read(currentSessionProvider), isNull);
+     expect(find.byKey(const ValueKey('chat-new-chat')), findsNothing);
+   });
 diff --git a/app/test/chat/request_relisten_test.dart b/app/test/chat/request_relisten_test.dart
 index 912555cb57f530adaced2720c6bc3bd437043aaf..63385600b482a4319545563500ac35d4bc6599d9 100644
 --- a/app/test/chat/request_relisten_test.dart
@@ -3139,6 +4969,207 @@ index 912555cb57f530adaced2720c6bc3bd437043aaf..63385600b482a4319545563500ac35d4
    for (final kind in ['question', 'approval']) {
      for (final alreadyReady in [false, true]) {
        testWidgets('replacement client drops settled $kind; already ready=$alreadyReady', (tester) async {
+diff --git a/app/test/drawer/terminal_sessions_test.dart b/app/test/drawer/terminal_sessions_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..49f2ec715ba2e3da3f70c72e873dad76057a978e
+--- /dev/null
++++ b/app/test/drawer/terminal_sessions_test.dart
+@@ -0,0 +1,195 @@
++// Termux sessions are ordinary Host Sessions tagged on this phone: the
++// drawer shows them beside chats, 新建会话 offers both, and opening one
++// swaps the chat for the terminal with the drawer still one key away.
++
++import 'package:dsh_app/l10n/l10n.dart';
++import 'package:dsh_app/runtime/local_paths.dart';
++import 'package:dsh_app/state/hosts_state.dart';
++import 'package:dsh_app/state/sessions_state.dart';
++import 'package:dsh_app/state/terminal_sessions_state.dart';
++import 'package:dsh_app/state/workspaces_state.dart';
++import 'package:dsh_app/ui/shell/home_shell.dart';
++import 'package:dsh_app/ui/shell/sessions_drawer.dart';
++import 'package:dsh_app/ui/theme/app_icons.dart';
++import 'package:dsh_app/ui/terminal/terminal_page.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_riverpod/misc.dart' show Override;
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../shell/golden_harness.dart';
++import '../terminal/support.dart' show FakeTerminalBackend, infoJson, terminalOverrides;
++import '../workspace/support.dart';
++
++class _LocalHost extends ActiveHostController {
++  @override
++  HostRef build() => HostRef.local;
++}
++
++Future<void> _settle(WidgetTester tester) async {
++  await tester.pump();
++  await tester.pump(const Duration(milliseconds: 450));
++  await tester.pump(const Duration(milliseconds: 450));
++}
++
++Future<(FakeWorkspaceHost, ProviderContainer)> _start(
++  WidgetTester tester, {
++  required Map<String, Object> prefs,
++  String? current = 's1',
++  List<Override> overrides = const [],
++  bool initiallyOpen = true,
++  Widget Function(VoidCallback openDrawer)? chatBuilder,
++}) async {
++  SharedPreferences.setMockInitialValues(prefs);
++  final host = FakeWorkspaceHost();
++  final workspace = host.seedWorkspace('/root/project', sessionIds: ['s1']);
++  final midnight = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
++  host.seedSession('s1', '普通对话', midnight.add(const Duration(seconds: 2)));
++  host.seedSession('s2', 'Termux 测试', midnight.add(const Duration(seconds: 1)), blank: true);
++  usePhoneSurface(tester);
++  await tester.pumpWidget(
++    goldenApp(
++      brightness: Brightness.light,
++      home: HomeShell(chatBuilder: chatBuilder ?? (_) => const SizedBox.expand(), initiallyOpen: initiallyOpen),
++      overrides: [
++        ...workspaceOverrides(
++          host,
++          prefs: WorkspacePrefs(loaded: true, selected: workspace['workspaceId']! as String),
++          current: current,
++        ),
++        ...overrides,
++      ],
++    ),
++  );
++  await _settle(tester);
++  final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
++  return (host, container);
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  test('terminal ids load before marking, then persist and forget', () async {
++    final key = TerminalSessionsController.keyFor(HostRef.local);
++    SharedPreferences.setMockInitialValues({
++      key: ['old'],
++    });
++    final container = ProviderContainer(overrides: [activeHostProvider.overrideWith(_LocalHost.new)]);
++    addTearDown(container.dispose);
++    final controller = container.read(terminalSessionsProvider.notifier);
++    expect(container.read(terminalSessionsProvider).loaded, isFalse);
++
++    await controller.mark('new');
++    expect(container.read(terminalSessionsProvider).ids, {'old', 'new'});
++    expect((await SharedPreferences.getInstance()).getStringList(key), ['new', 'old']);
++
++    await controller.forget('old');
++    expect(container.read(terminalSessionsProvider).ids, {'new'});
++    expect((await SharedPreferences.getInstance()).getStringList(key), ['new']);
++  });
++
++  testWidgets('the drawer marks a Termux session and New session offers both kinds', (tester) async {
++    final (_, container) = await _start(
++      tester,
++      prefs: {
++        TerminalSessionsController.keyFor(HostRef.local): ['s2'],
++      },
++    );
++
++    final tile = find.widgetWithText(SessionTile, 'Termux 测试');
++    expect(tile, findsOneWidget);
++    expect(find.descendant(of: tile, matching: find.byIcon(AppIcons.terminal)), findsOneWidget);
++    expect(find.text(appL10n.shellTermuxSessions), findsOneWidget);
++    expect(find.text(appL10n.shellAiSessions), findsOneWidget);
++
++    await tester.tap(find.text(appL10n.shellAiSessions));
++    await _settle(tester);
++    expect(find.widgetWithText(SessionTile, '普通对话'), findsNothing);
++    await tester.tap(find.text(appL10n.shellAiSessions));
++    await _settle(tester);
++    expect(find.widgetWithText(SessionTile, '普通对话'), findsOneWidget);
++
++    await tester.tap(find.byType(NewChatButton));
++    await _settle(tester);
++    expect(find.text('AI 对话'), findsOneWidget);
++    expect(find.text('Termux 会话'), findsOneWidget);
++
++    await tester.tap(find.text('AI 对话'));
++    await _settle(tester);
++    expect(container.read(currentSessionProvider), isNull);
++  });
++
++  testWidgets('Termux session opens in the shell home, not the selected workspace', (tester) async {
++    final backend = FakeTerminalBackend(terminals: [infoJson('t1')]);
++    final (host, container) = await _start(tester, prefs: const {}, overrides: terminalOverrides(backend));
++
++    await tester.tap(find.byType(NewChatButton));
++    await _settle(tester);
++    await tester.tap(find.text(appL10n.shellNewSessionTermux));
++    await _settle(tester);
++
++    final request = host.argsOf('session/create').last['request']! as Map;
++    expect(request['cwd'], LocalPaths.shellHome);
++    expect(request.containsKey('workspaceId'), isFalse);
++    expect(container.read(currentSessionProvider), isNotNull);
++    expect(find.byType(TerminalPage), findsOneWidget);
++  });
++
++  testWidgets('opening a Termux session shows the terminal and its drawer key', (tester) async {
++    final backend = FakeTerminalBackend(terminals: [infoJson('t1')]);
++    final (_, container) = await _start(
++      tester,
++      prefs: {
++        TerminalSessionsController.keyFor(HostRef.local): ['s1'],
++      },
++      current: 's1',
++      initiallyOpen: false,
++      overrides: terminalOverrides(backend),
++      chatBuilder: (_) => const SizedBox(key: ValueKey('fake-chat')),
++    );
++    for (var i = 0; i < 6; i++) {
++      await tester.pump();
++    }
++    await tester.pump(const Duration(milliseconds: 400));
++
++    expect(find.byType(TerminalPage), findsOneWidget);
++    expect(find.byKey(const ValueKey('terminal-menu')), findsOneWidget);
++    expect(container.read(currentSessionProvider), 's1');
++    expect(container.read(terminalSessionsProvider).contains('s1'), isTrue);
++
++    await tester.tap(find.byKey(const ValueKey('terminal-menu')));
++    await _settle(tester);
++    expect(find.byType(NewChatButton), findsOneWidget);
++  });
++  testWidgets('exit ends the Termux session and removes its row', (tester) async {
++    final backend = FakeTerminalBackend(terminals: [infoJson('t1')]);
++    final (_, container) = await _start(
++      tester,
++      prefs: {
++        TerminalSessionsController.keyFor(HostRef.local): ['s1'],
++      },
++      current: 's1',
++      initiallyOpen: false,
++      overrides: terminalOverrides(backend),
++      chatBuilder: (_) => const SizedBox(key: ValueKey('fake-chat')),
++    );
++    for (var i = 0; i < 6; i++) {
++      await tester.pump();
++    }
++    await tester.pump(const Duration(milliseconds: 400));
++    expect(find.byType(TerminalPage), findsOneWidget);
++    expect(find.byKey(const ValueKey('terminal-new')), findsNothing);
++    expect(backend.attaches, isNotEmpty);
++
++    backend.attaches.last.end();
++    for (var i = 0; i < 6; i++) {
++      await tester.pump();
++    }
++    await tester.pump(const Duration(milliseconds: 400));
++
++    expect(container.read(currentSessionProvider), isNull);
++    expect(container.read(terminalSessionsProvider).contains('s1'), isFalse);
++    expect(find.byType(TerminalPage), findsNothing);
++  });
++}
 diff --git a/app/test/remote/remote_bootstrap_test.dart b/app/test/remote/remote_bootstrap_test.dart
 index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bfdb6dbafd 100644
 --- a/app/test/remote/remote_bootstrap_test.dart
@@ -3171,6 +5202,25 @@ index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bf
    });
  
    group('scripts against /bin/sh', () {
+diff --git a/app/test/workspace/support.dart b/app/test/workspace/support.dart
+index 1a585ee7eac904e3561396f77307f70314301dc9..b92b73f40a880d8ecd16785508ea2528353a487a 100644
+--- a/app/test/workspace/support.dart
++++ b/app/test/workspace/support.dart
+@@ -82,12 +82,12 @@ class FakeWorkspaceHost extends DshCarrier {
+   }
+ 
+   /// Adds a conversation row as `session/list` reports it.
+-  void seedSession(String id, String title, DateTime updatedAt, {bool running = false}) {
++  void seedSession(String id, String title, DateTime updatedAt, {bool running = false, bool blank = false}) {
+     sessions.add({
+       'sessionId': id,
+       'updatedAt': updatedAt.millisecondsSinceEpoch,
+       'running': running,
+-      'blank': false,
++      'blank': blank,
+       'agentAvailable': running,
+       'cwd': '/root/workspace',
+       'projections': {
 diff --git a/app/tool/full_frontend/build.py b/app/tool/full_frontend/build.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..d10be5f9c578051c6544b164ba419af074ab8a66

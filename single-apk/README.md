@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v38-termux-ssh.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v40-termux-sections.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -479,6 +479,62 @@ The rebuilt APK is `build/DSH-Geek-single-v38-termux-ssh.apk`
 (SHA-256 `003105130e754a95e68ee045980f8574e8cf1ac23acc7c89993cf118c2b3a228`,
 versionCode 38; donor `b36021d37d0e6f18503598d9106881acb583ff621dacb2cba1a43efeba6bdf01`).
 See the [v38 receipt](tests/v38-termux-ssh-host.txt).
+
+## v39 Termux sessions beside AI chats
+
+v39 makes Termux a first-class kind of session in the drawer. 新对话 (from the
+drawer or an open conversation's header) now asks between AI 对话 and
+Termux 会话. A Termux session is a blank Host Session tagged on this phone; the
+drawer shows it beside normal chats with a terminal glyph, and selecting it
+opens the terminal pane instead of the chat. Both kinds share the same Host
+session list, folders, pinning, titles and day groups. Blank-session filtering
+skips tagged Termux rows, so they remain visible without an AI turn. The
+terminal pane is the existing multi-tab PTY page, embedded in the home shell so
+the sessions drawer stays one key or swipe away; the terminal keeps running
+when switching to a chat and reattaches on return. Permanent deletion forgets
+the local marker; engine restart restores the row and opens a fresh shell.
+
+Verified on Android 15/API 35: created `Termux 1` and `Termux 2` from both
+entry points, ran `pwd` in a bash tab
+(`/data/data/com.termux/files/home`),
+switched to the existing AI chat and back from the drawer, confirmed a new
+Termux session starts at the Termux `$HOME`, and after a force-stop/relaunch
+saw the restored Termux row, the offline engine state and a fresh shell after
+Start engine. See the
+[v39 receipt](tests/v39-termux-sessions.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
+(SHA-256 `4e3e53a4bd5bd516fb33893c94071e4fc95db1464e1cb418b9c22ba8cdba0df5`,
+versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
+libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
+
+## v40 Termux sections, one PTY, exit/end
+
+v40 replaces the mixed chat list with two collapsible drawer sections once any
+Termux session exists: `Termux 终端` and `AI 会话`. A phone that never used a
+Termux session keeps the old list unchanged. Each Termux session now owns
+exactly one PTY: the terminal page has no tab strip and no `+`, and legacy
+extra tabs are closed on open. Typing `exit` in that shell, or long-pressing the
+row and choosing `结束会话`, closes every PTY for the session, clears its local
+marker, removes the row and returns to 新对话. The termux row action sheet has
+no archive/share/permanent-delete entry. The blank Host Session is archived
+internally so the unsupported Host deletion seam is never faked; without the
+marker it stays out of both the drawer and archive list.
+
+AI rows keep the upstream DSH actions, including archive and permanent delete.
+Permanent delete remains disabled on this Termux Host because
+`/dsh-go/v1/sessions/deletion` is not installed; archive stays available.
+
+Verified on Android 15/API 35: the two sections and both collapse states, one
+PTY without tabs, `exit` removing the row and returning to 新对话, the
+long-press-only rename/end sheet, and the final header disappearing when no
+Termux session remains. See the
+[v40 receipt](tests/v40-termux-sections.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v40-termux-sections.apk`
+(SHA-256 `e9e7ad450b5afe04fa5a3aaa8c5f04ed41c34f969734a2d305b58ec7777b1fc0`,
+versionCode 40; donor `abf3336ba3d111ecb4e0b075b89016e4a06f9bc4538001881a05cb3d82e42e2f`;
+libapp.so `946a5cfc77edc4e121bf0ecd017433f7e080944fff1ee8423ee8aab70c131c79`).
 
 ## DSH core priority and Termux-native mapping
 

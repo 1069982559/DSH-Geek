@@ -1,0 +1,57 @@
+# v40 Termux sections, one PTY, exit/end
+
+Date: 2026-12-11
+Guest: Cuttlefish Android 15 / API 35 / arm64 (test1, 127.0.0.1:6521)
+APK: DSH-Geek-single-v40-termux-sections.apk
+versionCode: 40
+SHA-256: e9e7ad450b5afe04fa5a3aaa8c5f04ed41c34f969734a2d305b58ec7777b1fc0
+Donor app-arm64-release.apk SHA-256: abf3336ba3d111ecb4e0b075b89016e4a06f9bc4538001881a05cb3d82e42e2f
+libapp.so SHA-256: 946a5cfc77edc4e121bf0ecd017433f7e080944fff1ee8423ee8aab70c131c79
+
+Built over the v39 install, keeping the package, Termux prefix and previous
+sessions. `dumpsys package com.termux` reports versionCode=40, minSdk=29,
+targetSdk=28.
+
+## Two collapsible drawer sections
+
+- With Termux sessions present the drawer shows `Termux 终端` (count) first,
+  then `AI 会话` (count); both headers collapse in place with the caret.
+- Collapsing `Termux 终端` hides its rows but keeps the `AI 会话` section.
+- After the last Termux session ended, both section headers disappeared and
+  the drawer returned to the original day-grouped AI chat list.
+- A phone that has never had a Termux session is unchanged: no extra headers.
+
+## One Termux session, one PTY
+
+- Opening a Termux session hides the terminal tab strip and the `+` button;
+  there is no way to add a second shell to that session.
+- Legacy sessions with more than one tab are reduced on open: the selected
+  tab stays and the others are closed.
+- The terminal page still has the drawer key, the PTY key row and keyboard.
+
+## Exit and explicit end
+
+- Typed `exit` in the only shell. The shell ended, the terminal page left, the
+  app returned to 新对话, and the Termux row disappeared from the drawer.
+  The remaining Termux count decreased by one.
+- Long-pressed another Termux row: the action sheet offered only
+  `重命名` and `结束会话` (no archive, share or permanent delete).
+- `结束会话` asked `结束「Termux 1」？` with body
+  `终端进程会停止，这个会话会从左栏删除。`; confirming closed the session,
+  removed the row, and left the AI chat list.
+- Internally ending closes all of that session's terminals, clears the local
+  Termux marker and archives the blank Host Session. That blank archived
+  record is not shown by the drawer or archive list without the marker. The
+  Termux UI has no archive/restore action.
+
+## AI sessions
+
+- AI rows keep the upstream long-press actions (pin, rename, move, share,
+  select, archive, permanent delete). On this Termux Host the permanent-delete
+  row remains disabled with `这台主机不支持永久删除，可以先用归档。`; archive
+  remains available. This build does not fake deletion.
+
+## Not repeated
+
+- Private-key SSH, non-22 SSH, Relay, long-running multi-command terminal
+  workloads, and a Host with the permanent-deletion seam installed.

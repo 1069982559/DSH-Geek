@@ -1,0 +1,69 @@
+# v39 Termux sessions beside AI chats
+
+Date: 2026-12-11
+Guest: Cuttlefish Android 15 / API 35 / arm64 (test1, 127.0.0.1:6521)
+APK: DSH-Geek-single-v39-termux-sessions.apk
+versionCode: 39
+SHA-256: 4e3e53a4bd5bd516fb33893c94071e4fc95db1464e1cb418b9c22ba8cdba0df5
+Donor app-arm64-release.apk SHA-256: a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e
+libapp.so SHA-256: 42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6
+
+Built over the v38 install (same package, keeping the provisioned Termux
+prefix and the existing AI conversations). The installed package reports
+versionCode=39. The Android launch alias is
+`com.termux/io.github.ccch1mneyyy.dsh_app.LauncherMist`; the guest terminal
+alias remains separate.
+
+## New session offers AI chat or Termux
+
+- Opened the drawer and tapped 新对话. The sheet shows 新建会话 with
+  `AI 对话 / Chat with a model, tools and skills` and
+  `Termux 会话 / Open a command line in Termux on this phone`.
+- Tapping 新对话 from an open AI conversation's header shows the same sheet.
+- 新对话 from a folder still starts a blank AI chat without creating a Host
+  session (existing behavior).
+
+## A Termux session is a first-class drawer row
+
+- Chose Termux 会话. It created a blank Host Session, pinned the title
+  `Termux 1`, and opened the terminal directly.
+- The terminal page has the sessions drawer key, the `bash` tab, the PTY
+  key row, and the on-screen keyboard. `pwd` printed
+  `/data/data/com.termux/files/home` (the Termux home), even though the
+  drawer had a workspace selected: Termux sessions start outside the
+  workspace and stay visible in every workspace scope.
+- Header 新对话 > Termux 会话 created `Termux 2`.
+- The drawer lists, under Today: `Termux 2`, `Termux 1`, and the existing
+  `Run lodash npm install command` AI chat. Both Termux rows carry a small
+  terminal glyph; selecting `Termux 1/2` opens the terminal, selecting the
+  AI row opens the chat. No blank-session hiding applies to tagged Termux
+  sessions.
+- The selected row stays highlighted across both kinds; the session title
+  is the Host's title (renamable like any conversation).
+
+## Restart and engine recovery
+
+- Force-stopped the package, reopened the Flutter alias, and waited: the
+  last `Termux 2` selection was restored and the terminal pane opened, with
+  the engine stopped showing `Can't reach the engine`.
+- The terminal page's drawer key still opened the sessions drawer; its
+  Start engine button started the same-UID engine. After it became ready,
+  the terminal reattached and created a fresh bash tab; the Termux row and
+  title remained.
+- The existing AI chat and both Termux titles were still in the drawer.
+
+## Hashes after the guest run
+
+- Same APK SHA-256 as above; `dumpsys package com.termux` reports
+  versionCode=39 minSdk=29 targetSdk=28.
+- `libapp.so` is the phone-AOT output built from the v39 kernel
+  (app.dill SHA-256 as recorded by rk-compile.sh), copied into
+  `full-android-build/rk-out/libapp.so`, then packaged by
+  `run prebuilt-apk`.
+
+## Not repeated in this run
+
+- Deleting or archiving a Termux session, rapidly creating many sessions,
+  terminal tab rename/close across an engine restart, private-key hosts,
+  non-22 SSH, IPv6, and long-running background commands. The existing
+  terminal tests cover tab rename/close, reconnect and PTY resize.

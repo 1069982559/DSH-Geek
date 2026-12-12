@@ -13,13 +13,25 @@ cd "$stage"
 [[ $(stat -c %d "$stage") == $(stat -c %d "$PREFIX/lib") ]]
 
 export DEBIAN_FRONTEND=noninteractive
-printf '%s\n' 'deb https://packages.termux.dev/apt/termux-main stable main' > "$stage/termux-main.list"
-apt=(apt-get -o "Dir::Etc::sourcelist=$stage/termux-main.list" -o Dir::Etc::sourceparts=-
+mirror=https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main
+fallback=https://packages.termux.dev/apt/termux-main
+source_list=$stage/termux-main.list
+lists=$stage/lists
+mkdir -p "$lists"
+write_source() { printf '%s\n' "deb $1 stable main" > "$source_list"; }
+apt=(apt-get -o "Dir::Etc::sourcelist=$source_list" -o Dir::Etc::sourceparts=-
+    -o Dir::State::lists="$lists"
     -o Acquire::https::Timeout=300 -o Acquire::Retries=5 -o APT::Update::Error-Mode=any
     -o Dpkg::Use-Pty=0 -o DPkg::Lock::Timeout=20
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -y)
 phase repository
-"${apt[@]}" update
+write_source "$mirror"
+if ! "${apt[@]}" update; then
+    rm -rf "$lists"
+    mkdir "$lists"
+    write_source "$fallback"
+    "${apt[@]}" update
+fi
 audit=$(dpkg --audit)
 if [[ -n $audit ]] || compgen -G "$PREFIX/var/lib/dpkg/updates/[0-9]*" >/dev/null; then
     phase 'package repair'

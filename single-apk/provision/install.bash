@@ -15,7 +15,7 @@ cd "$stage"
 export DEBIAN_FRONTEND=noninteractive
 printf '%s\n' 'deb https://packages.termux.dev/apt/termux-main stable main' > "$stage/termux-main.list"
 apt=(apt-get -o "Dir::Etc::sourcelist=$stage/termux-main.list" -o Dir::Etc::sourceparts=-
-    -o Acquire::https::Timeout=25 -o Acquire::Retries=2 -o APT::Update::Error-Mode=any
+    -o Acquire::https::Timeout=300 -o Acquire::Retries=5 -o APT::Update::Error-Mode=any
     -o Dpkg::Use-Pty=0 -o DPkg::Lock::Timeout=20
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -y)
 phase repository

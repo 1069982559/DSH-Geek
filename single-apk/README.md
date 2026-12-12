@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v42-termux-delete-seam.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v43-agent-team-files-plugins.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -507,6 +507,44 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 (SHA-256 `4e3e53a4bd5bd516fb33893c94071e4fc95db1464e1cb418b9c22ba8cdba0df5`,
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
+
+
+## v43 Agent Team, file editing and plugin updates
+
+v43 makes the four deferred core items usable on the single APK.
+
+Agent Team now turns on the built-in `agentTeams/setEnabled` service from the
+Team page when the historical experimental bundle is not installed, then
+refreshes the live projection. The page no longer reports a host without a
+team as having nothing to press.
+
+The Files browser can create folders and edit fully loaded text files. Saves
+use the authenticated bridge route `POST /dsh-go/v1/workspace/write` with an
+exact version and a workspace boundary; a stale file returns 409 and an
+outside path 403. PDF, image, audio and video previews now fall back to the
+engine byte API when a Termux path is private to the Termux app.
+
+Plugin updates use `pluginManager/updateBundle`, so compatibility is checked
+before anything is removed and an HMR failure restores the old copy. A
+build-script block still needs an explicit approval and then uses the legacy
+replace path because `updateBundle` has no `approvedBuilds` option. `.tgz`
+imports now resolve the Termux DSH home (`$HOME/.local/share/dsh-go/engine`)
+instead of `/root/.dsh`.
+
+Termux rows gain 置顶, 移到文件夹 and 多选 from the long-press sheet. Pinned or
+filed rows move into 置顶/folders; 归档 is disabled for a selection containing
+a live PTY so a hidden shell cannot outlive its row.
+
+Verified on Android 15/API 35: fresh provision installed the updated bridge,
+`workspace-write` appeared in capabilities, a text save returned 200, a stale
+version 409 and an outside path 403; the UI saved `one\ntwoX`; long-press 置顶
+moved a Termux row under 置顶 with 「已置顶」. See the
+[v43 receipt](tests/v43-agent-team-files-plugins.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v43-agent-team-files-plugins.apk`
+(SHA-256 `bf78763938861b4b3280c8c055d3c92060a8b2b3ce26ed9140edfcef45b8c427`,
+versionCode 43; donor `ac782d4afd1e82bef00a8cee0c00651375eb8fd688653af67f6f263fc18a384c`;
+libapp.so `702eb4773fc1920c57385c3e5ccf828742cf30bdd7edd40f3b8dbbb003b45a50`).
 
 ## v42 local Termux deletion seam
 

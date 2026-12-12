@@ -1684,10 +1684,65 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..b101fb8b5162ab258a8e36d94763a794
    "speechReadAloudStop": "停止朗读",
    "speechReadSection": "朗读",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..e484be459c19ebf65383b211ba4d30d3963fab5d 100644
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..ddb8d2ee8474e7253630606a4d7cd168aaf8ca7c 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -40068,6 +40068,96 @@ abstract class L10n {
+@@ -4070,6 +4070,12 @@ abstract class L10n {
+   /// **'开启团队'**
+   String get botsTeamEnable;
+ 
++  /// No description provided for @botsTeamEnableFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能开启智能体团队，请重试'**
++  String get botsTeamEnableFailed;
++
+   /// No description provided for @botsMembersWorking.
+   ///
+   /// In zh, this message translates to:
+@@ -19482,6 +19488,12 @@ abstract class L10n {
+   /// **'没能传到电脑'**
+   String get fileUploadFailed;
+ 
++  /// No description provided for @fileEditChanged.
++  ///
++  /// In zh, this message translates to:
++  /// **'文件在磁盘上已有变化，草稿保留；请核对后再保存'**
++  String get fileEditChanged;
++
+   /// No description provided for @harmonyUnknownResults.
+   ///
+   /// In zh, this message translates to:
+@@ -31182,6 +31194,12 @@ abstract class L10n {
+   /// **'允许并重试'**
+   String get pluginsAllowRetry;
+ 
++  /// No description provided for @pluginsUpdateKeptOld.
++  ///
++  /// In zh, this message translates to:
++  /// **'更新到 {version} 失败，已保留原版本。'**
++  String pluginsUpdateKeptOld(String version);
++
+   /// No description provided for @pluginsUpdateNamed.
+   ///
+   /// In zh, this message translates to:
+@@ -32475,13 +32493,13 @@ abstract class L10n {
+   /// No description provided for @pluginsUpdateCurrentWarning.
+   ///
+   /// In zh, this message translates to:
+-  /// **'更新会先卸载当前版本，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。'**
++  /// **'更新前先检查 {to} 是否兼容。目标安装失败时会恢复原版本。'**
+   String pluginsUpdateCurrentWarning(String to);
+ 
+   /// No description provided for @pluginsUpdateVersionWarning.
+   ///
+   /// In zh, this message translates to:
+-  /// **'更新会先卸载 {from}，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。'**
++  /// **'把 {from} 更新到 {to}，先检查兼容性。目标安装失败时会恢复原版本。'**
+   String pluginsUpdateVersionWarning(String from, String to);
+ 
+   /// No description provided for @pluginsUninstalledRestartLocal.
+@@ -40068,6 +40086,96 @@ abstract class L10n {
    /// **'在「{path}」里调整'**
    String shellQuickPanelHint(String path);
  
@@ -1785,10 +1840,57 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..e484be459c19ebf65383b211ba4d30d3
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 5b1099a81584c6310f03c58d378af806226c9462..5385fc9f087b8416b2b02526b80ed14b395af65c 100644
+index 5b1099a81584c6310f03c58d378af806226c9462..083cdfbcc268362fda69553757401c3c7457570c 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -23002,6 +23002,60 @@ class L10nEn extends L10n {
+@@ -2279,6 +2279,9 @@ class L10nEn extends L10n {
+   @override
+   String get botsTeamEnable => 'Turn on team';
+ 
++  @override
++  String get botsTeamEnableFailed => 'Couldn’t turn on the agent team. Try again.';
++
+   @override
+   String botsMembersWorking(int count) {
+     String _temp0 = intl.Intl.pluralLogic(
+@@ -11092,6 +11095,9 @@ class L10nEn extends L10n {
+   @override
+   String get fileUploadFailed => 'Couldn’t send to the computer';
+ 
++  @override
++  String get fileEditChanged => 'The file changed on disk. Your draft is kept; review it before saving again.';
++
+   @override
+   String get harmonyUnknownResults =>
+       'Some tool calls were interrupted with unknown outcomes (they may have run). Review them before using tools again.';
+@@ -17734,6 +17740,11 @@ class L10nEn extends L10n {
+   @override
+   String get pluginsAllowRetry => 'Allow and retry';
+ 
++  @override
++  String pluginsUpdateKeptOld(String version) {
++    return 'Update to $version failed. The previous version was kept.';
++  }
++
+   @override
+   String pluginsUpdateNamed(String name) {
+     return 'Update “$name”?';
+@@ -18482,12 +18493,12 @@ class L10nEn extends L10n {
+ 
+   @override
+   String pluginsUpdateCurrentWarning(String to) {
+-    return 'Uninstalls the current version before installing $to.\n\nIf it fails, the plugin will be removed and must be reinstalled.';
++    return 'Checks $to for compatibility before changing anything. If the target fails, the engine restores the previous version.';
+   }
+ 
+   @override
+   String pluginsUpdateVersionWarning(String from, String to) {
+-    return 'Uninstalls $from before installing $to.\n\nIf it fails, the plugin will be removed and must be reinstalled.';
++    return 'Updates $from to $to, checking compatibility first. If the target fails, the engine restores the previous version.';
+   }
+ 
+   @override
+@@ -23002,6 +23013,60 @@ class L10nEn extends L10n {
      return 'Change these in $path';
    }
  
@@ -1850,10 +1952,57 @@ index 5b1099a81584c6310f03c58d378af806226c9462..5385fc9f087b8416b2b02526b80ed14b
    String get speechReadAloud => 'Read aloud';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..93195c9e69f1d37eaab5418dc5ca5b4d1d65665a 100644
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..e00464116a8f07458f375522b8a1bb31f8286d4a 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -21809,6 +21809,59 @@ class L10nZh extends L10n {
+@@ -2144,6 +2144,9 @@ class L10nZh extends L10n {
+   @override
+   String get botsTeamEnable => '开启团队';
+ 
++  @override
++  String get botsTeamEnableFailed => '没能开启智能体团队，请重试';
++
+   @override
+   String botsMembersWorking(int count) {
+     return '$count 位成员在工作';
+@@ -10513,6 +10516,9 @@ class L10nZh extends L10n {
+   @override
+   String get fileUploadFailed => '没能传到电脑';
+ 
++  @override
++  String get fileEditChanged => '文件在磁盘上已有变化，草稿保留；请核对后再保存';
++
+   @override
+   String get harmonyUnknownResults => '有工具调用中断、结果未知（可能已执行）。先处理它们，才能继续在此对话调用工具。';
+ 
+@@ -16856,6 +16862,11 @@ class L10nZh extends L10n {
+   @override
+   String get pluginsAllowRetry => '允许并重试';
+ 
++  @override
++  String pluginsUpdateKeptOld(String version) {
++    return '更新到 $version 失败，已保留原版本。';
++  }
++
+   @override
+   String pluginsUpdateNamed(String name) {
+     return '更新「$name」？';
+@@ -17575,12 +17586,12 @@ class L10nZh extends L10n {
+ 
+   @override
+   String pluginsUpdateCurrentWarning(String to) {
+-    return '更新会先卸载当前版本，再装 $to。\n\n若安装失败，插件会被移除，需手动重装。';
++    return '更新前先检查 $to 是否兼容。目标安装失败时会恢复原版本。';
+   }
+ 
+   @override
+   String pluginsUpdateVersionWarning(String from, String to) {
+-    return '更新会先卸载 $from，再装 $to。\n\n若安装失败，插件会被移除，需手动重装。';
++    return '把 $from 更新到 $to，先检查兼容性。目标安装失败时会恢复原版本。';
+   }
+ 
+   @override
+@@ -21809,6 +21820,59 @@ class L10nZh extends L10n {
      return '在「$path」里调整';
    }
  
@@ -1913,6 +2062,123 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..93195c9e69f1d37eaab5418dc5ca5b4d
    @override
    String get speechReadAloud => '朗读';
  
+diff --git a/app/lib/l10n/parts/bots_en.arb b/app/lib/l10n/parts/bots_en.arb
+index f879013a05eae72d03ae444f3f1e2920e99d650f..87c0f9ad9f13e6aabb064971b1ef123627fc869e 100644
+--- a/app/lib/l10n/parts/bots_en.arb
++++ b/app/lib/l10n/parts/bots_en.arb
+@@ -31,6 +31,7 @@
+   "botsTeamDescription": "Agents work together on a shared task board",
+   "botsTeamEnabling": "Turning on…",
+   "botsTeamEnable": "Turn on team",
++  "botsTeamEnableFailed": "Couldn’t turn on the agent team. Try again.",
+   "botsMembersWorking": "{count, plural, =1{1 member working} other{{count} members working}}",
+   "botsTeamStandby": "All on standby",
+   "botsMembers": "Members",
+diff --git a/app/lib/l10n/parts/bots_zh.arb b/app/lib/l10n/parts/bots_zh.arb
+index 80169e25f42b687fb29af46eb6401431b698b63b..2fd23b33256db4de2a782fc319faeedf23601127 100644
+--- a/app/lib/l10n/parts/bots_zh.arb
++++ b/app/lib/l10n/parts/bots_zh.arb
+@@ -90,6 +90,7 @@
+   "botsTeamDescription": "多个智能体分工协作，共用一块任务板",
+   "botsTeamEnabling": "正在开启…",
+   "botsTeamEnable": "开启团队",
++  "botsTeamEnableFailed": "没能开启智能体团队，请重试",
+   "botsMembersWorking": "{count} 位成员在工作",
+   "@botsMembersWorking": {
+     "placeholders": {
+diff --git a/app/lib/l10n/parts/file_en.arb b/app/lib/l10n/parts/file_en.arb
+index 6b58c72a0e81545a8a201c0e8cd3ffdba5972211..f31afd5c55a1c76c79b8073c8d36c41f8e6a59d2 100644
+--- a/app/lib/l10n/parts/file_en.arb
++++ b/app/lib/l10n/parts/file_en.arb
+@@ -6,5 +6,6 @@
+   "fileUploadToHostHint": "Into this conversation’s workspace on the computer, uncompressed",
+   "fileUploadProgress": "Sending {done}/{total}: {name}",
+   "fileUploadDone": "Sent to the computer: {names}",
+-  "fileUploadFailed": "Couldn’t send to the computer"
++  "fileUploadFailed": "Couldn’t send to the computer",
++  "fileEditChanged": "The file changed on disk. Your draft is kept; review it before saving again."
+ }
+\ No newline at end of file
+diff --git a/app/lib/l10n/parts/file_zh.arb b/app/lib/l10n/parts/file_zh.arb
+index 10a7dc06b84b393c119c7dd70b16e8e3930f422f..bda65c133df3cee5cc1b7cff74d094ce4d0d9d51 100644
+--- a/app/lib/l10n/parts/file_zh.arb
++++ b/app/lib/l10n/parts/file_zh.arb
+@@ -26,5 +26,6 @@
+       }
+     }
+   },
+-  "fileUploadFailed": "没能传到电脑"
++  "fileUploadFailed": "没能传到电脑",
++  "fileEditChanged": "文件在磁盘上已有变化，草稿保留；请核对后再保存"
+ }
+\ No newline at end of file
+diff --git a/app/lib/l10n/parts/plugins_en.arb b/app/lib/l10n/parts/plugins_en.arb
+index 770b86a7f66eb632f260c81521bc450da65cec31..380e46b0e3b5c97deb23a6d27a6b93299bffe0de 100644
+--- a/app/lib/l10n/parts/plugins_en.arb
++++ b/app/lib/l10n/parts/plugins_en.arb
+@@ -123,6 +123,14 @@
+   "pluginsBuildScriptWarning": "Scripts run with DSH’s permissions on {host} and can read/write files or access the network.\n\nAllow only if you trust this plugin.",
+   "pluginsThisDevice": "This device",
+   "pluginsAllowRetry": "Allow and retry",
++  "pluginsUpdateKeptOld": "Update to {version} failed. The previous version was kept.",
++  "@pluginsUpdateKeptOld": {
++    "placeholders": {
++      "version": {
++        "type": "String"
++      }
++    }
++  },
+   "pluginsUpdateNamed": "Update “{name}”?",
+   "pluginsUninstallNamed": "Uninstall “{title}”?",
+   "pluginsUninstallExplanation": "Removes the plugin from {host}. Its data and settings stay.",
+@@ -338,8 +346,8 @@
+   "pluginsGistPermissionNeeded": "Gist permission required",
+   "pluginsGenerateGistLink": "Create Gist link",
+   "pluginsShareQrCode": "Share code QR code",
+-  "pluginsUpdateCurrentWarning": "Uninstalls the current version before installing {to}.\n\nIf it fails, the plugin will be removed and must be reinstalled.",
+-  "pluginsUpdateVersionWarning": "Uninstalls {from} before installing {to}.\n\nIf it fails, the plugin will be removed and must be reinstalled.",
++  "pluginsUpdateCurrentWarning": "Checks {to} for compatibility before changing anything. If the target fails, the engine restores the previous version.",
++  "pluginsUpdateVersionWarning": "Updates {from} to {to}, checking compatibility first. If the target fails, the engine restores the previous version.",
+   "pluginsUninstalledRestartLocal": "Uninstalled “{title}”. Restart the engine to finish removing it.",
+   "pluginsUninstalledRestartRemote": "Uninstalled “{title}”. Restart DSH on {host} to finish removing it.",
+   "pluginsEnableFailed": "Couldn’t enable",
+diff --git a/app/lib/l10n/parts/plugins_zh.arb b/app/lib/l10n/parts/plugins_zh.arb
+index 6fddc8034c296a067d095dcf552214784b795c0f..959ccc5c38d53d9459033444b99fb36202ac0d5e 100644
+--- a/app/lib/l10n/parts/plugins_zh.arb
++++ b/app/lib/l10n/parts/plugins_zh.arb
+@@ -244,6 +244,14 @@
+   },
+   "pluginsThisDevice": "这台设备",
+   "pluginsAllowRetry": "允许并重试",
++  "pluginsUpdateKeptOld": "更新到 {version} 失败，已保留原版本。",
++  "@pluginsUpdateKeptOld": {
++    "placeholders": {
++      "version": {
++        "type": "String"
++      }
++    }
++  },
+   "pluginsUpdateNamed": "更新「{name}」？",
+   "@pluginsUpdateNamed": {
+     "placeholders": {
+@@ -714,7 +722,7 @@
+   "pluginsGistPermissionNeeded": "需要 gist 权限",
+   "pluginsGenerateGistLink": "用 Gist 生成链接",
+   "pluginsShareQrCode": "分享码二维码",
+-  "pluginsUpdateCurrentWarning": "更新会先卸载当前版本，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
++  "pluginsUpdateCurrentWarning": "更新前先检查 {to} 是否兼容。目标安装失败时会恢复原版本。",
+   "@pluginsUpdateCurrentWarning": {
+     "placeholders": {
+       "to": {
+@@ -722,7 +730,7 @@
+       }
+     }
+   },
+-  "pluginsUpdateVersionWarning": "更新会先卸载 {from}，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
++  "pluginsUpdateVersionWarning": "把 {from} 更新到 {to}，先检查兼容性。目标安装失败时会恢复原版本。",
+   "@pluginsUpdateVersionWarning": {
+     "placeholders": {
+       "from": {
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
 index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..2070343402763cbf4f9ebb154f078cc8d9927464 100644
 --- a/app/lib/l10n/parts/shell_en.arb
@@ -3006,8 +3272,129 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..d4976ce0ff744cf92b15aa3771d346af
      try {
        final root = await channel.invokeMethod<String>('guestRoot');
        if (root != null && root.startsWith('/')) _root = root;
+diff --git a/app/lib/share_code/guest_fs.dart b/app/lib/share_code/guest_fs.dart
+index 82e42c0f41e56a70961aa3ce6fdf2fcf3213eb69..3c674350ae6ccf1d7ab589cbb0657b4758b4ae92 100644
+--- a/app/lib/share_code/guest_fs.dart
++++ b/app/lib/share_code/guest_fs.dart
+@@ -35,18 +35,20 @@ class GuestFs {
+   /// The rootfs directory (guest `/`).
+   final Directory root;
+ 
+-  /// Guest DSH home.
+-  static const dshHome = '/root/.dsh';
++  /// Guest DSH home. The Termux guest already keeps it at
++  /// `$HOME/.local/share/dsh-go/engine` (its root is `.../dsh-go`); the
++  /// bundled rootfs keeps the historical `/root/.dsh`.
++  static String get dshHome => LocalPaths.termuxHome == null ? '/root/.dsh' : '/engine';
+ 
+   /// Guest shared agents home (`$DSH_AGENTS_HOME` default).
+-  static const agentsHome = '/root/.agents';
++  static String get agentsHome => LocalPaths.termuxHome == null ? '/root/.agents' : '/agents';
+ 
+   /// Where imported skills go.
+-  static const skillsRoot = '$dshHome/skills';
++  static String get skillsRoot => '$dshHome/skills';
+ 
+   /// Where an imported AGENTS.md goes: the shared agents root, loaded after
+   /// DSH home's (app-managed) one.
+-  static const importedAgentsMd = '$agentsHome/AGENTS.md';
++  static String get importedAgentsMd => '$agentsHome/AGENTS.md';
+ 
+   /// The on-device rootfs; null when the runtime isn't installed.
+   static Future<GuestFs?> local() async {
+diff --git a/app/lib/state/artifact_files.dart b/app/lib/state/artifact_files.dart
+index 2bfe4ce65435ed6c71df3b430d6c6bc216b71cfc..29b546cf67fba0d020a703ddc3c1f47ea8bee282 100644
+--- a/app/lib/state/artifact_files.dart
++++ b/app/lib/state/artifact_files.dart
+@@ -25,6 +25,22 @@ const maxRemoteArtifactBytes = 300 * 1024 * 1024;
+ /// Largest remote image fetched just to draw a thumbnail.
+ const maxThumbnailBytes = 8 * 1024 * 1024;
+ 
++/// Previews fetched through the Host when a local engine path is not visible
++/// to this app (the Termux guest lives under another app's private data).
++const _guestPreviewImageBytes = 32 * 1024 * 1024;
++const _guestPreviewPdfBytes = 64 * 1024 * 1024;
++const _guestPreviewAudioBytes = 256 * 1024 * 1024;
++
++int _guestPreviewCap(ArtifactKind kind, int requested) {
++  final cap = switch (kind) {
++    ArtifactKind.image => _guestPreviewImageBytes,
++    ArtifactKind.pdf => _guestPreviewPdfBytes,
++    ArtifactKind.audio => _guestPreviewAudioBytes,
++    _ => maxRemoteArtifactBytes,
++  };
++  return requested < cap ? requested : cap;
++}
++
+ /// Why an artifact action could not run (beyond Host and platform errors).
+ class ArtifactError implements Exception {
+   const ArtifactError(this.code);
+@@ -52,6 +68,8 @@ String artifactErrorText(Object error) {
+     'no_app' => appL10n.stateFileNoApp,
+     'permission' => appL10n.stateStoragePermission,
+     'workspace-file/too-large' => appL10n.stateFileConnectionLimit,
++    'workspace-file/changed' => appL10n.fileEditChanged,
++    'workspace-file/not-text' => appL10n.viewArtifactNotText,
+     'unsupported' || 'workspace-file/unsupported' || 'workspace-file/not-allowed' => appL10n.stateFileReadUnsupported,
+     'offline' => appL10n.commonEngineUnreachable,
+     _ => appL10n.commonFailedTryAgain,
+@@ -194,15 +212,19 @@ class ArtifactFiles {
+         }
+ 
+         final sessionCopy = conn.isLocal && _operatingSystem == 'ohos' && artifact.path.startsWith('/workspaces/');
++        var direct = false;
+         if (conn.isLocal && !sessionCopy) {
+           final host = await channel.resolveGuest(artifact.path);
+-          if (host == null) throw const ArtifactError('missing');
+-          final file = File(host);
+-          if (await file.length() > limit) throw const ImageSnapshotTooLarge();
+-          await for (final chunk in file.openRead()) {
+-            append(chunk);
++          if (host != null) {
++            final file = File(host);
++            if (await file.length() > limit) throw const ImageSnapshotTooLarge();
++            await for (final chunk in file.openRead()) {
++              append(chunk);
++            }
++            direct = true;
+           }
+-        } else {
++        }
++        if (!direct) {
+           if (!conn.client.canReadFileBytes) throw const ArtifactError('unsupported');
+           // A new turn reads the Host, not the mutable per-path download cache.
+           await conn.client.readFile(
+@@ -233,19 +255,23 @@ class ArtifactFiles {
+     // This prefix selects a transport, not authority. The existing Session
+     // file service still resolves the path and checks its workspace grant.
+     final sessionCopy = conn.isLocal && _operatingSystem == 'ohos' && artifact.path.startsWith('/workspaces/');
++    DshFileStat? known = prefetchedStat;
+     if (conn.isLocal && !sessionCopy) {
+       if (asked) {
+         // The service's answer is the grant; the bytes are then read directly.
+-        final stat = prefetchedStat ?? await conn.client.statFile(sessionId, artifact.path);
+-        if (stat.bytes != null && stat.bytes! > maxBytes) throw const ArtifactError('workspace-file/too-large');
++        known = await conn.client.statFile(sessionId, artifact.path);
++        if (known.bytes != null && known.bytes! > maxBytes) throw const ArtifactError('workspace-file/too-large');
+       }
+       final host = await channel.resolveGuest(artifact.path);
+-      if (host == null) throw const ArtifactError('missing');
+-      return File(host);
++      if (host != null) return File(host);
++      // Termux's engine owns its HOME under another app's private data, so a
++      // local path is not always visible here. Read it through the Session
++      // file service instead of pretending the file is gone.
++      maxBytes = _guestPreviewCap(artifact.kind, maxBytes);
+     }
+     final client = conn.client;
+     if (!client.canReadFileBytes) throw const ArtifactError('unsupported');
+-    final stat = prefetchedStat ?? await client.statFile(sessionId, artifact.path);
++    final stat = known ?? await client.statFile(sessionId, artifact.path);
+     if (stat.bytes != null && stat.bytes! > maxBytes) throw const ArtifactError('workspace-file/too-large');
+     final root = await _cacheRoot();
+     final key = _fnv('${conn.hostId ?? conn.label}\n$sessionId\n${artifact.path}');
 diff --git a/app/lib/state/drawer_view_state.dart b/app/lib/state/drawer_view_state.dart
-index 8b09239a90513a023c4ad75fdf83f9ff1b83fc99..ee8f16ec21919542f5a72ea7c68e6240ec0cbe16 100644
+index 8b09239a90513a023c4ad75fdf83f9ff1b83fc99..711be906856f37a0aa72baadce2438bb8649d0ab 100644
 --- a/app/lib/state/drawer_view_state.dart
 +++ b/app/lib/state/drawer_view_state.dart
 @@ -25,6 +25,7 @@ import 'reply_versions_state.dart';
@@ -3033,16 +3420,20 @@ index 8b09239a90513a023c4ad75fdf83f9ff1b83fc99..ee8f16ec21919542f5a72ea7c68e6240
    ];
    final botOwned = ref.watch(dsBotOwnedSessionsProvider);
    final result = DrawerScope(
-@@ -799,8 +803,12 @@ List<DrawerBlock>? watchDrawerBlocks(WidgetRef ref, {DateTime? now}) {
+@@ -799,8 +803,16 @@ List<DrawerBlock>? watchDrawerBlocks(WidgetRef ref, {DateTime? now}) {
    final scope = ref.watch(drawerScopeProvider);
    if (scope == null) return null;
    final view = ref.watch(drawerViewProvider);
 +  final terminals = ref.watch(terminalSessionsProvider.select((s) => s.ids));
++  final organization = ref.watch(drawerOrganizationProvider);
    return drawerBlocks(
 -    sessions: scope.sessions,
 +    sessions: [
 +      for (final session in scope.sessions)
-+        if (!terminals.contains(session.sessionId)) session,
++        if (!terminals.contains(session.sessionId) ||
++            organization.isPinned(session.sessionId) ||
++            organization.folderIdFor(session.sessionId) != null)
++          session,
 +    ],
      pinnedIds: ref.watch(workspacesProvider.select((s) => s.pinnedSessionIds)),
      view: view,
@@ -3065,8 +3456,145 @@ index fc7eee7cd604ad1dba86c00e30fcf8941ffc725c..6ad0cc4282b9cdb81140c9b772db7028
      try {
        final prefs = await SharedPreferences.getInstance();
        final restored = HostRef.decode(prefs.getString(prefsKey));
+diff --git a/app/lib/state/permission_default_repair.dart b/app/lib/state/permission_default_repair.dart
+index a7edabac65b8aa482a08e8fc6d56528734cdf77e..f6a0cdf8402706c6b1840d746052ba04945b9598 100644
+--- a/app/lib/state/permission_default_repair.dart
++++ b/app/lib/state/permission_default_repair.dart
+@@ -19,7 +19,7 @@ import '../share_code/guest_fs.dart';
+ import 'engine_control.dart';
+ 
+ /// The main profile's settings layer, where DSH's settings forms write.
+-const mainProfilePatch = '${GuestFs.dshHome}/profiles/web/cordis.patch.yml';
++final mainProfilePatch = '${GuestFs.dshHome}/profiles/web/cordis.patch.yml';
+ 
+ /// Takes a stored Auto default out of the on-device engine's main profile and
+ /// restarts DSH so its permission presets load. Nothing to take out: nothing
+diff --git a/app/lib/state/plugins/local_plugin_archive.dart b/app/lib/state/plugins/local_plugin_archive.dart
+index 5d35ffa6c182b32d30cd941494d807bb902324cd..b5373028fe3ed8ec5dbcd1620d2b0d735d5f8aa2 100644
+--- a/app/lib/state/plugins/local_plugin_archive.dart
++++ b/app/lib/state/plugins/local_plugin_archive.dart
+@@ -4,6 +4,7 @@ import 'dart:isolate';
+ 
+ import 'package:archive/archive_io.dart';
+ 
++import '../../runtime/local_paths.dart';
+ import '../../share_code/guest_fs.dart';
+ 
+ enum LocalPluginArchiveProblem implements Exception { invalid, tooLarge }
+@@ -13,7 +14,7 @@ enum LocalPluginArchiveProblem implements Exception { invalid, tooLarge }
+ class LocalPluginArchive {
+   LocalPluginArchive._(this._dir, this.spec, this.name, this.version);
+ 
+-  static const _root = '${GuestFs.dshHome}/profiles/web/.dsh-go-imports';
++  static String get _root => '${GuestFs.dshHome}/profiles/web/.dsh-go-imports';
+   static const _archiveLimit = 32 * 1024 * 1024;
+   static const _tarLimit = 128 * 1024 * 1024;
+   static const _manifestLimit = 128 * 1024;
+@@ -26,7 +27,7 @@ class LocalPluginArchive {
+   final String version;
+ 
+   // Android direct launch sees the physical rootfs, unlike PRoot/tawcroot.
+-  String specFor({required bool direct}) => direct ? '${_dir.path}/package.tgz' : spec;
++  String specFor({required bool direct}) => direct || LocalPaths.noGuest ? '${_dir.path}/package.tgz' : spec;
+ 
+   static Future<LocalPluginArchive> stage(File source, GuestFs guest) async {
+     final length = await source.length();
+diff --git a/app/lib/state/plugins/plugin_install_queue.dart b/app/lib/state/plugins/plugin_install_queue.dart
+index cf35f318420a9c43cf059c34e7a66be1cdc00946..7e6438c38d6eb8fd92161bfd0aea5d8684906482 100644
+--- a/app/lib/state/plugins/plugin_install_queue.dart
++++ b/app/lib/state/plugins/plugin_install_queue.dart
+@@ -12,6 +12,8 @@ class PluginInstallRequest {
+     this.registry,
+     this.localArchive = false,
+     this.replaceInstalled = false,
++    this.updateTo,
++    this.updateSpec,
+     this.finishesUpdate = false,
+     this.approvedBuilds = const [],
+     this.published,
+@@ -25,6 +27,12 @@ class PluginInstallRequest {
+   final bool localArchive;
+   final bool replaceInstalled;
+ 
++  /// The exact version an update targets; null for an install.
++  final String? updateTo;
++
++  /// The pinned Git spec for a Git update; null for registry bundles.
++  final String? updateSpec;
++
+   /// A retry of an update whose first attempt already removed the old copy.
+   final bool finishesUpdate;
+   final List<String> approvedBuilds;
+@@ -47,6 +55,12 @@ class PluginInstallRequest {
+     title: title,
+     registry: registry,
+     localArchive: localArchive,
++    // updateBundle does not take build-script approvals. After one is granted,
++    // finish through the legacy replace path so the approved names reach
++    // installBundle.
++    updateTo: builds.isEmpty ? updateTo : null,
++    updateSpec: builds.isEmpty ? updateSpec : null,
++    replaceInstalled: updateTo != null,
+     finishesUpdate: replaceInstalled || finishesUpdate,
+     approvedBuilds: builds,
+     published: published,
+@@ -366,6 +380,41 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
+           );
+         }
+       }
++      if (job.request.updateTo case final to?) {
++        _update(
++          name,
++          requestId,
++          (j) => j.phase == PluginInstallPhase.cancelling ? j : j.copyWith(phase: PluginInstallPhase.installing),
++        );
++        final update = await client.updateBundle(
++          name,
++          to,
++          registry: job.request.registry,
++          spec: job.request.updateSpec,
++          requestId: requestId,
++        );
++        final result = update.operation;
++        if (result.succeeded) {
++          return finish((j) => j.copyWith(phase: PluginInstallPhase.succeeded, result: result));
++        }
++        final failure = describeOperationFailure(result, isLocal: host.isLocal, published: job.request.published);
++        final kept = update.restored
++            ? PluginFailure(
++                failure.kind,
++                failure.title,
++                appL10n.pluginsUpdateKeptOld(update.from),
++                detail: failure.detail,
++                pendingBuilds: failure.pendingBuilds,
++              )
++            : failure;
++        return finish(
++          (j) => j.copyWith(
++            phase: kept.kind == PluginFailureKind.cancelled ? PluginInstallPhase.cancelled : PluginInstallPhase.failed,
++            result: result,
++            failure: kept,
++          ),
++        );
++      }
+       if (job.request.replaceInstalled) {
+         _update(name, requestId, (j) => j.copyWith(phase: PluginInstallPhase.removing));
+         final removed = await client.removeBundle(name);
+diff --git a/app/lib/state/plugins/plugin_market.dart b/app/lib/state/plugins/plugin_market.dart
+index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..78aa75e242173844df73a10be3f3fb89dc2ae3dc 100644
+--- a/app/lib/state/plugins/plugin_market.dart
++++ b/app/lib/state/plugins/plugin_market.dart
+@@ -392,6 +392,8 @@ PluginInstallRequest marketInstallRequest(MarketEntry entry, {bool replace = fal
+     title: entry.title(AppLocale.current.languageCode),
+     published: latest.published,
+     replaceInstalled: replace,
++    updateTo: replace ? latest.version : null,
++    updateSpec: replace && latest.source is MarketGitSource ? target.spec : null,
+     integrity: integrity == null ? null : (version: latest.version, integrity: integrity),
+   );
+ }
 diff --git a/app/lib/state/session_deletion_state.dart b/app/lib/state/session_deletion_state.dart
-index 13afe4932bb34071dc0812a5b5f494584f23cc6e..fc83738098a0b9aa0fe6cb5d1d59ced33ccf51d6 100644
+index 13afe4932bb34071dc0812a5b5f494584f23cc6e..26c919de9af5b442d76842ef5a8deab79057c4cc 100644
 --- a/app/lib/state/session_deletion_state.dart
 +++ b/app/lib/state/session_deletion_state.dart
 @@ -15,6 +15,7 @@ import 'image_snapshots.dart';
@@ -3077,7 +3605,26 @@ index 13afe4932bb34071dc0812a5b5f494584f23cc6e..fc83738098a0b9aa0fe6cb5d1d59ced3
  
  /// Test seam; production always uses the authenticated Host bridge, never
  /// direct phone filesystem access or archive as a substitute for deletion.
-@@ -175,6 +176,7 @@ class SessionDeletionController extends Notifier<bool> {
+@@ -158,6 +159,18 @@ class SessionDeletionController extends Notifier<bool> {
+         }
+         try {
+           if (!owned()) break;
++          // An archived Termux row still owns a PTY. Close it before the Host
++          // forgets the record, or the shell outlives the only row that could
++          // reach it.
++          if (ref.read(terminalSessionsProvider).ids.contains(id) && client.supportsTerminals) {
++            try {
++              for (final tab in await client.listTerminals(id)) {
++                await client.closeTerminal(id, tab.id);
++              }
++            } catch (_) {
++              // The PTY may already be gone; the deletion still proceeds.
++            }
++          }
+           await backend.delete(client, id);
+           // Disk cleanup must not delay an acknowledged deletion or the next
+           // item in the batch. It belongs to the captured Host, even if retired.
+@@ -175,6 +188,7 @@ class SessionDeletionController extends Notifier<bool> {
            ref.read(composerQuoteProvider.notifier).clear(id);
            if (!owned()) break;
            sessions.confirmDeleted(id);
@@ -3366,6 +3913,279 @@ index 0000000000000000000000000000000000000000..595d17cbf66533dcc6307e2419857870
 +  }
 +  return false;
 +}
+diff --git a/app/lib/state/workspace_state.dart b/app/lib/state/workspace_state.dart
+index f5a0f26cfeaf7ef4b0f61c978e484fc0d5cb01df..681bda9bd027f4a1fe7c7aca5d0232b9cdfaa72d 100644
+--- a/app/lib/state/workspace_state.dart
++++ b/app/lib/state/workspace_state.dart
+@@ -32,6 +32,18 @@ abstract interface class WorkspaceSource {
+ 
+   /// Files and folders whose names match [query], best first.
+   Future<List<FileReferenceCandidate>> search(String query);
++
++  /// Whether this Host can create one folder at a time.
++  bool get canCreateDirectories;
++
++  /// Creates [name] directly under the absolute [parent]; returns its path.
++  Future<String> createDirectory(String parent, String name);
++
++  /// Whether this Host exposes the authenticated workspace-write route.
++  Future<bool> supportsTextWrite();
++
++  /// Replaces a file's text only if its version still matches.
++  Future<DshGoWorkspaceWrite> writeText(String path, String text, {required String expectedVersion});
+ }
+ 
+ /// [WorkspaceSource] over a connected [DshClient].
+@@ -60,6 +72,27 @@ class ClientWorkspaceSource implements WorkspaceSource {
+ 
+   @override
+   Future<List<FileReferenceCandidate>> search(String query) => client.fileReferences(sessionId, query);
++
++  @override
++  bool get canCreateDirectories => client.canCreateDirectories;
++
++  @override
++  Future<String> createDirectory(String parent, String name) => client.createDirectory(parent, name);
++
++  @override
++  Future<bool> supportsTextWrite() async {
++    if (!client.canReachDshGo) return false;
++    try {
++      final caps = await client.readDshGoBridgeCapabilities();
++      return caps?.capabilities.contains('workspace-write') ?? false;
++    } catch (_) {
++      return false;
++    }
++  }
++
++  @override
++  Future<DshGoWorkspaceWrite> writeText(String path, String text, {required String expectedVersion}) =>
++      client.writeDshGoWorkspaceFile(sessionId, path, text, expectedVersion);
+ }
+ 
+ /// Workspace access for one conversation; null while not connected.
+@@ -68,6 +101,13 @@ final workspaceSourceProvider = Provider.autoDispose.family<WorkspaceSource?, St
+   return client == null ? null : ClientWorkspaceSource(client, sessionId);
+ });
+ 
++/// Whether the Host behind [sessionId] accepts workspace text saves. One
++/// capabilities read per connection; an older Host simply gets no edit action.
++final workspaceTextWriteProvider = FutureProvider.autoDispose.family<bool, String>((ref, sessionId) async {
++  final source = ref.watch(workspaceSourceProvider(sessionId));
++  return source?.supportsTextWrite() ?? false;
++});
++
+ /// The conversation's working directory — the root the Host lists — when the
+ /// app knows it. Null: paths stay relative to it, which the Host resolves.
+ final workspaceRootProvider = Provider.autoDispose.family<String?, String>((ref, sessionId) {
+diff --git a/app/lib/ui/agents/team_page.dart b/app/lib/ui/agents/team_page.dart
+index f7cb25c252410d399b2fcbbe59ef2426b869a794..5d253ad1721ca1244b7bd84cea709d661c374580 100644
+--- a/app/lib/ui/agents/team_page.dart
++++ b/app/lib/ui/agents/team_page.dart
+@@ -2,8 +2,9 @@
+ // `dsh-experimental-client-ui-agent-team` shows
+ // the roster and the shared task board in a header popover; here they are a
+ // page with the team's messages added (what members received in their
+-// inboxes), reachable from the chat header and the feature hub. With the
+-// bundle off the page offers to switch it on.
++// inboxes), reachable from the chat header and the feature hub. With Team off
++// the page offers to switch it on through the built-in service or the legacy
++// bundle (older hosts).
+ 
+ import 'package:dsh_client/dsh_client.dart';
+ import 'package:flutter/material.dart';
+@@ -53,11 +54,25 @@ class _TeamPageState extends ConsumerState<TeamPage> {
+   _TeamTab _tab = _TeamTab.members;
+   bool _enabling = false;
+ 
+-  Future<void> _enable(PluginBundle bundle) async {
++  Future<void> _enable(String leadId, PluginBundle? bundle) async {
+     setState(() => _enabling = true);
+-    await togglePluginBundle(context, bundle, true);
+-    if (!mounted) return;
+-    setState(() => _enabling = false);
++    try {
++      if (bundle != null) {
++        await togglePluginBundle(context, bundle, true);
++      } else {
++        final client = ref.read(activeConnectionProvider).value?.client;
++        if (client == null) throw StateError('offline');
++        await client.setTeamEnabled(leadId, true);
++      }
++      if (!mounted) return;
++      await ref.read(teamProvider(leadId).notifier).refresh();
++      if (!mounted) return;
++    } catch (_) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.botsTeamEnableFailed)));
++    } finally {
++      if (mounted) setState(() => _enabling = false);
++    }
+   }
+ 
+   void _open(String leadId, TeamMember member) {
+@@ -100,7 +115,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
+           else
+             _TeamOff(
+               enabling: _enabling,
+-              onEnable: _enable,
++              onEnable: (bundle) => _enable(leadId, bundle),
+               onRetry: () => ref.read(teamProvider(leadId).notifier).refresh(),
+             ),
+         ],
+@@ -123,7 +138,7 @@ class _TeamOff extends ConsumerWidget {
+   const _TeamOff({required this.enabling, required this.onEnable, required this.onRetry});
+ 
+   final bool enabling;
+-  final ValueChanged<PluginBundle> onEnable;
++  final void Function(PluginBundle?) onEnable;
+   final VoidCallback onRetry;
+ 
+   @override
+@@ -131,7 +146,7 @@ class _TeamOff extends ConsumerWidget {
+     final l10n = context.l10n;
+     final bundle = ref.watch(agentTeamBundleProvider);
+     final row = bundle.value;
+-    final canSwitch = row != null && row.readOnlyReason == null && !ref.watch(localSafeModeProvider);
++    final canSwitch = (row == null || row.readOnlyReason == null) && !ref.watch(localSafeModeProvider);
+     if (bundle.isLoading && row == null) return const QuietSpinner();
+     if (row != null && row.enabled) {
+       return EmptyView(
+@@ -144,8 +159,8 @@ class _TeamOff extends ConsumerWidget {
+     }
+     return EmptyView(
+       icon: AppIcons.team,
+-      title: row == null ? l10n.botsNoTeamOnHost : l10n.botsTeamNotEnabled,
+-      message: row == null ? null : l10n.botsTeamDescription,
++      title: l10n.botsTeamNotEnabled,
++      message: l10n.botsTeamDescription,
+       padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+       action: !canSwitch
+           ? null
+diff --git a/app/lib/ui/chat/artifact_preview.dart b/app/lib/ui/chat/artifact_preview.dart
+index 05101d642f07e27d6f94b5aac3a42e46aac1b7e3..49abcc95f3ff62dc7a4a98bc7955998d6317cd11 100644
+--- a/app/lib/ui/chat/artifact_preview.dart
++++ b/app/lib/ui/chat/artifact_preview.dart
+@@ -49,6 +49,7 @@ import '../common/brief_notice.dart';
+ import '../web/web_view_guard.dart';
+ import '../web/web_view_page.dart' show RendererGone;
+ import 'media/media_video_viewer.dart' show MediaVideoViewerPage;
++import '../files/text_editor_page.dart' show TextEditorPage;
+ import 'preview/page_server.dart';
+ import 'preview/zip_listing.dart';
+ 
+@@ -57,6 +58,7 @@ part 'preview/rich_previews.dart';
+ /// Lines per text page, and the most a preview holds.
+ const previewPageLines = 500;
+ const previewMaxLines = 3000;
++const _editorBytes = 2 * 1024 * 1024;
+ 
+ /// CSV / TSV: one byte window (the Host's largest), at most this many rows.
+ const _tableWindow = 2 * 1024 * 1024;
+@@ -292,6 +294,7 @@ class ArtifactPreviewPage extends ConsumerStatefulWidget {
+     required this.artifact,
+     this.gallery,
+     this.initial = 0,
++    this.editable = false,
+   }) : assert(gallery == null || gallery.length > 0),
+        assert(initial >= 0),
+        assert(gallery == null ? initial == 0 : initial < gallery.length);
+@@ -303,13 +306,24 @@ class ArtifactPreviewPage extends ConsumerStatefulWidget {
+   final List<Artifact>? gallery;
+   final int initial;
+ 
++  /// The 文件 page may save a fully loaded text file; chat artifacts stay
++  /// read-only.
++  final bool editable;
++
+   static Route<void> route({
+     required String sessionId,
+     required Artifact artifact,
+     List<Artifact>? gallery,
+     int initial = 0,
++    bool editable = false,
+   }) => MaterialPageRoute<void>(
+-    builder: (_) => ArtifactPreviewPage(sessionId: sessionId, artifact: artifact, gallery: gallery, initial: initial),
++    builder: (_) => ArtifactPreviewPage(
++      sessionId: sessionId,
++      artifact: artifact,
++      gallery: gallery,
++      initial: initial,
++      editable: editable,
++    ),
+   );
+ 
+   @override
+@@ -552,6 +566,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
+         where: _where(),
+         actions: actions,
+         onOpen: _openElsewhere,
++        editable: widget.editable,
+       );
+     }
+     Widget frame(Widget body) => _FramePage(
+@@ -860,6 +875,7 @@ class _TextPreview extends ConsumerStatefulWidget {
+     required this.where,
+     required this.actions,
+     this.onOpen,
++    this.editable = false,
+   });
+ 
+   final String sessionId;
+@@ -870,6 +886,7 @@ class _TextPreview extends ConsumerStatefulWidget {
+   final String where;
+   final List<Widget> actions;
+   final VoidCallback? onOpen;
++  final bool editable;
+ 
+   @override
+   ConsumerState<_TextPreview> createState() => _TextPreviewState();
+@@ -975,6 +992,19 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
+     }
+   }
+ 
++  Future<void> _edit() async {
++    final changed = await Navigator.of(context).push(
++      TextEditorPage.route(
++        sessionId: widget.sessionId,
++        path: widget.artifact.path,
++        name: widget.artifact.name,
++        text: _text,
++        version: _version,
++      ),
++    );
++    if (changed == true && mounted) unawaited(_load(again: true));
++  }
++
+   bool _onScroll(ScrollNotification notification) {
+     if (notification.depth == 0 &&
+         notification.metrics.axis == Axis.vertical &&
+@@ -1031,6 +1061,13 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
+         ),
+       );
+     }
++    final writable =
++        widget.editable &&
++        _loaded &&
++        _eof &&
++        !widget.gone &&
++        (_bytes == null || _bytes! <= _editorBytes) &&
++        (ref.watch(workspaceTextWriteProvider(widget.sessionId)).value ?? false);
+     return NotificationListener<ScrollNotification>(
+       onNotification: _onScroll,
+       child: AppPage(
+@@ -1043,7 +1080,10 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
+               ? AppType.mono(size: 12.5, height: 1.4, color: theme.colorScheme.onSurfaceVariant)
+               : theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+         ),
+-        actions: widget.actions,
++        actions: [
++          if (writable) GlassIconButton(icon: AppIcons.edit, tooltip: l10n.commonEdit, onPressed: _edit),
++          ...widget.actions,
++        ],
+         slivers: [SliverToBoxAdapter(child: content)],
+       ),
+     );
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
 index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af1536deda8e 100644
 --- a/app/lib/ui/chat/chat_screen.dart
@@ -3549,6 +4369,228 @@ index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee16
  
  /// Readable answers from the saved tool result; no optimistic user message.
  class QuestionReplyCard extends StatelessWidget {
+diff --git a/app/lib/ui/files/text_editor_page.dart b/app/lib/ui/files/text_editor_page.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..48778dc03a0fc901584b03ca0cb08082ed27ee90
+--- /dev/null
++++ b/app/lib/ui/files/text_editor_page.dart
+@@ -0,0 +1,122 @@
++// One workspace text file, edited in place. Saves are exact-version writes to
++// the Host's authenticated workspace route; a file that changed underneath the
++// draft is kept for the person to reconcile, never overwritten.
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../state/artifact_files.dart';
++import '../../state/workspace_state.dart';
++import '../common/discard_guard.dart';
++import '../providers/provider_widgets.dart';
++import '../shell/page_frame.dart';
++
++class TextEditorPage extends ConsumerStatefulWidget {
++  const TextEditorPage({
++    super.key,
++    required this.sessionId,
++    required this.path,
++    required this.name,
++    required this.text,
++    required this.version,
++  });
++
++  final String sessionId;
++  final String path;
++  final String name;
++  final String text;
++  final String version;
++
++  static Route<bool> route({
++    required String sessionId,
++    required String path,
++    required String name,
++    required String text,
++    required String version,
++  }) => MaterialPageRoute<bool>(
++    builder: (_) => TextEditorPage(sessionId: sessionId, path: path, name: name, text: text, version: version),
++  );
++
++  @override
++  ConsumerState<TextEditorPage> createState() => _TextEditorPageState();
++}
++
++class _TextEditorPageState extends ConsumerState<TextEditorPage> {
++  late final _field = TextEditingController(text: widget.text);
++  bool _saving = false;
++  bool _leaving = false;
++
++  @override
++  void dispose() {
++    _field.dispose();
++    super.dispose();
++  }
++
++  Future<void> _save() async {
++    final source = ref.read(workspaceSourceProvider(widget.sessionId));
++    if (source == null || _saving) return;
++    setState(() => _saving = true);
++    try {
++      await source.writeText(widget.path, _field.text, expectedVersion: widget.version);
++      if (!mounted) return;
++      _leaving = true;
++      Navigator.of(context).pop(true);
++    } catch (error) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(artifactErrorText(error))));
++    } finally {
++      if (mounted) setState(() => _saving = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    final theme = Theme.of(context);
++    return DiscardGuard(
++      listenable: _field,
++      isDirty: () => !_leaving && _field.text != widget.text,
++      child: Stack(
++        children: [
++          AppPage(
++            title: widget.name,
++            subtitle: Text(widget.path, maxLines: 2, overflow: TextOverflow.ellipsis),
++            slivers: [
++              SliverFillRemaining(
++                hasScrollBody: false,
++                child: Padding(
++                  padding: const EdgeInsets.fromLTRB(16, 8, 16, FormBottomBar.height + 8),
++                  child: TextField(
++                    key: const ValueKey('workspace-text-editor'),
++                    controller: _field,
++                    autofocus: true,
++                    maxLines: null,
++                    minLines: 12,
++                    keyboardType: TextInputType.multiline,
++                    autocorrect: false,
++                    enableSuggestions: false,
++                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
++                    decoration: const InputDecoration(border: InputBorder.none, isCollapsed: true),
++                  ),
++                ),
++              ),
++            ],
++          ),
++          Positioned(
++            left: 0,
++            right: 0,
++            bottom: MediaQuery.viewInsetsOf(context).bottom,
++            child: FormBottomBar(
++              child: FilledButton(
++                key: const ValueKey('workspace-text-save'),
++                onPressed: _saving ? null : _save,
++                child: Text(l10n.commonSave),
++              ),
++            ),
++          ),
++        ],
++      ),
++    );
++  }
++}
+diff --git a/app/lib/ui/files/workspace_browser.dart b/app/lib/ui/files/workspace_browser.dart
+index 95ff0ded08d3f7ebfd8a5f727815b076ffe0798c..bb88fc9f3a86af13a9c691cb0b1a0064f9c74513 100644
+--- a/app/lib/ui/files/workspace_browser.dart
++++ b/app/lib/ui/files/workspace_browser.dart
+@@ -28,6 +28,8 @@ import '../common/fade_in.dart';
+ import '../common/list_page_row.dart';
+ import '../features/feature_kit.dart' show QuietSpinner;
+ import '../session/workspace_files.dart' show FilePreviewPage, formatBytes;
++import '../shell/page_frame.dart' show GlassIconButton;
++import '../workspace/directory_picker.dart' show askFolderName;
+ import '../settings/settings_widgets.dart' show SettingsTile;
+ import '../theme/app_icons.dart';
+ import '../theme/theme.dart';
+@@ -61,6 +63,9 @@ String workspaceErrorText(Object error) {
+     'workspace-file/not-found' => appL10n.botsFolderGone,
+     'workspace-file/outside-workspace' => appL10n.botsOutsideWorkspace,
+     'workspace-file/not-directory' => appL10n.botsNotFolder,
++    'directory-picker/exists' => appL10n.remoteDirectoryErrExists,
++    'directory-picker/create-failed' => appL10n.remoteDirectoryErrCreate,
++    'directory-picker/unavailable' => appL10n.remoteDirectoryErrUnavailable,
+     'offline' => appL10n.commonEngineUnreachable,
+     'gateway/lookup-not-found' => appL10n.botsChatNotFound,
+     _ when code.startsWith('gateway/') || code == 'METHOD_NOT_ALLOWED' => appL10n.botsBrowseUnsupported,
+@@ -188,6 +193,24 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
+     await ref.read(workspaceDirProvider((widget.sessionId, _rel)).notifier).refresh();
+   }
+ 
++  Future<void> _newFolder() async {
++    final source = ref.read(workspaceSourceProvider(widget.sessionId));
++    final root = ref.read(workspaceRootProvider(widget.sessionId));
++    if (source == null || root == null || !source.canCreateDirectories) return;
++    final name = await askFolderName(context, parentName: _rel.isEmpty ? appL10n.botsWorkspace : _rel.split('/').last);
++    if (name == null || !mounted) return;
++    try {
++      await source.createDirectory(workspaceHostPath(root, _rel), name);
++      if (!mounted) return;
++      await ref.read(workspaceDirProvider((widget.sessionId, _rel)).notifier).refresh();
++      if (mounted) _go(workspaceChild(_rel, name));
++    } catch (error) {
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(workspaceErrorText(error))));
++      }
++    }
++  }
++
+   void _openFile(String rel, int? bytes) {
+     final root = ref.read(workspaceRootProvider(widget.sessionId));
+     Navigator.of(context)
+@@ -223,13 +246,25 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
+     final sessionId = widget.sessionId;
+     final connected = ref.watch(workspaceSourceProvider(sessionId)) != null;
+     final root = ref.watch(workspaceRootProvider(sessionId));
++    final source = ref.watch(workspaceSourceProvider(sessionId));
++    final canCreate = root != null && (source?.canCreateDirectories ?? false);
+     final slivers = <Widget>[
+       ...?widget.header?.call(_rel),
+       SliverToBoxAdapter(
+         key: _contentKey,
+         child: Padding(
+           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+-          child: WorkspaceSearchField(controller: _search, onChanged: _onQuery, onClear: _clearSearch),
++          child: Row(
++            children: [
++              Expanded(
++                child: WorkspaceSearchField(controller: _search, onChanged: _onQuery, onClear: _clearSearch),
++              ),
++              if (canCreate) ...[
++                const SizedBox(width: 8),
++                GlassIconButton(icon: AppIcons.newFolder, tooltip: l10n.shellNewFolder, onPressed: _newFolder),
++              ],
++            ],
++          ),
+         ),
+       ),
+       if (!connected)
+diff --git a/app/lib/ui/plugins/plugin_detail_sheet.dart b/app/lib/ui/plugins/plugin_detail_sheet.dart
+index 0b3f2ca8fd29f33c4eb7988c5a59cb1d8b51a1b3..900b3169bad7d5aeef7e6d77e9a3f1fdc6e80348 100644
+--- a/app/lib/ui/plugins/plugin_detail_sheet.dart
++++ b/app/lib/ui/plugins/plugin_detail_sheet.dart
+@@ -356,6 +356,14 @@ class MarketPluginSheet extends ConsumerWidget {
+           child: Text(l10n.commonInstalled),
+         );
+       case MarketInstallStatus.updateAvailable:
++        final failure = job?.phase == PluginInstallPhase.failed ? job!.failure : null;
++        if (failure != null && failure.canApproveBuilds) {
++          return FilledButton(
++            style: FilledButton.styleFrom(minimumSize: size),
++            onPressed: () => unawaited(approveBuildsAndRetry(context, job!)),
++            child: Text(l10n.hubPluginAllowBuilds),
++          );
++        }
+         final update = FilledButton(
+           style: FilledButton.styleFrom(minimumSize: size),
+           onPressed: () => unawaited(updateMarketEntry(context, entry, from: installed?.version)),
 diff --git a/app/lib/ui/remote/host_switcher.dart b/app/lib/ui/remote/host_switcher.dart
 index 72a38f6fef1e9953dee7bbcd331f42bca5a11adc..0c85a4de8932a065e014d3980b4018e3dfaa4f5f 100644
 --- a/app/lib/ui/remote/host_switcher.dart
@@ -3793,6 +4835,17 @@ index 0000000000000000000000000000000000000000..69e35d15c380648b66ac167e2a9380ea
 +    );
 +  }
 +}
+diff --git a/app/lib/ui/session/workspace_files.dart b/app/lib/ui/session/workspace_files.dart
+index 7f1923b8d2acf137c2f7e3302bb5d3f4ca470c40..d355d9f39e27711148f0be5ee321eabfad0a3e67 100644
+--- a/app/lib/ui/session/workspace_files.dart
++++ b/app/lib/ui/session/workspace_files.dart
+@@ -79,5 +79,6 @@ class FilePreviewPage extends StatelessWidget {
+   Widget build(BuildContext context) => ArtifactPreviewPage(
+     sessionId: sessionId,
+     artifact: Artifact(path: path, origin: ArtifactOrigin.linked, turn: 0, bytes: bytes),
++    editable: true,
+   );
+ }
 diff --git a/app/lib/ui/settings/appearance/hue_slider.dart b/app/lib/ui/settings/appearance/hue_slider.dart
 index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80211ae768 100644
 --- a/app/lib/ui/settings/appearance/hue_slider.dart
@@ -3842,7 +4895,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80d
                icon: AppIcons.remoteHosts,
                tint: SettingsHues.hosts,
 diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
-index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5c5ec4d63 100644
+index 77e625ef0c40a6421667ce43f02902673e519035..7bb419b549092200046088ccab48ad9c48191607 100644
 --- a/app/lib/ui/shell/drawer/drawer_list.dart
 +++ b/app/lib/ui/shell/drawer/drawer_list.dart
 @@ -12,20 +12,41 @@ import '../../../state/drawer_view_state.dart';
@@ -3898,22 +4951,66 @@ index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5
    /// Above everything when nothing is filtered or chosen (DS Bot's row).
    final Widget? leading;
  
-@@ -56,6 +80,14 @@ class DrawerConversationList extends ConsumerWidget {
+@@ -56,6 +80,23 @@ class DrawerConversationList extends ConsumerWidget {
      final l10n = context.l10n;
      final blocks = watchDrawerBlocks(ref, now: now);
      if (blocks == null) return const SizedBox.shrink();
 +    final scope = ref.watch(drawerScopeProvider);
 +    final terminalIds = ref.watch(terminalSessionsProvider.select((s) => s.ids));
++    final organization = ref.watch(drawerOrganizationProvider);
 +    final terminalSessions = [
 +      for (final session in scope?.sessions ?? const <SessionSummary>[])
-+        if (terminalIds.contains(session.sessionId)) session,
-+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
++        if (terminalIds.contains(session.sessionId) &&
++            !organization.isPinned(session.sessionId) &&
++            organization.folderIdFor(session.sessionId) == null)
++          session,
++    ]..sort((a, b) {
++        final ap = organization.isPinned(a.sessionId);
++        final bp = organization.isPinned(b.sessionId);
++        if (ap != bp) return ap ? -1 : 1;
++        return b.updatedAt.compareTo(a.updatedAt);
++      });
 +    final termuxOpen = ref.watch(_termuxSectionOpenProvider);
 +    final aiOpen = ref.watch(_aiSectionOpenProvider);
      final selecting = !readOnly && ref.watch(drawerSelectionProvider.select((s) => s != null));
      final filter = ref.watch(drawerFilterProvider);
      final current = ref.watch(currentSessionProvider);
-@@ -88,6 +120,7 @@ class DrawerConversationList extends ConsumerWidget {
+@@ -76,8 +117,34 @@ class DrawerConversationList extends ConsumerWidget {
+     }
+     final selectionNotifier = ref.read(drawerSelectionProvider.notifier);
+ 
++    Widget terminalTile(SessionSummary s) {
++      final id = s.sessionId;
++      final selected = ref.watch(drawerSelectionProvider.select((s) => s?.contains(id) ?? false));
++      return Consumer(
++        key: ValueKey('terminal-${s.sessionId}'),
++        builder: (context, ref, _) => SessionTile(
++          title: sessionTitle(s),
++          running: false,
++          current: id == current,
++          pinned: organization.isPinned(id),
++          selecting: selecting,
++          selected: selected,
++          onTap: selecting ? () => selectionNotifier.toggle(id) : () => onOpen(id),
++          onLongPress: readOnly
++              ? null
++              : selecting
++              ? () => selectionNotifier.toggle(id)
++              : onTerminalLongPress == null
++              ? null
++              : () => onTerminalLongPress!(s),
++          terminal: true,
++        ),
++      );
++    }
++
+     Widget tile(SessionSummary s, {bool inFolder = false, bool pinned = false}) {
+       final id = s.sessionId;
++      if (terminalIds.contains(id)) return terminalTile(s);
+       final title = sessionTitle(s);
+       return Consumer(
+         key: ValueKey('session-${rowId(id)}'),
+@@ -88,6 +155,7 @@ class DrawerConversationList extends ConsumerWidget {
            pending: readOnly ? null : pending[id],
            unread: !readOnly && unread.contains(id),
            pinned: pinned,
@@ -3921,29 +5018,7 @@ index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5
            indent: inFolder ? SessionTile.folderIndent : 0,
            selecting: selecting,
            selected: ref.watch(drawerSelectionProvider.select((s) => s?.contains(id) ?? false)),
-@@ -101,6 +134,21 @@ class DrawerConversationList extends ConsumerWidget {
-       );
-     }
- 
-+    Widget terminalTile(SessionSummary s) {
-+      final id = s.sessionId;
-+      return Consumer(
-+        key: ValueKey('terminal-${s.sessionId}'),
-+        builder: (context, ref, _) => SessionTile(
-+          title: sessionTitle(s),
-+          running: false,
-+          current: id == current,
-+          onTap: () => onOpen(id),
-+          onLongPress: readOnly || onTerminalLongPress == null ? null : () => onTerminalLongPress!(s),
-+          terminal: true,
-+        ),
-+      );
-+    }
-+
-     // Keep only builders for off-screen rows: preparing a title and a tile for
-     // every conversation makes even a selection change scale with the history.
-     final rows = <({Key key, WidgetBuilder builder})>[];
-@@ -111,57 +159,95 @@ class DrawerConversationList extends ConsumerWidget {
+@@ -111,57 +179,95 @@ class DrawerConversationList extends ConsumerWidget {
        }
      }
  
@@ -4086,7 +5161,7 @@ index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5
        }
      }
      // Preserve keyed row/folder state when pinning, sorting or hiding the
-@@ -180,6 +266,75 @@ class DrawerConversationList extends ConsumerWidget {
+@@ -180,6 +286,75 @@ class DrawerConversationList extends ConsumerWidget {
    }
  }
  
@@ -4163,27 +5238,51 @@ index 77e625ef0c40a6421667ce43f02902673e519035..67f42bef5be5578c31ceabac93de4ae5
  class _FilterEmpty extends StatelessWidget {
    const _FilterEmpty(this.filter, {super.key});
 diff --git a/app/lib/ui/shell/drawer/selection_bars.dart b/app/lib/ui/shell/drawer/selection_bars.dart
-index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e7736f38f336 100644
+index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..84a7d1eb6fc7ddba6277a2dd8ab410f1a7c8204c 100644
 --- a/app/lib/ui/shell/drawer/selection_bars.dart
 +++ b/app/lib/ui/shell/drawer/selection_bars.dart
-@@ -1,6 +1,6 @@
+@@ -1,16 +1,16 @@
  // The drawer's chrome while choosing conversations: a
  // header (全选 · 已选 N 个 · 完成) in place of the brand row, and an action bar
 -// (移到文件夹 · 置顶 · 归档 · 删除) in place of the identity bar, at the same heights
 +// (移到文件夹 · 置顶 · 归档) in place of the identity bar, at the same heights
  // so nothing below or above moves.
  
++import 'package:dsh_client/dsh_client.dart' show SessionSummary;
  import 'package:flutter/material.dart';
-@@ -9,8 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
  import '../../../l10n/l10n.dart';
  import '../../../state/drawer_view_state.dart';
++import '../../../state/terminal_sessions_state.dart';
  import '../../../state/workspaces_state.dart';
 -import '../../../state/session_deletion_state.dart';
 -import 'session_deletion.dart';
  import '../../common/pressable.dart';
  import '../../theme/app_icons.dart';
  import '../../theme/theme.dart';
-@@ -161,13 +159,11 @@ class SelectionActionBar extends ConsumerWidget {
+@@ -26,8 +26,18 @@ class DrawerSelectionHeader extends ConsumerWidget {
+ 
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+-    // What 全选 picks: the conversations on screen.
+-    final selectable = drawerSelectableIds(watchDrawerBlocks(ref, now: now) ?? const []);
++    final blocks = watchDrawerBlocks(ref, now: now) ?? const <DrawerBlock>[];
++    final scope = ref.watch(drawerScopeProvider);
++    final terminals = ref.watch(terminalSessionsProvider.select((s) => s.ids));
++    final organization = ref.watch(drawerOrganizationProvider);
++    final selectable = [
++      ...drawerSelectableIds(blocks),
++      for (final s in scope?.sessions ?? const <SessionSummary>[])
++        if (terminals.contains(s.sessionId) &&
++            !organization.isPinned(s.sessionId) &&
++            organization.folderIdFor(s.sessionId) == null)
++          s.sessionId,
++    ];
+     // Ticking a row rebuilds only the bar, not the sorted, grouped list above.
+     return Consumer(builder: (context, ref, _) => _bar(context, ref, selectable));
+   }
+@@ -161,13 +171,11 @@ class SelectionActionBar extends ConsumerWidget {
      required this.onMove,
      required this.onPin,
      required this.onArchive,
@@ -4197,9 +5296,13 @@ index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e773
  
    /// Least key height; the drawer lays the bar over the identity bar, so the
    /// keys fill that height.
-@@ -181,15 +177,6 @@ class SelectionActionBar extends ConsumerWidget {
+@@ -179,17 +187,10 @@ class SelectionActionBar extends ConsumerWidget {
+     final selected = ref.watch(drawerSelectionProvider) ?? const {};
+     final pinned = ref.watch(workspacesProvider.select((s) => s.pinnedSessionIds)).toSet();
      final canPin = ref.watch(workspacesProvider.select((s) => s.ready));
++    final terminals = ref.watch(terminalSessionsProvider.select((s) => s.ids));
      final none = selected.isEmpty;
++    final hasTerminal = selected.any(terminals.contains);
      final allPinned = !none && selected.every(pinned.contains);
 -    final busy = ref.watch(sessionDeletionBusyProvider);
 -    final scope = ref.watch(drawerScopeProvider);
@@ -4213,7 +5316,7 @@ index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e773
      return Padding(
        padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
        child: Row(
-@@ -199,7 +186,7 @@ class SelectionActionBar extends ConsumerWidget {
+@@ -199,7 +200,7 @@ class SelectionActionBar extends ConsumerWidget {
              child: _ActionKey(
                icon: AppIcons.moveToFolder,
                label: l10n.shellMoveToFolder,
@@ -4222,7 +5325,7 @@ index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e773
              ),
            ),
            const SizedBox(width: 8),
-@@ -207,25 +194,12 @@ class SelectionActionBar extends ConsumerWidget {
+@@ -207,24 +208,15 @@ class SelectionActionBar extends ConsumerWidget {
              child: _ActionKey(
                icon: allPinned ? AppIcons.pinActive : AppIcons.pin,
                label: allPinned ? l10n.shellUnpin : l10n.commonPin,
@@ -4245,11 +5348,13 @@ index 772d9f275209d3b8f4411bec750cb8c4eb6c90c8..6dd6b8a13956ab058f44f0ed3789e773
 -                destructive: true,
 -                busy: busy,
 -              ),
--            ),
-+            child: _ActionKey(icon: AppIcons.archive, label: l10n.shellArchive, onTap: none ? null : onArchive),
++            child: _ActionKey(
++              icon: AppIcons.archive,
++              label: l10n.shellArchive,
++              onTap: none || hasTerminal ? null : onArchive,
+             ),
            ),
          ],
-       ),
 diff --git a/app/lib/ui/shell/drawer/session_deletion.dart b/app/lib/ui/shell/drawer/session_deletion.dart
 index 24a0515112776457cceafac064c5c9938a4f781c..46dcb1f7fa52bea46ab1c6895a4ef8fcc9924ba9 100644
 --- a/app/lib/ui/shell/drawer/session_deletion.dart
@@ -4628,7 +5733,7 @@ index 9d8f4b5d78d94a4357aecb747c3ab63e22c9c65c..26720f442926688c367686c06b48663b
        }
        if (action != _ArchivedAction.restore || !owned()) return;
 diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
-index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8556f360e 100644
+index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..985dab814cf8db240036a8240f65fe7b9a3674cd 100644
 --- a/app/lib/ui/shell/sessions_drawer.dart
 +++ b/app/lib/ui/shell/sessions_drawer.dart
 @@ -22,6 +22,7 @@ import '../../state/hosts_state.dart';
@@ -4702,7 +5807,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
                              )
                            : const SizedBox.shrink(),
                      ),
-@@ -521,9 +527,92 @@ class _SessionList extends ConsumerWidget {
+@@ -521,9 +527,131 @@ class _SessionList extends ConsumerWidget {
            _showActions(context, ref, s);
          }
        },
@@ -4720,6 +5825,10 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
 +  Future<void> _showTerminalActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
 +    final l10n = context.l10n;
 +    final title = sessionTitle(s);
++    final workspaces = ref.read(workspacesProvider);
++    final organization = ref.read(drawerOrganizationProvider);
++    final pinned = organization.isPinned(s.sessionId);
++    final inFolder = organization.folderIdFor(s.sessionId) != null;
 +    final action = await showAppSheet<String>(
 +      context,
 +      builder: (sheet) => SafeArea(
@@ -4732,11 +5841,30 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
 +              SheetTitleBar(title),
 +              SheetGroup(
 +                children: [
++                  if (workspaces.ready)
++                    ListPageRow(
++                      icon: pinned ? AppIcons.pinActive : AppIcons.pin,
++                      title: pinned ? l10n.shellUnpin : l10n.commonPin,
++                      chevron: false,
++                      onTap: () => Navigator.of(sheet).pop(pinned ? 'unpin' : 'pin'),
++                    ),
 +                  ListPageRow(
 +                    icon: AppIcons.rename,
 +                    title: l10n.commonRename,
 +                    chevron: false,
 +                    onTap: () => Navigator.of(sheet).pop('rename'),
++                  ),
++                  ListPageRow(
++                    icon: AppIcons.moveToFolder,
++                    title: inFolder ? l10n.shellMoveToOtherFolder : l10n.shellMoveToFolder,
++                    chevron: false,
++                    onTap: () => Navigator.of(sheet).pop('folder'),
++                  ),
++                  ListPageRow(
++                    icon: AppIcons.multiSelect,
++                    title: l10n.shellMultiSelect,
++                    chevron: false,
++                    onTap: () => Navigator.of(sheet).pop('select'),
 +                  ),
 +                  ListPageRow(
 +                    icon: AppIcons.delete,
@@ -4756,6 +5884,18 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
 +    if (!context.mounted || action == null) return;
 +    final messenger = ScaffoldMessenger.maybeOf(context);
 +    switch (action) {
++      case 'pin' || 'unpin':
++        try {
++          final notifier = ref.read(workspacesProvider.notifier);
++          for (final id in organization.pinTargets(s.sessionId)) {
++            if (!context.mounted) return;
++            await (action == 'pin' ? notifier.pinSession(id) : notifier.unpinSession(id));
++          }
++        } catch (_) {
++          messenger?.showSnackBar(
++            SnackBar(content: Text(action == 'pin' ? appL10n.shellPinFailed : appL10n.shellUnpinFailed)),
++          );
++        }
 +      case 'rename':
 +        final next = await _askTitle(context, s.title?.trim() ?? '');
 +        if (next == null || next.isEmpty || next == s.title) return;
@@ -4764,6 +5904,10 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
 +        } catch (_) {
 +          messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
 +        }
++      case 'folder':
++        await moveToFolderFlow(context, ref, [s.sessionId]);
++      case 'select':
++        ref.read(drawerSelectionProvider.notifier).start(s.sessionId);
 +      case 'delete':
 +        final ok = await showAppDialog<bool>(
 +          context: context,
@@ -4795,7 +5939,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
    Future<void> _showActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
      // Consent belongs to the host/generation present before the action sheet.
      final owner = captureSessionDeletionOwner(ref);
-@@ -592,13 +681,6 @@ class _SessionList extends ConsumerWidget {
+@@ -592,13 +720,6 @@ class _SessionList extends ConsumerWidget {
                        subtitle: Text(context.l10n.shellArchiveStopsTurn),
                        onTap: () => Navigator.pop(sheet, 'archive'),
                      ),
@@ -4809,7 +5953,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..96ecffc6ff60e0d6d60483ca9ab3a1c8
                    ],
                  ),
                  const SizedBox(height: 12),
-@@ -637,10 +719,6 @@ class _SessionList extends ConsumerWidget {
+@@ -637,10 +758,6 @@ class _SessionList extends ConsumerWidget {
          } catch (_) {
            messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
          }
@@ -5127,6 +6271,24 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..05d27dc1613b426c7df6444c3987e0a3
  enum _TerminalInputAction { keyboard, paste }
  
  /// 输入 · 重命名 · 新建终端(选 Shell) · 关闭终端.
+diff --git a/app/test/agents/team_page_test.dart b/app/test/agents/team_page_test.dart
+index 8311adddca750f0046c43eb84776b4d7c2fe6e22..437f497ad80585c82457c7f7887836ed6c62782a 100644
+--- a/app/test/agents/team_page_test.dart
++++ b/app/test/agents/team_page_test.dart
+@@ -166,10 +166,10 @@ void main() {
+     expect(find.text('开启团队'), findsNothing);
+   });
+ 
+-  testWidgets('a host without the bundle says so, nothing to press', (tester) async {
++  testWidgets('a host without the bundle offers the built-in switch', (tester) async {
+     await _pump(tester, installed: FakeInstalled(const []));
+-    expect(find.text('这台主机没有智能体团队'), findsOneWidget);
+-    expect(find.byType(FilledButton), findsNothing);
++    expect(find.text('智能体团队未开启'), findsOneWidget);
++    expect(find.text('开启团队'), findsOneWidget);
+   });
+ 
+   goldenTall('team_members', () => const TeamPage(), overrides: () => _overrides(team: sampleTeam()));
 diff --git a/app/test/chat/chat_screen_test.dart b/app/test/chat/chat_screen_test.dart
 index a014ae7e627683fd078b7c8b72a7d5a82ff1a481..deebf0b95f28265667f08cc1614b58f298c94a31 100644
 --- a/app/test/chat/chat_screen_test.dart
@@ -5538,6 +6700,216 @@ index 0000000000000000000000000000000000000000..198afe3541855a671dffc448f9d07839
 +    expect(find.byType(TerminalPage), findsNothing);
 +  });
 +}
+diff --git a/app/test/files/support/memory_workspace.dart b/app/test/files/support/memory_workspace.dart
+index 4c6c604337a33133a4217b2723ba068cbcfc2031..83a50ad6d3f64b433d085bf7619ecfd637a98967 100644
+--- a/app/test/files/support/memory_workspace.dart
++++ b/app/test/files/support/memory_workspace.dart
+@@ -178,6 +178,40 @@ class MemoryWorkspace implements WorkspaceSource {
+   /// How many watches are open on [path].
+   int watching(String path) => _watches[rel(path)]?.length ?? 0;
+ 
++  @override
++  bool get canCreateDirectories => true;
++
++  @override
++  Future<String> createDirectory(String parent, String name) async {
++    final dir = rel(parent);
++    _check('createDirectory ${dir.isEmpty ? name : '$dir/$name'}');
++    final child = dir.isEmpty ? name : '$dir/$name';
++    if (_allFolders.contains(child) || _files.keys.any((path) => path == child || path.startsWith('$child/'))) {
++      throw DshRemoteException(WorkspaceErrors.exists, 'already exists', {'path': child});
++    }
++    _folders.add(child);
++    _notify(dir, absent: false);
++    return '$root/$child';
++  }
++
++  @override
++  Future<bool> supportsTextWrite() async => true;
++
++  @override
++  Future<DshGoWorkspaceWrite> writeText(String path, String text, {required String expectedVersion}) async {
++    final file = rel(path);
++    _check('writeText $file');
++    final current = _files[file];
++    if (current == null) {
++      throw DshRemoteException('workspace-file/not-found', 'no entry', {'path': file});
++    }
++    if (_version(file) != expectedVersion) {
++      throw DshRemoteException('workspace-file/changed', 'changed', {'path': file});
++    }
++    write(file, text, at: _times[file]!.add(const Duration(minutes: 1)));
++    return DshGoWorkspaceWrite(version: _version(file), bytes: _files[file]!.length);
++  }
++
+   @override
+   Future<List<FileReferenceCandidate>> search(String query) async {
+     _check('search $query');
+diff --git a/app/test/plugins/market_install_boundaries_test.dart b/app/test/plugins/market_install_boundaries_test.dart
+index f67e272b743932fd61075df1084e216f84b4fee8..80981ff665dd6d284e25d6770f1e1024048f3581 100644
+--- a/app/test/plugins/market_install_boundaries_test.dart
++++ b/app/test/plugins/market_install_boundaries_test.dart
+@@ -31,6 +31,12 @@ void main() {
+     carrier.handlers['pluginManager/listBundles'] = (_) => sampleBundles;
+     carrier.handlers['pluginManager/installBundle'] = (_) => installResult(target: entry.name);
+     carrier.handlers['pluginManager/removeBundle'] = (_) => installResult(target: entry.name);
++    carrier.handlers['pluginManager/updateBundle'] = (_) => {
++      'from': '0.1.0',
++      'to': '0.2.0',
++      'step': 'install',
++      'result': installResult(target: entry.name),
++    };
+     container = ProviderContainer(
+       overrides: [
+         ...pluginOverrides(fakeHost(client), npmIntegrity: (_, _) => integrity.future),
+@@ -103,14 +109,16 @@ void main() {
+     expect(carrier.argsOf('pluginManager/removeBundle'), isEmpty);
+   });
+ 
+-  test('a verified update removes then installs the pinned version', () async {
++  test('a verified update goes through the atomic update API', () async {
+     final result = container.read(pluginInstallsProvider.notifier).install(marketInstallRequest(entry, replace: true));
+     integrity.complete(entry.listing!.integrity);
+     expect((await result).phase, PluginInstallPhase.succeeded);
+     expect(
+       carrier.calls.where((call) => call.$1.contains('Bundle') && !call.$1.contains('list')).map((call) => call.$1),
+-      ['pluginManager/removeBundle', 'pluginManager/installBundle'],
++      ['pluginManager/updateBundle'],
+     );
+-    expect(carrier.argsOf('pluginManager/installBundle').single['spec'], '@dsh-go/media@0.2.0');
++    final args = carrier.argsOf('pluginManager/updateBundle').single;
++    expect(args['name'], '@dsh-go/media');
++    expect(args['version'], '0.2.0');
+   });
+ }
+diff --git a/app/test/plugins/plugin_update_consent_owner_test.dart b/app/test/plugins/plugin_update_consent_owner_test.dart
+index 6e687b5daeb2624a8b381a1c64c55c3260af764d..506ed2c6eb920a04bee08981726215080a1758ba 100644
+--- a/app/test/plugins/plugin_update_consent_owner_test.dart
++++ b/app/test/plugins/plugin_update_consent_owner_test.dart
+@@ -47,6 +47,12 @@ void main() {
+           'application': 'applied',
+         };
+         carrier.handlers['pluginManager/installBundle'] = (_) => installResult(target: 'dsh-approval-gate');
++        carrier.handlers['pluginManager/updateBundle'] = (_) => {
++          'from': '0.3.0',
++          'to': '0.4.0',
++          'step': 'install',
++          'result': installResult(target: 'dsh-approval-gate'),
++        };
+       }
+       final ah = fakeHost(ac, label: 'A');
+       final bh = fakeHost(bc, kind: HostKind.ssh, label: 'B');
+@@ -77,7 +83,7 @@ void main() {
+       await tester.tap(find.widgetWithText(FilledButton, '更新到 0.4.0'));
+       await tester.pumpAndSettle();
+       expect(find.byType(AlertDialog), findsOneWidget);
+-      expect(find.textContaining('更新会先卸载 0.3.0，再装 0.4.0'), findsOneWidget);
++      expect(find.textContaining('把 0.3.0 更新到 0.4.0'), findsOneWidget);
+       if (['other', 'roundtrip', 'no-frame'].contains(mode)) {
+         c.read(activeHostProvider.notifier).select(HostRef.ssh('fake-host'));
+         c.read(switchConnectionProvider.notifier).set(bh);
+@@ -128,16 +134,23 @@ void main() {
+       }
+       List<String> writes(FakePluginCarrier carrier) => [
+         for (final (endpoint, _) in carrier.calls)
+-          if (endpoint == 'pluginManager/removeBundle' || endpoint == 'pluginManager/installBundle') endpoint,
++          if (endpoint == 'pluginManager/updateBundle' ||
++              endpoint == 'pluginManager/removeBundle' ||
++              endpoint == 'pluginManager/installBundle')
++            endpoint,
+       ];
+       expect(writes(b), isEmpty, reason: 'confirmation for A cannot remove/install B package');
+       final normal = ['same', 'refresh'].contains(mode);
+       expect(
+         writes(a),
+-        normal ? ['pluginManager/removeBundle', 'pluginManager/installBundle'] : isEmpty,
++        normal ? ['pluginManager/updateBundle'] : isEmpty,
+         reason: 'retired or cancelled confirmation cannot dispatch',
+       );
+-      if (normal) expect(a.argsOf('pluginManager/installBundle').single['spec'], 'dsh-approval-gate@0.4.0');
++      if (normal) {
++        final args = a.argsOf('pluginManager/updateBundle').single;
++        expect(args['name'], 'dsh-approval-gate');
++        expect(args['version'], '0.4.0');
++      }
+     });
+   }
+ }
+diff --git a/app/test/plugins/plugins_screen_test.dart b/app/test/plugins/plugins_screen_test.dart
+index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937fd101a7f 100644
+--- a/app/test/plugins/plugins_screen_test.dart
++++ b/app/test/plugins/plugins_screen_test.dart
+@@ -413,6 +413,17 @@ void main() {
+     });
+ 
+     testWidgets('an update blocked on build scripts, approved and retried, still asks for a restart', (tester) async {
++      carrier.handlers['pluginManager/updateBundle'] = (_) => {
++        'from': '0.3.0',
++        'to': '0.4.0',
++        'step': 'install',
++        'result': installResult(
++          application: 'failed',
++          kind: 'build-blocked',
++          pendingBuilds: ['esbuild'],
++          target: 'dsh-approval-gate',
++        ),
++      };
+       carrier.handlers['pluginManager/removeBundle'] = (_) {
+         carrier.handlers['pluginManager/listBundles'] = (_) => [
+           for (final b in sampleBundles)
+@@ -440,8 +451,13 @@ void main() {
+       await tester.pumpAndSettle();
+       await tester.tap(find.text('允许并重试'));
+       await tester.pumpAndSettle();
+-      expect(carrier.argsOf('pluginManager/removeBundle'), hasLength(1), reason: 'the retry only installs');
+-      expect(carrier.argsOf('pluginManager/installBundle'), hasLength(2));
++      expect(carrier.argsOf('pluginManager/updateBundle'), hasLength(1));
++      expect(
++        carrier.argsOf('pluginManager/removeBundle'),
++        hasLength(1),
++        reason: 'the approved retry uses the replace path',
++      );
++      expect(carrier.argsOf('pluginManager/installBundle'), hasLength(1));
+       expect(find.text('需要重启引擎'), findsOneWidget);
+       expect(find.text('重启引擎后「Approval Gate」生效，进行中的回复会中断。'), findsOneWidget);
+     });
+@@ -464,13 +480,12 @@ void main() {
+       testWidgets('update asks before removing the installed version, then asks for a restart: $remote', (
+         tester,
+       ) async {
+-        carrier.handlers['pluginManager/removeBundle'] = (_) => {
+-          'stage': 'remove',
+-          'target': 'dsh-approval-gate',
+-          'changed': true,
+-          'application': 'applied',
++        carrier.handlers['pluginManager/updateBundle'] = (_) => {
++          'from': '0.3.0',
++          'to': '0.4.0',
++          'step': 'install',
++          'result': installResult(target: 'dsh-approval-gate'),
+         };
+-        carrier.handlers['pluginManager/installBundle'] = (_) => installResult(target: 'dsh-approval-gate');
+         await pumpScreen(
+           tester,
+           tab: PluginsTab.market,
+@@ -480,7 +495,7 @@ void main() {
+         await tapSheetAction(tester, '更新到 0.4.0');
+         await tester.pumpAndSettle();
+         expect(find.text('更新「Approval Gate」？'), findsOneWidget);
+-        expect(find.textContaining('会先卸载 0.3.0，再装 0.4.0'), findsOneWidget);
++        expect(find.textContaining('把 0.3.0 更新到 0.4.0'), findsOneWidget);
+         // The dialog's button (the row's 更新 capsule sits under it).
+         await tester.tap(find.widgetWithText(FilledButton, '更新').last);
+         await tester.pumpAndSettle();
+@@ -488,7 +503,7 @@ void main() {
+           for (final (e, _) in carrier.calls)
+             if (e != 'pluginManager/listBundles') e,
+         ];
+-        expect(order, ['pluginManager/removeBundle', 'pluginManager/installBundle']);
++        expect(order, ['pluginManager/updateBundle']);
+         // The Host answered `applied`, but the running engine keeps the old
+         // code until it restarts: the restart offer appears, nothing restarts.
+         expect(find.text('已安装「Approval Gate」'), findsNothing);
 diff --git a/app/test/remote/remote_bootstrap_test.dart b/app/test/remote/remote_bootstrap_test.dart
 index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bfdb6dbafd 100644
 --- a/app/test/remote/remote_bootstrap_test.dart
@@ -6553,3 +7925,299 @@ index 0000000000000000000000000000000000000000..6a18805fd3353530e93b2d8df8616e32
 +    expect(cancels, 2);
 +  });
 +}
+diff --git a/packages/dsh_client/lib/src/agents_api.dart b/packages/dsh_client/lib/src/agents_api.dart
+index a7aa9d5f63ae51662252a1dcb1faef003bcc2c80..8d967a44f2a2836a552b4bf56127289da6c3a853 100644
+--- a/packages/dsh_client/lib/src/agents_api.dart
++++ b/packages/dsh_client/lib/src/agents_api.dart
+@@ -443,6 +443,16 @@ class TeamSnapshot {
+   bool get isEmpty => teammates.isEmpty && tasks.isEmpty;
+ }
+ 
++/// `agentTeams/setEnabled`: the Lead's Team selection.
++extension AgentTeamsApi on DshClient {
++  /// Turns the built-in Agent Teams service on or off for a root Session.
++  /// Unlike the historical bundle toggle, this needs no restart: the next
++  /// step sees the new policy and tools.
++  Future<void> setTeamEnabled(String sessionId, bool enabled) async {
++    await rpc.call('agentTeams/setEnabled', {'agentId': sessionId, 'enabled': enabled});
++  }
++}
++
+ /// One message a team member received in its inbox (`agent-message` source
+ /// whose first block is `Team message from <name>:`, or the historical
+ /// `team-message` source).
+diff --git a/packages/dsh_client/lib/src/dsh_go_api.dart b/packages/dsh_client/lib/src/dsh_go_api.dart
+index 3609dc890d8c0d9e13024aacc79bce7b8e9f0521..a6a4660094127957502664f6121e81e6d643480a 100644
+--- a/packages/dsh_client/lib/src/dsh_go_api.dart
++++ b/packages/dsh_client/lib/src/dsh_go_api.dart
+@@ -42,6 +42,7 @@ import 'session_api.dart';
+ const dshGoProtocol = 1;
+ 
+ const dshGoCapabilitiesPath = '/dsh-go/v1/capabilities';
++const dshGoWorkspaceWritePath = '/dsh-go/v1/workspace/write';
+ const dshGoContributionsPath = '/dsh-go/v1/contributions';
+ const dshGoViewsPath = '/dsh-go/v1/views';
+ const dshGoStreamPath = '/dsh-go/v1/stream';
+@@ -765,6 +766,30 @@ extension DshGoApi on DshClient {
+     return DshGoView.fromJson(json, pkg: pkg, id: id, bytes: response.body.length);
+   }
+ 
++  /// `POST /dsh-go/v1/workspace/write`: an exact-version text save inside a
++  /// Session's workspace. The bridge refuses paths outside that workspace and
++  /// stale versions; no arbitrary host file can be written from here.
++  Future<DshGoWorkspaceWrite> writeDshGoWorkspaceFile(
++    String sessionId,
++    String path,
++    String text,
++    String expectedVersion, {
++    Duration timeout = const Duration(seconds: 20),
++  }) async {
++    final response = await _dshGoConnection(dshGoWorkspaceWritePath).postJson(
++      dshGoWorkspaceWritePath,
++      {'sessionId': sessionId, 'path': path, 'text': text, 'expectedVersion': expectedVersion},
++      timeout: timeout,
++    );
++    if (response.statusCode != 200) throw _dshGoHttpError(dshGoWorkspaceWritePath, response);
++    final map = asMap(tryDecodeJson(response.text));
++    final version = asString(map?['version']);
++    if (version == null || version.isEmpty) {
++      throw const DshProtocolException('$dshGoWorkspaceWritePath: no version');
++    }
++    return DshGoWorkspaceWrite(version: version, bytes: asInt(map?['bytes']) ?? 0);
++  }
++
+   /// `POST /dsh-go/v1/invoke`. Throws [DshRemoteException] with the bridge's
+   /// code (`dsh-go/timeout`, `dsh-go/no-handler` …) when it refuses.
+   Future<DshGoInvokeResult> invokeDshGo(
+@@ -922,6 +947,14 @@ DshRemoteException _dshGoHttpError(String path, DshHttpResponse response) {
+ // Stream
+ // -----------------------------------------------------------------------------
+ 
++/// One accepted workspace text write.
++class DshGoWorkspaceWrite {
++  const DshGoWorkspaceWrite({required this.version, required this.bytes});
++
++  final String version;
++  final int bytes;
++}
++
+ /// What one subscription sees.
+ sealed class DshGoEvent {
+   const DshGoEvent();
+diff --git a/packages/dsh_client/lib/src/plugins_api.dart b/packages/dsh_client/lib/src/plugins_api.dart
+index f4d185d67cf0bf31ba0cf90b09f9777c9d2e9240..496e52107e65ce8e0c7e7fb51ca423af432c9bc5 100644
+--- a/packages/dsh_client/lib/src/plugins_api.dart
++++ b/packages/dsh_client/lib/src/plugins_api.dart
+@@ -362,6 +362,41 @@ class PluginPackageRun {
+ }
+ 
+ /// Result of install / remove / enable operations.
++/// `pluginManager/updateBundle`'s answer: the versions, the last step and its
++/// operation result. [restore] is present when HMR removed the old copy and
++/// put it back after the target failed.
++class PluginUpdateResult {
++  const PluginUpdateResult({
++    required this.from,
++    required this.to,
++    required this.step,
++    required this.operation,
++    this.restore,
++  });
++
++  factory PluginUpdateResult.fromJson(Object? json) {
++    final map = asMapOrEmpty(json);
++    final result = asMap(map['result']);
++    final restore = asMap(map['restore']);
++    final warnings = asStringList(map['warnings']);
++    return PluginUpdateResult(
++      from: asString(map['from']) ?? '',
++      to: asString(map['to']) ?? '',
++      step: asString(map['step']) ?? '',
++      operation: PluginOperationResult.fromJson({...?result, if (warnings.isNotEmpty) 'warnings': warnings}),
++      restore: restore == null ? null : PluginOperationResult.fromJson(restore),
++    );
++  }
++
++  final String from;
++  final String to;
++  final String step;
++  final PluginOperationResult operation;
++  final PluginOperationResult? restore;
++
++  bool get restored => restore?.succeeded ?? false;
++}
++
+ class PluginOperationResult {
+   const PluginOperationResult({
+     this.changed = false,
+@@ -669,6 +704,30 @@ extension PluginsApi on DshClient {
+     }),
+   );
+ 
++  /// `pluginManager/updateBundle`: atomic in-place replace for a registry or
++  /// Git bundle. The engine checks the target first, keeps the enabled
++  /// selection, and restores the old copy when HMR's target install fails.
++  Future<PluginUpdateResult> updateBundle(
++    String name,
++    String version, {
++    String? registry,
++    String? spec,
++    String? requestId,
++    Duration timeout = const Duration(minutes: 30),
++  }) async {
++    final options = <String, Object?>{
++      'registry': ?registry,
++      'spec': ?spec,
++      'requestId': ?requestId,
++    };
++    final value = await rpc.call('pluginManager/updateBundle', {
++      'name': name,
++      'version': version,
++      if (options.isNotEmpty) 'options': options,
++    }, timeout);
++    return PluginUpdateResult.fromJson(value);
++  }
++
+   /// `pluginManager/installBundle`. Resolves only after the whole run (pnpm
+   /// plus activation), so the call gets a long [timeout]; pass a
+   /// [requestId] to follow [pluginManagerEvents], [cancelInstall] or
+diff --git a/packages/dsh_client/test/agents_api_test.dart b/packages/dsh_client/test/agents_api_test.dart
+index ee9054766af9571c4b03994c0430fcbe827c1113..4e9c66ce8b77801292cc75d9726ae932cfe3a9cd 100644
+--- a/packages/dsh_client/test/agents_api_test.dart
++++ b/packages/dsh_client/test/agents_api_test.dart
+@@ -193,6 +193,18 @@ void main() {
+       expect(legacy.senderName, 'reviewer');
+       expect(legacy.text, 'looks good');
+     });
++
++    test('setTeamEnabled calls the built-in agentTeams service for the Lead', () async {
++      Map<String, Object?>? seen;
++      host.handlers['agentTeams/setEnabled'] = (args) {
++        seen = args;
++        return ok(null);
++      };
++      final client = await connect();
++      await client.setTeamEnabled(_parent, true);
++      expect(seen, {'agentId': _parent, 'enabled': true});
++      expect(host.rpcCalls.last['method'], 'agentTeams/setEnabled');
++    });
+   });
+ 
+   group('routing', () {
+diff --git a/runtime/bridge/dsh-go-bridge/lib/index.js b/runtime/bridge/dsh-go-bridge/lib/index.js
+index 0375c0d567e308cba3d3dbe3782272072454559f..f144280dc20079b7b7618ea2710c0d87bf68b593 100644
+--- a/runtime/bridge/dsh-go-bridge/lib/index.js
++++ b/runtime/bridge/dsh-go-bridge/lib/index.js
+@@ -44,7 +44,7 @@ const GUARD_PROBE_TTL_MS = 10000;
+ const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+ const CAPABILITIES = [
+   "inventory", "occupancy", "native-ui", "native-stream", "native-media", "native-files",
+-  "plugin-config", "session-deletion", "companion", "companion-prompt-context", "companion-recall", "companion-signals",
++  "plugin-config", "session-deletion", "workspace-write", "companion", "companion-prompt-context", "companion-recall", "companion-signals",
+   "speech",
+ ];
+ const ORIGINAL = Symbol.for("cordis.original");
+@@ -63,6 +63,9 @@ const int = (v) => Math.round(num(v));
+ 
+ const PLUGIN_CONFIG_BASE = `${PREFIX}/v1/plugin-config`;
+ const SESSIONS_ROOT = `${PREFIX}/v1/sessions`;
++const WORKSPACE_WRITE = `${PREFIX}/v1/workspace/write`;
++const WORKSPACE_WRITE_TEXT = 2 * 1024 * 1024;
++const WORKSPACE_WRITE_BODY = 4 * 1024 * 1024;
+ const SPEECH_ROOT = `${PREFIX}/v1/speech`;
+ const COMPANION_ROOT = `${PREFIX}/v1/companion`;
+ const COMPANION_TASKS_ROOT = `${COMPANION_ROOT}/tasks`;
+@@ -530,6 +533,93 @@ export function apply(ctx, config) {
+       if (path === `${SESSIONS_ROOT}/deletion` || path === `${SESSIONS_ROOT}/delete`) {
+         if (await (await getSessionDeletion()).handle(req, res, path)) return;
+       }
++      if (path === WORKSPACE_WRITE) {
++        if (req.method !== "POST") {
++          req.resume();
++          return send(res, 405, { error: { code: "method-not-allowed", message: "Use POST." } });
++        }
++        if (String(req.headers["content-type"]).split(";", 1)[0].trim().toLowerCase() !== "application/json") {
++          req.resume();
++          return send(res, 415, { error: { code: "failed", message: "Content-Type must be application/json." } });
++        }
++        let body;
++        try {
++          body = JSON.parse((await readBody(req, WORKSPACE_WRITE_BODY)).toString("utf8"));
++        } catch (error) {
++          return send(res, error?.status === 413 ? 413 : 400, {
++            error: { code: error?.status === 413 ? "too-large" : "failed", message: "Expected a workspace write request." },
++          });
++        }
++        if (!isObject(body) || Object.keys(body).length !== 4
++          || typeof body.sessionId !== "string" || body.sessionId.length === 0 || body.sessionId.length > 256
++          || typeof body.path !== "string" || body.path.length === 0 || body.path.length > 4096
++          || typeof body.text !== "string" || body.text.includes("\u0000")
++          || typeof body.expectedVersion !== "string" || body.expectedVersion.length === 0 || body.expectedVersion.length > 256) {
++          return send(res, 400, { error: { code: "failed", message: "Expected {sessionId, path, text, expectedVersion}." } });
++        }
++        const textBytes = Buffer.byteLength(body.text, "utf8");
++        if (textBytes > WORKSPACE_WRITE_TEXT) {
++          return send(res, 413, { error: { code: "workspace-file/too-large", message: "Text exceeds the editor limit." } });
++        }
++        const fs = ctx.get("fs");
++        const registry = ctx.get("workspaceRegistry");
++        if (fs === undefined || registry === undefined) {
++          return send(res, 503, { error: { code: "workspace-file/unsupported", message: "Workspace writes are unavailable." } });
++        }
++        try {
++          let header;
++          try { header = await registry.readSessionHeader(body.sessionId); }
++          catch { return send(res, 404, { error: { code: "workspace-file/not-found", message: "Session was not found." } }); }
++          if (typeof header?.cwd !== "string" || header.cwd.length === 0) {
++            return send(res, 400, { error: { code: "workspace-file/not-found", message: "Session has no working directory." } });
++          }
++          const root = await fs.resolve(header.cwd);
++          const target = await fs.resolve(body.path, { cwd: header.cwd });
++          if (!fs.contains(root, target)) {
++            return send(res, 403, { error: { code: "workspace-file/outside-workspace", message: "Path is outside the workspace." } });
++          }
++          const info = await fs.stat(target);
++          if (info === undefined) {
++            return send(res, 404, { error: { code: "workspace-file/not-found", message: "File was not found." } });
++          }
++          if (info.type !== "file") {
++            return send(res, 400, { error: { code: "workspace-file/not-file", message: "Target is not a regular file." } });
++          }
++          if (info.size !== undefined && info.size > WORKSPACE_WRITE_TEXT) {
++            return send(res, 413, { error: { code: "workspace-file/too-large", message: "File exceeds the editor limit." } });
++          }
++          if (info.version !== body.expectedVersion) {
++            return send(res, 409, { error: { code: "workspace-file/changed", message: "File changed since it was read." } });
++          }
++          const current = await fs.readText(target);
++          const crlf = current.includes("\r\n");
++          const normalized = body.text.replaceAll("\r\n", "\n");
++          const content = crlf ? normalized.replaceAll("\n", "\r\n") : normalized;
++          const outcome = await fs.writeText(
++            target,
++            content,
++            { kind: "replaceIfVersion", version: info.version },
++            undefined,
++            { mode: "workspace-write", workspaceRoot: header.cwd },
++          );
++          return send(res, 200, { version: outcome.version, bytes: Buffer.byteLength(content, "utf8") });
++        } catch (error) {
++          ctx.logger?.warn?.(`workspace write failed: ${error?.code ?? error?.name ?? "error"} ${error?.message ?? ""}`);
++          const code = error?.code;
++          const status = code === "FS_STALE_VERSION" ? 409
++            : code === "FS_NOT_FOUND" ? 404
++            : code === "FS_NOT_TEXT" ? 400
++            : code === "FS_TOO_LARGE" ? 413
++            : code === "FS_PERMISSION_DENIED" ? 403
++            : 500;
++          const failure = code === "FS_STALE_VERSION" ? "workspace-file/changed"
++            : code === "FS_NOT_FOUND" ? "workspace-file/not-found"
++            : code === "FS_NOT_TEXT" ? "workspace-file/not-text"
++            : code === "FS_TOO_LARGE" ? "workspace-file/too-large"
++            : "workspace-file/write-failed";
++          return send(res, status, { error: { code: failure, message: "Workspace write failed." } });
++        }
++      }
+       if (path === PLUGIN_CONFIG_BASE || path.startsWith(`${PLUGIN_CONFIG_BASE}/`)) {
+         if (req.method === "POST" && (req.aborted || (req.destroyed && !req.complete))) return;
+         if (await (await getPluginConfig()).handle(req, res, path)) return;

@@ -69,7 +69,7 @@
 | 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
 | SSH 主机、Termux OpenSSH、远程 Web | ✓ | v38 Geek Remote 页只列已保存 SSH 主机，点击后由 App UID 运行 Termux OpenSSH（app prefix 自带 openssh），首次信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，用密码 askpass、`HostKeyAlgorithms=ssh-ed25519` 和 `-N -T -L 127.0.0.1:<ephemeral>:127.0.0.1:8397` 打开远端官方 DSH Web；页面完整加载，关闭后本地 ssh 退出、远端 dsh 继续并可复用。v36 的 native managed SSH 仍保留给上游构建；Geek 版不再提供 DSH Remote 或主机切换状态。 |
 | 导出对话日志、分享、备份/恢复 | ◐ | v33 `/export` + Save to Downloads 得到 23,328 字节 ZIP（`session.v4.jsonl` 83 行）；v37 分享卡 PNG 1,170x1,082、`.dshgo`、HTML、Markdown、30 天加密链接（本机解密验证）和 `.dshgo` 回放/继续聊均通过。v38 Geek Remote 页移除了会话备份/恢复与配置分享入口；备份恢复只保留 v37 历史证据。 |
-| 手机控制/Android shell | ◐ | v45 后新增可选 `@dsh-go/phone-control` MCP 插件（不随 APK 打包）。root 下截图、UI dump、foreground 和 MCP 协议已通过；test1 已安装插件并启动独立 MCP 子进程（约 43.5 MB RSS）。无线 ADB 工具已接入（需 `android-tools` + 开发者模式），但真实配对/连接未验收；完整 tap/swipe/text、DSH 模型实际调用、ADBKeyboard 输入仍未验收。 |
+| 手机控制/Android shell | ◐ | v45 后新增可选 `@dsh-go/phone-control` MCP 插件（不随 APK 打包）。root 下截图、UI dump、foreground 和 MCP 协议已通过；test1 已安装插件并启动独立 MCP 子进程（约 43.5 MB RSS）。完整 tap/swipe/text、DSH 模型实际调用、非 root 回退和 ADBKeyboard 输入仍未验收。 |
 
 ## PRoot → Termux 对照
 

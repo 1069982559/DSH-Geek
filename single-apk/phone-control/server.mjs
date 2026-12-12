@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process';
 import { constants as fsConstants } from 'node:fs';
-import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const SERVER_NAME = 'android-control';
-const SERVER_VERSION = '0.2.0';
+const SERVER_VERSION = '0.1.1';
 const TMP = process.env.DSH_PHONE_MCP_TMP || join(homedir(), '.local/share/dsh-go/phone-mcp');
 const TIMEOUT = Number(process.env.DSH_PHONE_MCP_TIMEOUT_MS || 20_000);
 const MAX_BUFFER = 32 * 1024 * 1024;
@@ -38,8 +38,6 @@ const KEYCODES = {
 };
 
 const rootState = { checked: false, su: null, available: false };
-const adbState = { path: null, checked: false };
-let adbConfigCache;
 
 function q(value) {
   return `'${String(value).replaceAll("'", "'\\''")}'`;
@@ -107,21 +105,6 @@ async function run(file, args, { timeout = TIMEOUT } = {}) {
   }
 }
 
-async function runBuffer(file, args, { timeout = TIMEOUT } = {}) {
-  try {
-    const result = await execFileAsync(file, args, {
-      timeout,
-      maxBuffer: MAX_BUFFER,
-      encoding: 'buffer',
-      env: suEnv(),
-    });
-    return result.stdout;
-  } catch (error) {
-    const detail = [error?.stderr?.toString(), error?.stdout?.toString(), error?.message].filter(Boolean).join('\n').trim();
-    throw new Error(`${basename(file)} failed${detail ? `: ${detail}` : ''}`);
-  }
-}
-
 async function runAsRoot(command, args, options) {
   const su = await findSu();
   if (!su) throw new Error('root is not available: no su binary was found');
@@ -149,146 +132,9 @@ async function hasRoot() {
   return rootState.available;
 }
 
-async function findAdb() {
-  if (adbState.checked) return adbState.path;
-  adbState.checked = true;
-  const candidates = [
-    process.env.DSH_PHONE_ADB,
-    process.env.PREFIX ? `${process.env.PREFIX}/bin/adb` : null,
-    '/data/data/com.termux/files/usr/bin/adb',
-    '/data/data/com.dshtermux/files/usr/bin/adb',
-  ].filter(Boolean);
-  for (const path of candidates) {
-    if (await executable(path)) {
-      adbState.path = path;
-      return path;
-    }
-  }
-  try {
-    const { stdout } = await execFileAsync('which', ['adb'], { timeout: 3000 });
-    const path = stdout.trim().split('\n').find(Boolean);
-    if (path && await executable(path)) {
-      adbState.path = path;
-      return path;
-    }
-  } catch {}
-  adbState.path = '';
-  return '';
-}
-
-async function adbInfo() {
-  const path = await findAdb();
-  if (!path) {
-    return { path: null, version: null, devices: [], serial: null, hint: 'Install android-tools in Termux to use wireless ADB.' };
-  }
-  let version = '';
-  try { version = (await run(path, ['version'])).stdout.trim().split('\n')[0]; } catch {}
-  let devices = [];
-  try { devices = await adbDevices(); } catch {}
-  let serial = null;
-  try { serial = await adbSelectedSerial(); } catch {}
-  return { path, version, devices, serial };
-}
-
-async function adbDevices() {
-  const path = await findAdb();
-  if (!path) throw new Error('adb is not installed');
-  const { stdout } = await run(path, ['devices']);
-  const devices = [];
-  for (const line of stdout.split('\n').slice(1)) {
-    const [serial, state] = line.trim().split(/\s+/);
-    if (serial && state) devices.push({ serial, state });
-  }
-  return devices;
-}
-
-async function loadAdbConfig() {
-  if (adbConfigCache !== undefined) return adbConfigCache;
-  try {
-    adbConfigCache = JSON.parse(await readFile(join(TMP, 'adb.json'), 'utf8'));
-  } catch {
-    adbConfigCache = {};
-  }
-  return adbConfigCache;
-}
-
-async function saveAdbConfig(config) {
-  await ensureTmp();
-  adbConfigCache = config;
-  await writeFile(join(TMP, 'adb.json'), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
-}
-
-async function adbSelectedSerial() {
-  const path = await findAdb();
-  if (!path) return null;
-  const config = await loadAdbConfig();
-  let devices = await adbDevices();
-  const live = devices.filter((device) => device.state === 'device').map((device) => device.serial);
-  if (config.serial && live.includes(config.serial)) return config.serial;
-  if (config.host && config.port) {
-    const target = `${config.host}:${config.port}`;
-    if (!live.includes(target)) {
-      try { await run(path, ['connect', target]); } catch {}
-      devices = await adbDevices();
-    }
-    const connected = devices.filter((device) => device.state === 'device').map((device) => device.serial);
-    if (connected.includes(target)) return target;
-  }
-  if (live.length === 1) return live[0];
-  return null;
-}
-
-async function adbReady() {
-  try {
-    return (await adbSelectedSerial()) !== null;
-  } catch {
-    return false;
-  }
-}
-
-async function adbShell(command, args, options) {
-  const path = await findAdb();
-  const serial = await adbSelectedSerial();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  if (!serial) throw new Error('no wireless ADB device is connected; run phone_adb_connect first');
-  const remote = [command, ...args].map(q).join(' ');
-  return run(path, ['-s', serial, 'shell', remote], options);
-}
-
-async function adbExecOut(args, options) {
-  const path = await findAdb();
-  const serial = await adbSelectedSerial();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  if (!serial) throw new Error('no wireless ADB device is connected; run phone_adb_connect first');
-  return runBuffer(path, ['-s', serial, 'exec-out', ...args], options);
-}
-
-async function backendKind() {
-  if (await adbReady()) return 'adb';
-  if (await hasRoot()) return 'root';
-  return 'direct';
-}
-
 async function android(command, args, { forceRoot = false, timeout = TIMEOUT } = {}) {
-  const kind = await backendKind();
-  if (kind === 'adb') return adbShell(command, args, { timeout });
-  if (kind === 'root') return runAsRoot(command, args, { timeout });
-  if (forceRoot) throw new Error('root or wireless ADB is required for this action');
+  if (forceRoot || await hasRoot()) return runAsRoot(command, args, { timeout });
   return run(command, args, { timeout });
-}
-
-async function captureScreenshot(path) {
-  const kind = await backendKind();
-  if (kind === 'adb') {
-    const data = await adbExecOut(['screencap', '-p']);
-    await writeFile(path, data, { mode: 0o600 });
-    return;
-  }
-  if (kind === 'root') {
-    await runAsRoot('screencap', ['-p', path]);
-    return;
-  }
-  throw new Error('root or wireless ADB is required for screenshots');
 }
 
 async function ensureTmp() {
@@ -375,7 +221,6 @@ async function phoneInfo() {
     android: await prop('ro.build.version.release'),
     sdk: await prop('ro.build.version.sdk'),
     screen,
-    adb: await adbInfo(),
     tmp: TMP,
   });
 }
@@ -383,7 +228,7 @@ async function phoneInfo() {
 async function phoneScreenshot({ include_image = false } = {}) {
   const dir = await ensureTmp();
   const path = join(dir, `screen-${Date.now()}.png`);
-  await captureScreenshot(path);
+  await android('screencap', ['-p', path], { forceRoot: true });
   const info = await stat(path);
   const result = [{ type: 'text', text: JSON.stringify({ path, bytes: info.size }, null, 2) }];
   if (include_image) {
@@ -394,20 +239,10 @@ async function phoneScreenshot({ include_image = false } = {}) {
 }
 
 async function phoneUiDump({ raw = false, max_nodes = 160 } = {}) {
-  const kind = await backendKind();
-  let path;
-  let xml;
-  if (kind === 'adb') {
-    path = `/data/local/tmp/dsh-phone-ui-${process.pid}-${Date.now()}.xml`;
-    await adbShell('uiautomator', ['dump', '--compressed', path], { timeout: 25_000 });
-    xml = (await adbExecOut(['cat', path])).toString('utf8');
-    try { await adbShell('rm', ['-f', path]); } catch {}
-  } else {
-    const dir = await ensureTmp();
-    path = join(dir, `ui-${Date.now()}.xml`);
-    await android('uiautomator', ['dump', '--compressed', path], { forceRoot: true, timeout: 25_000 });
-    xml = await readFile(path, 'utf8');
-  }
+  const dir = await ensureTmp();
+  const path = join(dir, `ui-${Date.now()}.xml`);
+  await android('uiautomator', ['dump', '--compressed', path], { forceRoot: true, timeout: 25_000 });
+  const xml = await readFile(path, 'utf8');
   if (raw) return text(xml);
   return text({ path, nodes: parseUi(xml, Math.max(1, Math.min(500, Number(max_nodes) || 160))) });
 }
@@ -439,7 +274,7 @@ async function phoneKey({ key, long_press = false }) {
 
 async function adbKeyboardAvailable() {
   try {
-    const { stdout } = await android('pm', ['list', 'packages', 'com.android.adbkeyboard']);
+    const { stdout } = await run('pm', ['list', 'packages', 'com.android.adbkeyboard']);
     return stdout.trim().length > 0;
   } catch {
     return false;
@@ -493,108 +328,10 @@ async function phoneForeground() {
   return text({ focus, app });
 }
 
-async function phoneAdbStatus() {
-  return text(await adbInfo());
-}
-
-async function phoneAdbPair({ port, code, host = '127.0.0.1' } = {}) {
-  const path = await findAdb();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('port must be 1..65535');
-  const pairingCode = String(code ?? '').trim();
-  if (!pairingCode) throw new Error('pairing code is required');
-  const out = await run(path, ['pair', `${host}:${port}`, pairingCode], { timeout: 30_000 });
-  return text({ ok: true, output: out.stdout.trim(), stderr: out.stderr.trim() });
-}
-
-async function phoneAdbConnect({ port, host = '127.0.0.1' } = {}) {
-  const path = await findAdb();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('port must be 1..65535');
-  const target = `${host}:${port}`;
-  const out = await run(path, ['connect', target], { timeout: 30_000 });
-  const connected = `${out.stdout}\n${out.stderr}`.trim();
-  if (!/connected to|already connected/i.test(connected)) {
-    throw new Error(`adb connect failed: ${connected || 'no output'}`);
-  }
-  await saveAdbConfig({ host, port, serial: target });
-  return text({ ok: true, serial: target, output: out.stdout.trim(), stderr: out.stderr.trim() });
-}
-
-async function phoneAdbDisconnect() {
-  const path = await findAdb();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  const config = await loadAdbConfig();
-  const target = config.serial || (config.host && config.port ? `${config.host}:${config.port}` : null);
-  if (target) {
-    try { await run(path, ['disconnect', target]); } catch {}
-  }
-  await saveAdbConfig({});
-  return text({ ok: true, serial: null });
-}
-
-async function phoneAdbDiscover() {
-  const path = await findAdb();
-  if (!path) throw new Error('adb is not installed; install android-tools in Termux');
-  try {
-    const out = await run(path, ['mdns', 'services'], { timeout: 15_000 });
-    return text({ ok: true, output: out.stdout.trim(), stderr: out.stderr.trim() });
-  } catch (error) {
-    return text({ ok: false, error: error.message, hint: 'If adb mdns is unsupported, read the pairing and connect ports from Developer options > Wireless debugging on the phone.' });
-  }
-}
-
 const TOOLS = [
   {
-    name: 'phone_adb_status',
-    description: 'Report the adb binary/version, connected wireless devices, selected serial, and the saved connection. Install android-tools in Termux first.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: phoneAdbStatus,
-  },
-  {
-    name: 'phone_adb_pair',
-    description: 'Pair with Android wireless debugging. Use the pairing port and six-digit code shown in Developer options > Wireless debugging.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        port: { type: 'integer', minimum: 1, maximum: 65535 },
-        code: { type: 'string' },
-        host: { type: 'string', default: '127.0.0.1' },
-      },
-      required: ['port', 'code'],
-      additionalProperties: false,
-    },
-    run: phoneAdbPair,
-  },
-  {
-    name: 'phone_adb_connect',
-    description: 'Connect to Android wireless debugging on the given host/port. Usually 127.0.0.1 and the connect port shown in Developer options.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        port: { type: 'integer', minimum: 1, maximum: 65535 },
-        host: { type: 'string', default: '127.0.0.1' },
-      },
-      required: ['port'],
-      additionalProperties: false,
-    },
-    run: phoneAdbConnect,
-  },
-  {
-    name: 'phone_adb_disconnect',
-    description: 'Disconnect and clear the saved wireless ADB connection.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: phoneAdbDisconnect,
-  },
-  {
-    name: 'phone_adb_discover',
-    description: 'Try adb mdns discovery for wireless debugging pairing/connect services. Some adb builds do not support mdns.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: phoneAdbDiscover,
-  },
-  {
     name: 'phone_info',
-    description: 'Read Android model, version, screen geometry, root and ADB availability, and the server temp directory.',
+    description: 'Read Android model, version, screen geometry, root availability, and the server temp directory.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: phoneInfo,
   },

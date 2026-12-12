@@ -509,33 +509,6 @@ versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f95
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
 
 
-## Optional phone-control MCP plugin
-
-Post-v45, `single-apk/phone-control/` packages an Android control MCP server as
-the `@dsh-go/phone-control` DSH bundle. It does not change the APK, engine.zip,
-seam or restricted bridge: the plugin registers a local stdio server with
-`ctx.mcpManager`, and disabling/uninstalling the plugin unmounts it. Plugins
-shows it like any other bundle.
-
-The server exposes `phone_info`, `phone_screenshot`, `phone_ui_dump`,
-`phone_tap`, `phone_swipe`, `phone_key`, `phone_text`, `phone_open_app` and
-`phone_foreground`. With root it calls `su` + `screencap`/`uiautomator`/`input`/
-`am`/`wm`/`dumpsys`/`cmd`; without root only Termux-visible commands work and
-capture/injection fail with an explicit root error. It is a typed interface,
-not a raw shell. Non-ASCII input needs ADBKeyboard.
-
-Install the generated package with Plugins → local import, or:
-
-```sh
-dsh plugin --profile web add file:/absolute/path/dsh-go-phone-control-0.1.1.tgz
-```
-
-Artifact: `single-apk/phone-control/dsh-go-phone-control-0.1.1.tgz` (SHA-256
-`9bf3eadbdc00e9211f4820c665016ba053b2da52f39a37239a14f6a81230b5a5`).
-See the [v46 record](tests/v46-phone-mcp.txt). The MCP child was confirmed on
-test1 at about 43.5 MB RSS; DSH model tool calls and non-root UI control are not
-yet verified.
-
 ## v45 Cordis dynamic plugin switch
 
 v45 adds a local-only "Cordis dynamic plugins" master switch to Plugins,

@@ -104,3 +104,6 @@ packages/dsh_client/lib/src/dsh_go_api.dart
 packages/dsh_client/lib/src/plugins_api.dart
 packages/dsh_client/test/agents_api_test.dart
 runtime/bridge/dsh-go-bridge/lib/index.js
+app/lib/plugins/cordis/cordis_patch.dart
+app/lib/runtime/runtime_state.dart
+app/lib/state/settings_state.dart

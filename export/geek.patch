@@ -234,10 +234,10 @@ index 0000000000000000000000000000000000000000..40426b409bb1360e23dfbe896b801431
 +</manifest>
 diff --git a/app/android/app/src/geek/assets/termux-engine.js b/app/android/app/src/geek/assets/termux-engine.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..565eb7df406d371fbd7d63f30609f9051788966a
+index 0000000000000000000000000000000000000000..7a0edd7d78f550c5bcd9de78c35f8eb55a4c0fe5
 --- /dev/null
 +++ b/app/android/app/src/geek/assets/termux-engine.js
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,155 @@
 +// Fixed Termux RUN_COMMAND: node -e <this asset> <port> <peer> <proof>.
 +const net = require('node:net');
 +const fs = require('node:fs');
@@ -354,9 +354,22 @@ index 0000000000000000000000000000000000000000..565eb7df406d371fbd7d63f30609f905
 +    fs.mkdirSync(cwd, { recursive: true, mode: 0o700 });
 +    if (fs.existsSync(cwd + '/.env')) return stop();
 +    const pty = require(prefix + '/lib/dsh-termux/node_modules/node-pty');
++    const cordisPatch = data + '/cordis.patch.yml';
++    if (!fs.existsSync(cordisPatch)) {
++      fs.writeFileSync(cordisPatch, `- id: cordis-host-runner
++  disabled: true
++- id: cordis-inspect-providers
++  disabled: true
++- id: cordis-client-runner
++  disabled: true
++- id: ui-cordis
++  disabled: true
++`, { mode: 0o600 });
++    }
 +    engine = pty.spawn(prefix + '/bin/setpriv', ['--pdeathsig', 'KILL', prefix + '/bin/node',
 +      ...attachmentImport(data + '/engine'),
-+      prefix + '/lib/dsh-termux/lib/bin.js', '--profile', 'web', '--host', '127.0.0.1', '--port', '0', '--no-open'], {
++      prefix + '/lib/dsh-termux/lib/bin.js', '--profile', 'web', '--patch', cordisPatch,
++      '--host', '127.0.0.1', '--port', '0', '--no-open'], {
 +      cwd, env: { HOME: home, PREFIX: prefix, PATH: prefix + '/bin:/system/bin',
 +        SHELL: prefix + '/bin/bash', TMPDIR: process.env.TMPDIR || prefix + '/tmp', TERM: 'dumb',
 +        DSH_HOME: data + '/engine', DSH_AGENTS_HOME: data + '/agents', DSH_TELEMETRY_DISABLED: '1' },
@@ -1604,7 +1617,7 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
  }
  
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..9c504dfa31f38a3883346061091c132acfebd041 100644
+index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..c63e62838f9c026fceeb9b46b4e8a5b1d96e596a 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
 @@ -663,6 +663,7 @@
@@ -1642,7 +1655,7 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..9c504dfa31f38a3883346061091c132a
    "pluginsUninstalledRestartLocal": "Uninstalled “{title}”. Restart the engine to finish removing it.",
    "pluginsUninstalledRestartRemote": "Uninstalled “{title}”. Restart DSH on {host} to finish removing it.",
    "pluginsEnableFailed": "Couldn’t enable",
-@@ -5423,6 +5426,10 @@
+@@ -5423,6 +5426,19 @@
    "pluginsLoadUnreported": "Not reported",
    "pluginsLoadNoRuntimeDetail": "The host did not return the runtime error details. Check its engine logs.",
    "pluginsLoadRemoteLogs": "Check the engine logs on this host.",
@@ -1650,10 +1663,19 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..9c504dfa31f38a3883346061091c132a
 +  "pluginsNativeUi": "Plugin interfaces in the app",
 +  "pluginsNativeUiHint": "Off by default. Loads plugin panels, buttons and slots; complex interfaces use a web island.",
 +  "pluginsNativeUiSafe": "Unavailable in Safe mode",
++  "pluginsCordisDynamic": "Cordis dynamic plugins",
++  "pluginsCordisDynamicHint": "Off by default. DSH Web can create and run dynamic plugins only while this is on; toggling restarts the local engine.",
++  "pluginsCordisDynamicSafe": "Unavailable in Safe mode",
++  "pluginsCordisRestartTitle": "Restart the local engine?",
++  "pluginsCordisRestartBody": "Toggling Cordis dynamic plugins restarts the local engine, interrupts the current session, and clears running dynamic plugins.",
++  "pluginsCordisRestartConfirm": "Toggle and restart",
++  "pluginsCordisRestarted": "Cordis dynamic plugins toggled; the engine restarted",
++  "pluginsCordisSaved": "Saved; takes effect on the next engine start",
++  "pluginsCordisFailed": "Cordis setting did not apply: {error}",
    "plugslotsSurfaceComposerTools": "Plus panel tools",
    "plugslotsSurfaceSessionActions": "Chat actions",
    "plugslotsSurfaceTurnNote": "Turn notes",
-@@ -6659,6 +6666,21 @@
+@@ -6659,6 +6675,21 @@
    "shellPanelTodosLeft": "{count, plural, =1{1 more to-do} other{{count} more to-dos}}",
    "shellQuickPanel": "Shortcuts",
    "shellQuickPanelHint": "Change these in {path}",
@@ -1676,7 +1698,7 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..9c504dfa31f38a3883346061091c132a
    "speechReadAloudStop": "Stop reading",
    "speechReadSection": "Read aloud",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2ce0498d90caed07ec972bc8b59deba74c43559a..0027dd08e1d4fbe18354e19421e9a950a75de947 100644
+index 2ce0498d90caed07ec972bc8b59deba74c43559a..57f5988cf285e7874e6334f6b103c75bed08ab92 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
 @@ -1228,6 +1228,7 @@
@@ -1728,7 +1750,7 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..0027dd08e1d4fbe18354e19421e9a950
    "@pluginsUpdateVersionWarning": {
      "placeholders": {
        "from": {
-@@ -10332,6 +10342,10 @@
+@@ -10332,6 +10342,26 @@
    "pluginsLoadUnreported": "状态未报告",
    "pluginsLoadNoRuntimeDetail": "主机未返回运行时错误详情，请查看引擎日志。",
    "pluginsLoadRemoteLogs": "请在这台主机上查看引擎日志。",
@@ -1736,10 +1758,26 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..0027dd08e1d4fbe18354e19421e9a950
 +  "pluginsNativeUi": "插件原生界面",
 +  "pluginsNativeUiHint": "默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。",
 +  "pluginsNativeUiSafe": "安全模式下不可用",
++  "pluginsCordisDynamic": "Cordis 动态插件",
++  "pluginsCordisDynamicHint": "默认关闭。开启后 DSH Web 才能创建和运行动态插件；切换会重启本机引擎。",
++  "pluginsCordisDynamicSafe": "安全模式下不可用",
++  "pluginsCordisRestartTitle": "重启本机引擎？",
++  "pluginsCordisRestartBody": "切换 Cordis 动态插件会重启本机引擎，当前会话会中断，运行中的动态插件会被清空。",
++  "pluginsCordisRestartConfirm": "切换并重启",
++  "pluginsCordisRestarted": "已切换 Cordis 动态插件，引擎已重启",
++  "pluginsCordisSaved": "已保存，下次启动引擎生效",
++  "pluginsCordisFailed": "Cordis 设置未生效：{error}",
++  "@pluginsCordisFailed": {
++    "placeholders": {
++      "error": {
++        "type": "String"
++      }
++    }
++  },
    "plugslotsSurfaceComposerTools": "加号面板",
    "plugslotsSurfaceSessionActions": "对话操作",
    "plugslotsSurfaceTurnNote": "回合尾注",
-@@ -13101,6 +13115,49 @@
+@@ -13101,6 +13131,49 @@
        }
      }
    },
@@ -1790,7 +1828,7 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..0027dd08e1d4fbe18354e19421e9a950
    "speechReadAloudStop": "停止朗读",
    "speechReadSection": "朗读",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..b0b242ae30329c701b92e0db246e482066b6d7ff 100644
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..a24a2a94df35f03a8de8ed1624a1ae7594204721 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -4070,6 +4070,12 @@ abstract class L10n {
@@ -1848,7 +1886,7 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..b0b242ae30329c701b92e0db246e4820
    String pluginsUpdateVersionWarning(String from, String to);
  
    /// No description provided for @pluginsUninstalledRestartLocal.
-@@ -32652,6 +32670,30 @@ abstract class L10n {
+@@ -32652,6 +32670,84 @@ abstract class L10n {
    /// **'请在这台主机上查看引擎日志。'**
    String get pluginsLoadRemoteLogs;
  
@@ -1876,10 +1914,64 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..b0b242ae30329c701b92e0db246e4820
 +  /// **'安全模式下不可用'**
 +  String get pluginsNativeUiSafe;
 +
++  /// No description provided for @pluginsCordisDynamic.
++  ///
++  /// In zh, this message translates to:
++  /// **'Cordis 动态插件'**
++  String get pluginsCordisDynamic;
++
++  /// No description provided for @pluginsCordisDynamicHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'默认关闭。开启后 DSH Web 才能创建和运行动态插件；切换会重启本机引擎。'**
++  String get pluginsCordisDynamicHint;
++
++  /// No description provided for @pluginsCordisDynamicSafe.
++  ///
++  /// In zh, this message translates to:
++  /// **'安全模式下不可用'**
++  String get pluginsCordisDynamicSafe;
++
++  /// No description provided for @pluginsCordisRestartTitle.
++  ///
++  /// In zh, this message translates to:
++  /// **'重启本机引擎？'**
++  String get pluginsCordisRestartTitle;
++
++  /// No description provided for @pluginsCordisRestartBody.
++  ///
++  /// In zh, this message translates to:
++  /// **'切换 Cordis 动态插件会重启本机引擎，当前会话会中断，运行中的动态插件会被清空。'**
++  String get pluginsCordisRestartBody;
++
++  /// No description provided for @pluginsCordisRestartConfirm.
++  ///
++  /// In zh, this message translates to:
++  /// **'切换并重启'**
++  String get pluginsCordisRestartConfirm;
++
++  /// No description provided for @pluginsCordisRestarted.
++  ///
++  /// In zh, this message translates to:
++  /// **'已切换 Cordis 动态插件，引擎已重启'**
++  String get pluginsCordisRestarted;
++
++  /// No description provided for @pluginsCordisSaved.
++  ///
++  /// In zh, this message translates to:
++  /// **'已保存，下次启动引擎生效'**
++  String get pluginsCordisSaved;
++
++  /// No description provided for @pluginsCordisFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'Cordis 设置未生效：{error}'**
++  String pluginsCordisFailed(String error);
++
    /// No description provided for @plugslotsSurfaceComposerTools.
    ///
    /// In zh, this message translates to:
-@@ -40068,6 +40110,96 @@ abstract class L10n {
+@@ -40068,6 +40164,96 @@ abstract class L10n {
    /// **'在「{path}」里调整'**
    String shellQuickPanelHint(String path);
  
@@ -1977,7 +2069,7 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..b0b242ae30329c701b92e0db246e4820
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 5b1099a81584c6310f03c58d378af806226c9462..fe9a3b0497981af96f9891f135380e079b169283 100644
+index 5b1099a81584c6310f03c58d378af806226c9462..3353195ba391d22ef0030387b49f948182f32c67 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
 @@ -2279,6 +2279,9 @@ class L10nEn extends L10n {
@@ -2027,7 +2119,7 @@ index 5b1099a81584c6310f03c58d378af806226c9462..fe9a3b0497981af96f9891f135380e07
    }
  
    @override
-@@ -18613,6 +18624,19 @@ class L10nEn extends L10n {
+@@ -18613,6 +18624,50 @@ class L10nEn extends L10n {
    @override
    String get pluginsLoadRemoteLogs => 'Check the engine logs on this host.';
  
@@ -2044,10 +2136,41 @@ index 5b1099a81584c6310f03c58d378af806226c9462..fe9a3b0497981af96f9891f135380e07
 +  @override
 +  String get pluginsNativeUiSafe => 'Unavailable in Safe mode';
 +
++  @override
++  String get pluginsCordisDynamic => 'Cordis dynamic plugins';
++
++  @override
++  String get pluginsCordisDynamicHint =>
++      'Off by default. DSH Web can create and run dynamic plugins only while this is on; toggling restarts the local engine.';
++
++  @override
++  String get pluginsCordisDynamicSafe => 'Unavailable in Safe mode';
++
++  @override
++  String get pluginsCordisRestartTitle => 'Restart the local engine?';
++
++  @override
++  String get pluginsCordisRestartBody =>
++      'Toggling Cordis dynamic plugins restarts the local engine, interrupts the current session, and clears running dynamic plugins.';
++
++  @override
++  String get pluginsCordisRestartConfirm => 'Toggle and restart';
++
++  @override
++  String get pluginsCordisRestarted => 'Cordis dynamic plugins toggled; the engine restarted';
++
++  @override
++  String get pluginsCordisSaved => 'Saved; takes effect on the next engine start';
++
++  @override
++  String pluginsCordisFailed(String error) {
++    return 'Cordis setting did not apply: $error';
++  }
++
    @override
    String get plugslotsSurfaceComposerTools => 'Plus panel tools';
  
-@@ -23002,6 +23026,60 @@ class L10nEn extends L10n {
+@@ -23002,6 +23057,60 @@ class L10nEn extends L10n {
      return 'Change these in $path';
    }
  
@@ -2109,7 +2232,7 @@ index 5b1099a81584c6310f03c58d378af806226c9462..fe9a3b0497981af96f9891f135380e07
    String get speechReadAloud => 'Read aloud';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..84497b9ee9093c346a6644725cd55cc23b500ad2 100644
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..11564391e24a9456070fc2a385f1741e9d7fc68b 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
 @@ -2144,6 +2144,9 @@ class L10nZh extends L10n {
@@ -2159,7 +2282,7 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..84497b9ee9093c346a6644725cd55cc2
    }
  
    @override
-@@ -17690,6 +17701,18 @@ class L10nZh extends L10n {
+@@ -17690,6 +17701,47 @@ class L10nZh extends L10n {
    @override
    String get pluginsLoadRemoteLogs => '请在这台主机上查看引擎日志。';
  
@@ -2175,10 +2298,39 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..84497b9ee9093c346a6644725cd55cc2
 +  @override
 +  String get pluginsNativeUiSafe => '安全模式下不可用';
 +
++  @override
++  String get pluginsCordisDynamic => 'Cordis 动态插件';
++
++  @override
++  String get pluginsCordisDynamicHint => '默认关闭。开启后 DSH Web 才能创建和运行动态插件；切换会重启本机引擎。';
++
++  @override
++  String get pluginsCordisDynamicSafe => '安全模式下不可用';
++
++  @override
++  String get pluginsCordisRestartTitle => '重启本机引擎？';
++
++  @override
++  String get pluginsCordisRestartBody => '切换 Cordis 动态插件会重启本机引擎，当前会话会中断，运行中的动态插件会被清空。';
++
++  @override
++  String get pluginsCordisRestartConfirm => '切换并重启';
++
++  @override
++  String get pluginsCordisRestarted => '已切换 Cordis 动态插件，引擎已重启';
++
++  @override
++  String get pluginsCordisSaved => '已保存，下次启动引擎生效';
++
++  @override
++  String pluginsCordisFailed(String error) {
++    return 'Cordis 设置未生效：$error';
++  }
++
    @override
    String get plugslotsSurfaceComposerTools => '加号面板';
  
-@@ -21809,6 +21832,59 @@ class L10nZh extends L10n {
+@@ -21809,6 +21861,59 @@ class L10nZh extends L10n {
      return '在「$path」里调整';
    }
  
@@ -2289,7 +2441,7 @@ index 10a7dc06b84b393c119c7dd70b16e8e3930f422f..bda65c133df3cee5cc1b7cff74d094ce
  }
 \ No newline at end of file
 diff --git a/app/lib/l10n/parts/plugins_en.arb b/app/lib/l10n/parts/plugins_en.arb
-index 770b86a7f66eb632f260c81521bc450da65cec31..dd96e8717f98af4dbef1ecaa9f2df46f83be0fce 100644
+index 770b86a7f66eb632f260c81521bc450da65cec31..2249465373cf8f26d620effd5809f6385890c396 100644
 --- a/app/lib/l10n/parts/plugins_en.arb
 +++ b/app/lib/l10n/parts/plugins_en.arb
 @@ -123,6 +123,14 @@
@@ -2318,19 +2470,34 @@ index 770b86a7f66eb632f260c81521bc450da65cec31..dd96e8717f98af4dbef1ecaa9f2df46f
    "pluginsUninstalledRestartLocal": "Uninstalled “{title}”. Restart the engine to finish removing it.",
    "pluginsUninstalledRestartRemote": "Uninstalled “{title}”. Restart DSH on {host} to finish removing it.",
    "pluginsEnableFailed": "Couldn’t enable",
-@@ -377,5 +385,9 @@
+@@ -377,5 +385,25 @@
          "type": "int"
        }
      }
--  }
 +  },
 +  "pluginsCordisWebHint": "Managed in DSH Web",
 +  "pluginsNativeUi": "Plugin interfaces in the app",
 +  "pluginsNativeUiHint": "Off by default. Loads plugin panels, buttons and slots; complex interfaces use a web island.",
-+  "pluginsNativeUiSafe": "Unavailable in Safe mode"
++  "pluginsNativeUiSafe": "Unavailable in Safe mode",
++  "pluginsCordisDynamic": "Cordis dynamic plugins",
++  "pluginsCordisDynamicHint": "Off by default. DSH Web can create and run dynamic plugins only while this is on; toggling restarts the local engine.",
++  "pluginsCordisDynamicSafe": "Unavailable in Safe mode",
++  "pluginsCordisRestartTitle": "Restart the local engine?",
++  "pluginsCordisRestartBody": "Toggling Cordis dynamic plugins restarts the local engine, interrupts the current session, and clears running dynamic plugins.",
++  "pluginsCordisRestartConfirm": "Toggle and restart",
++  "pluginsCordisRestarted": "Cordis dynamic plugins toggled; the engine restarted",
++  "pluginsCordisSaved": "Saved; takes effect on the next engine start",
++  "pluginsCordisFailed": "Cordis setting did not apply: {error}",
++  "@pluginsCordisFailed": {
++    "placeholders": {
++      "error": {
++        "type": "String"
++      }
++    }
+   }
  }
 diff --git a/app/lib/l10n/parts/plugins_zh.arb b/app/lib/l10n/parts/plugins_zh.arb
-index 6fddc8034c296a067d095dcf552214784b795c0f..da10d20a9c90fade762ec44cff9cf2bc82069663 100644
+index 6fddc8034c296a067d095dcf552214784b795c0f..6674847263ef3ad91027730aaa2adfda545e7bd3 100644
 --- a/app/lib/l10n/parts/plugins_zh.arb
 +++ b/app/lib/l10n/parts/plugins_zh.arb
 @@ -244,6 +244,14 @@
@@ -2366,16 +2533,31 @@ index 6fddc8034c296a067d095dcf552214784b795c0f..da10d20a9c90fade762ec44cff9cf2bc
    "@pluginsUpdateVersionWarning": {
      "placeholders": {
        "from": {
-@@ -852,5 +860,9 @@
+@@ -852,5 +860,25 @@
          "type": "int"
        }
      }
--  }
 +  },
 +  "pluginsCordisWebHint": "在 DSH Web 管理",
 +  "pluginsNativeUi": "插件原生界面",
 +  "pluginsNativeUiHint": "默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。",
-+  "pluginsNativeUiSafe": "安全模式下不可用"
++  "pluginsNativeUiSafe": "安全模式下不可用",
++  "pluginsCordisDynamic": "Cordis 动态插件",
++  "pluginsCordisDynamicHint": "默认关闭。开启后 DSH Web 才能创建和运行动态插件；切换会重启本机引擎。",
++  "pluginsCordisDynamicSafe": "安全模式下不可用",
++  "pluginsCordisRestartTitle": "重启本机引擎？",
++  "pluginsCordisRestartBody": "切换 Cordis 动态插件会重启本机引擎，当前会话会中断，运行中的动态插件会被清空。",
++  "pluginsCordisRestartConfirm": "切换并重启",
++  "pluginsCordisRestarted": "已切换 Cordis 动态插件，引擎已重启",
++  "pluginsCordisSaved": "已保存，下次启动引擎生效",
++  "pluginsCordisFailed": "Cordis 设置未生效：{error}",
++  "@pluginsCordisFailed": {
++    "placeholders": {
++      "error": {
++        "type": "String"
++      }
++    }
+   }
  }
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
 index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..2070343402763cbf4f9ebb154f078cc8d9927464 100644
@@ -2974,6 +3156,118 @@ index 0000000000000000000000000000000000000000..ad4f95f4a25340831c62d57a74e331e3
 +    );
 +  }
 +}
+diff --git a/app/lib/plugins/cordis/cordis_patch.dart b/app/lib/plugins/cordis/cordis_patch.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c07f0cc07d191054d0b3249fb1572eed64aead8
+--- /dev/null
++++ b/app/lib/plugins/cordis/cordis_patch.dart
+@@ -0,0 +1,106 @@
++// The single APK's local switch for Cordis dynamic plugins. DSH is started by
++// termux-engine.js with this file as a --patch overlay; the switch writes it
++// before the engine starts, so the default is off even on the first launch.
++
++import 'dart:io';
++
++import '../../runtime/build_flags.dart';
++import '../../runtime/local_paths.dart';
++
++/// Name of the app-owned overlay beside the engine data.
++const cordisPatchName = 'cordis.patch.yml';
++
++/// Writes the overlay that matches [enabled]. `true` leaves an empty overlay,
++/// while `false` disables the Cordis host/client runners and Web panel.
++Future<void> writeCordisPatch({required bool enabled}) async {
++  if (!geekBuild) return;
++  final root = LocalPaths.root;
++  if (root == null || root.isEmpty) return;
++  final file = File('$root/$cordisPatchName');
++  final text = enabled ? '[]\n' : _offPatch();
++  final temp = File('${file.path}.tmp');
++  await temp.writeAsString(text, flush: true);
++  await temp.rename(file.path);
++}
++
++String _offPatch() {
++  final preset = _presetWithoutTool();
++  return [
++    '# dsh-app: managed by the Cordis dynamic plugin switch.',
++    '# Delete this file to let the app recreate it on the next engine start.',
++    '- id: cordis-host-runner',
++    '  disabled: true',
++    '- id: cordis-inspect-providers',
++    '  disabled: true',
++    '- id: cordis-client-runner',
++    '  disabled: true',
++    '- id: ui-cordis',
++    '  disabled: true',
++    if (preset != null) preset,
++    '',
++  ].join('\n');
++}
++
++/// The shipped Cordis agent preset without its inspect tool. The preset is a
++/// declaration, so a patch cannot disable one of its children by id: replacing
++/// `plugins` is the supported way. Reading the installed preset keeps this
++/// overlay in step when DSH adds or removes sibling tools; failure just leaves
++/// the four host rows above, which still turn dynamic plugins off.
++String? _presetWithoutTool() {
++  final path = _presetPath();
++  if (path == null) return null;
++  final String text;
++  try {
++    text = File(path).readAsStringSync();
++  } on FileSystemException {
++    return null;
++  }
++  final lines = text.split('\n');
++  final pluginsAt = lines.indexWhere((line) => RegExp(r'^\s+plugins:\s*$').hasMatch(line));
++  if (pluginsAt < 0) return null;
++  final pluginsIndent = _indent(lines[pluginsAt]);
++  var end = pluginsAt + 1;
++  while (end < lines.length) {
++    final line = lines[end];
++    if (line.trim().isNotEmpty && _indent(line) <= pluginsIndent) break;
++    end++;
++  }
++  final block = lines.sublist(pluginsAt + 1, end);
++  final toolAt = block.indexWhere((line) => RegExp(r'^\s*-\s*id:\s*tool-cordis\s*$').hasMatch(line));
++  if (toolAt < 0) return null;
++  final toolIndent = _indent(block[toolAt]);
++  var toolEnd = toolAt + 1;
++  while (toolEnd < block.length) {
++    final line = block[toolEnd];
++    if (line.trim().isNotEmpty && _indent(line) <= toolIndent) break;
++    toolEnd++;
++  }
++  block.removeRange(toolAt, toolEnd);
++  while (block.isNotEmpty && block.last.trim().isEmpty) {
++    block.removeLast();
++  }
++  if (block.isEmpty) return null;
++  return ['- id: preset-cordis', '  config:', '    id: cordis', '    order: 4', '    plugins:', ...block].join('\n');
++}
++
++int _indent(String line) {
++  var i = 0;
++  while (i < line.length && line.codeUnitAt(i) == 0x20) {
++    i++;
++  }
++  return i;
++}
++
++String? _presetPath() {
++  final env = Platform.environment['PREFIX'];
++  final prefixes = <String>[
++    if (env != null && env.isNotEmpty) env,
++    '/data/data/com.termux/files/usr',
++    '/data/data/com.dshtermux/files/usr',
++  ];
++  for (final prefix in prefixes) {
++    final path = '$prefix/lib/dsh-termux/node_modules/@deepseek-ai/dsh-web-app/presets/cordis.patch.yml';
++    if (File(path).existsSync()) return path;
++  }
++  return null;
++}
 diff --git a/app/lib/plugins/native/native_state.dart b/app/lib/plugins/native/native_state.dart
 index afadebd88b2362e68dd579d2a3aa779ac89608f3..fff4ec22a824b8219bc89395418615245a92319c 100644
 --- a/app/lib/plugins/native/native_state.dart
@@ -3558,6 +3852,39 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..d4976ce0ff744cf92b15aa3771d346af
      try {
        final root = await channel.invokeMethod<String>('guestRoot');
        if (root != null && root.startsWith('/')) _root = root;
+diff --git a/app/lib/runtime/runtime_state.dart b/app/lib/runtime/runtime_state.dart
+index 2699ac35037a64aaa6c11cbfc9aa5263c2f40e3e..de330a1ce54f3dbce7c3e9948134ada0e36fb9be 100644
+--- a/app/lib/runtime/runtime_state.dart
++++ b/app/lib/runtime/runtime_state.dart
+@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show MissingPluginException, PlatformExce
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../l10n/l10n.dart';
++import '../plugins/cordis/cordis_patch.dart';
+ import '../state/settings_state.dart';
+ import '../state/read_list_epoch.dart';
+ import 'background_protection.dart';
+@@ -189,16 +190,18 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
+   /// The API key is not passed here: it is written to DSH's own credential store
+   /// after connecting (see connection_state.dart), so it can change without a restart.
+   /// Keeps the current mode: in safe mode this starts safe mode again.
+-  Future<void> start() {
++  Future<void> start() async {
+     final settings = ref.read(settingsProvider);
++    await writeCordisPatch(enabled: settings.cordisPluginsEnabled);
+     return _startOrReopen(
+       () => _bridge.start(phoneStorage: settings.phoneStorage, visualReplies: settings.visualReplies),
+     );
+   }
+ 
+   /// Starts in [mode]; [EngineMode.normal] from safe mode begins the two-minute trial.
+-  Future<void> startIn(EngineMode mode) {
++  Future<void> startIn(EngineMode mode) async {
+     final settings = ref.read(settingsProvider);
++    await writeCordisPatch(enabled: settings.cordisPluginsEnabled);
+     return _startOrReopen(
+       () => _bridge.start(phoneStorage: settings.phoneStorage, visualReplies: settings.visualReplies, mode: mode),
+     );
 diff --git a/app/lib/share_code/guest_fs.dart b/app/lib/share_code/guest_fs.dart
 index 82e42c0f41e56a70961aa3ce6fdf2fcf3213eb69..3c674350ae6ccf1d7ab589cbb0657b4758b4ae92 100644
 --- a/app/lib/share_code/guest_fs.dart
@@ -4052,6 +4379,74 @@ index 94758c20d236ac6a56b499974f6ec240859f3037..8c8c4630dcb6b99e2013d82179dfa46d
      if (row == null || _deleted.contains(sessionId)) return 'inventory-changed';
      if (row.running) return 'session-active';
      if (_archiveLeases.any((p) => p.ids.contains(sessionId))) return 'archive-pending';
+diff --git a/app/lib/state/settings_state.dart b/app/lib/state/settings_state.dart
+index 1338ea90e6a44d8d5d8588f76280c6c1c20dcf33..44f14c6727dedf0e99c066d24bf05bfc61912ce1 100644
+--- a/app/lib/state/settings_state.dart
++++ b/app/lib/state/settings_state.dart
+@@ -26,6 +26,7 @@ class AppSettings {
+     this.chatTextScale = 1.0,
+     this.foldCompletedTurns = true,
+     this.visualReplies = true,
++    this.cordisPluginsEnabled = false,
+     this.customProviderIds = const {},
+     this.companionLightModel = 'deepseek-flash',
+     this.loaded = false,
+@@ -73,6 +74,10 @@ class AppSettings {
+   /// Off only drops the instructions; views that arrive are still drawn.
+   final bool visualReplies;
+ 
++  /// Whether the local engine may load Cordis dynamic plugin support. Off by
++  /// default in the single APK; changing it needs an engine restart.
++  final bool cordisPluginsEnabled;
++
+   /// Custom providers created on the local engine whose key is kept on the
+   /// phone ([ProviderKeyVault]). Known at launch, before the engine runs, so
+   /// the first-run gate can tell "has a model to talk to" without it.
+@@ -101,6 +106,7 @@ class AppSettings {
+     double? chatTextScale,
+     bool? foldCompletedTurns,
+     bool? visualReplies,
++    bool? cordisPluginsEnabled,
+     Set<String>? customProviderIds,
+     String? companionLightModel,
+     bool? loaded,
+@@ -118,6 +124,7 @@ class AppSettings {
+     chatTextScale: chatTextScale ?? this.chatTextScale,
+     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
+     visualReplies: visualReplies ?? this.visualReplies,
++    cordisPluginsEnabled: cordisPluginsEnabled ?? this.cordisPluginsEnabled,
+     customProviderIds: customProviderIds ?? this.customProviderIds,
+     companionLightModel: companionLightModel ?? this.companionLightModel,
+     loaded: loaded ?? this.loaded,
+@@ -145,6 +152,7 @@ class SettingsController extends Notifier<AppSettings> {
+   static const _chatTextScaleKey = 'chat_text_scale';
+   static const _foldTurnsKey = 'fold_completed_turns';
+   static const _visualRepliesKey = 'visual_replies';
++  static const _cordisPluginsKey = 'cordis_plugins_enabled';
+   static const _companionLightModelKey = 'companion_light_model';
+   static const _secure = AppSecureStorage();
+   late Future<void> _loaded;
+@@ -216,6 +224,7 @@ class SettingsController extends Notifier<AppSettings> {
+       chatTextScale: _knownScale(prefs?.getDouble(_chatTextScaleKey)),
+       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
+       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
++      cordisPluginsEnabled: prefs?.getBool(_cordisPluginsKey) ?? false,
+       customProviderIds: creds.providerIds,
+       companionLightModel: prefs?.getString(_companionLightModelKey) ?? const AppSettings().companionLightModel,
+       loaded: true,
+@@ -322,6 +331,12 @@ class SettingsController extends Notifier<AppSettings> {
+     state = state.copyWith(visualReplies: value);
+   }
+ 
++  Future<void> setCordisPluginsEnabled(bool value) async {
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setBool(_cordisPluginsKey, value);
++    state = state.copyWith(cordisPluginsEnabled: value);
++  }
++
+   Future<void> setWebPhoneLayout(bool value) async {
+     final prefs = await SharedPreferences.getInstance();
+     await prefs.setBool(_webPhoneLayoutKey, value);
 diff --git a/app/lib/state/terminal_sessions_state.dart b/app/lib/state/terminal_sessions_state.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..a4ebdc01aed97546f249bfb2177e5878540cfdc8
@@ -4945,23 +5340,27 @@ index 0b3f2ca8fd29f33c4eb7988c5a59cb1d8b51a1b3..900b3169bad7d5aeef7e6d77e9a3f1fd
            style: FilledButton.styleFrom(minimumSize: size),
            onPressed: () => unawaited(updateMarketEntry(context, entry, from: installed?.version)),
 diff --git a/app/lib/ui/plugins/plugins_screen.dart b/app/lib/ui/plugins/plugins_screen.dart
-index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb486e1fa28 100644
+index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..828493c6ed8fe79ed86494a982090a618183d41a 100644
 --- a/app/lib/ui/plugins/plugins_screen.dart
 +++ b/app/lib/ui/plugins/plugins_screen.dart
-@@ -5,21 +5,26 @@ import 'package:file_picker/file_picker.dart';
+@@ -5,21 +5,30 @@ import 'package:file_picker/file_picker.dart';
  import 'package:flutter/material.dart';
  import 'package:flutter_riverpod/flutter_riverpod.dart';
  
 +import '../../feel/feel.dart';
  import '../../l10n/l10n.dart';
++import '../../plugins/cordis/cordis_patch.dart';
  import '../../plugins/native/native_state.dart';
 +import '../../runtime/build_flags.dart';
++import '../../runtime/runtime_bridge.dart';
  import '../../runtime/runtime_state.dart';
  import '../../share_code/guest_fs.dart';
  import '../../state/android_features.dart';
++import '../../state/engine_control.dart';
  import '../../state/hosts_state.dart';
  import '../../state/plugins/local_plugin_archive.dart';
  import '../../state/plugins_state.dart';
++import '../../state/settings_state.dart';
 +import '../../state/web_target.dart';
  import '../common/app_dialog.dart';
  import '../common/ask_ai.dart';
@@ -4975,7 +5374,7 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb4
  import 'installed_tab.dart';
  import 'market_disclaimer.dart';
  import 'market_tab.dart';
-@@ -221,6 +226,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
+@@ -221,6 +230,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
          ),
        ],
        slivers: [
@@ -4989,7 +5388,7 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb4
          SliverToBoxAdapter(
            child: Padding(
              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-@@ -267,6 +279,43 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
+@@ -267,6 +283,124 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
    }
  }
  
@@ -5004,6 +5403,7 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb4
 +  Widget build(BuildContext context, WidgetRef ref) {
 +    final safe = ref.watch(localSafeModeProvider);
 +    final on = ref.watch(nativeUiActiveProvider);
++    final local = ref.watch(pluginHostProvider)?.isLocal ?? true;
 +    void set(bool value) => unawaited(ref.read(nativeUiEnabledProvider.notifier).set(value));
 +    return ListPageCard(
 +      children: [
@@ -5015,6 +5415,7 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb4
 +          chevron: true,
 +          onTap: () => openDshWeb(context, ref, target: const DshWebTarget(panel: DshWebPanel.cordis)),
 +        ),
++        if (local) _CordisSwitch(l10n: l10n),
 +        MergeSemantics(
 +          child: ListPageRow(
 +            key: const ValueKey('plugins-native-ui'),
@@ -5027,6 +5428,85 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb4
 +        ),
 +      ],
 +    );
++  }
++}
++
++/// The local-only Cordis dynamic plugin switch. Toggling restarts the engine
++/// because the enablement lives in a --patch overlay, evaluated at boot.
++class _CordisSwitch extends ConsumerStatefulWidget {
++  const _CordisSwitch({required this.l10n});
++
++  final L10n l10n;
++
++  @override
++  ConsumerState<_CordisSwitch> createState() => _CordisSwitchState();
++}
++
++class _CordisSwitchState extends ConsumerState<_CordisSwitch> {
++  bool _busy = false;
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = widget.l10n;
++    final safe = ref.watch(localSafeModeProvider);
++    final on = ref.watch(settingsProvider.select((s) => s.cordisPluginsEnabled));
++    final phase = ref.watch(localRuntimeProvider.select((s) => s.status.phase));
++    final running = phase == RuntimePhase.running || phase == RuntimePhase.starting || phase == RuntimePhase.stopping;
++    final enabled = !safe && !_busy;
++    return MergeSemantics(
++      child: ListPageRow(
++        key: const ValueKey('plugins-cordis-dynamic'),
++        icon: AppIcons.cordis,
++        title: l10n.pluginsCordisDynamic,
++        subtitle: safe ? l10n.pluginsCordisDynamicSafe : l10n.pluginsCordisDynamicHint,
++        onTap: enabled ? () => unawaited(_set(!on, running: running)) : null,
++        trailing: Switch.adaptive(
++          value: on,
++          onChanged: enabled ? (value) => unawaited(_set(value, running: running)) : null,
++        ),
++      ),
++    );
++  }
++
++  Future<void> _set(bool value, {required bool running}) async {
++    if (_busy) return;
++    final l10n = widget.l10n;
++    final previous = ref.read(settingsProvider).cordisPluginsEnabled;
++    if (running) {
++      final ok = await showAppDialog<bool>(
++        context: context,
++        builder: (dialog) => AlertDialog(
++          title: Text(l10n.pluginsCordisRestartTitle),
++          content: Text(l10n.pluginsCordisRestartBody),
++          actions: [
++            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
++            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.pluginsCordisRestartConfirm)),
++          ],
++        ),
++      );
++      if (ok != true || !mounted) return;
++    }
++    setState(() => _busy = true);
++    final messenger = ScaffoldMessenger.maybeOf(context);
++    try {
++      await ref.read(settingsProvider.notifier).setCordisPluginsEnabled(value);
++      await writeCordisPatch(enabled: value);
++      if (running) {
++        final restarted = await EngineControl.restart(ProviderScope.containerOf(context, listen: false));
++        if (!restarted) throw StateError('runtime_not_stopped');
++      }
++      messenger?.showSnackBar(SnackBar(content: Text(running ? l10n.pluginsCordisRestarted : l10n.pluginsCordisSaved)));
++    } on Object catch (error) {
++      await ref.read(settingsProvider.notifier).setCordisPluginsEnabled(previous);
++      try {
++        await writeCordisPatch(enabled: previous);
++      } on Object {
++        // Keep the original failure: the next start retries the overlay.
++      }
++      messenger?.showSnackBar(SnackBar(content: Text(l10n.pluginsCordisFailed('$error'))));
++    } finally {
++      if (mounted) setState(() => _busy = false);
++    }
 +  }
 +}
 +
@@ -7278,10 +7758,10 @@ index 6e687b5daeb2624a8b381a1c64c55c3260af764d..506ed2c6eb920a04bee0898172621508
    }
  }
 diff --git a/app/test/plugins/plugins_screen_test.dart b/app/test/plugins/plugins_screen_test.dart
-index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87c3345682 100644
+index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..b5fa6b7133014abd6b2747d8eab47cfd2477c433 100644
 --- a/app/test/plugins/plugins_screen_test.dart
 +++ b/app/test/plugins/plugins_screen_test.dart
-@@ -1,5 +1,7 @@
+@@ -1,9 +1,12 @@
  import 'dart:async';
  
 +import 'package:dsh_app/plugins/native/native_state.dart';
@@ -7289,15 +7769,30 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
  import 'package:dsh_app/state/android_features.dart';
  import 'package:dsh_app/state/connection_state.dart';
  import 'package:dsh_app/state/hosts_state.dart';
-@@ -13,6 +15,7 @@ import 'package:dsh_app/ui/theme/app_icons.dart';
+ import 'package:dsh_app/state/plugins_state.dart';
++import 'package:dsh_app/state/settings_state.dart';
+ import 'package:dsh_app/ui/plugins/installed_tab.dart';
+ import 'package:dsh_app/ui/plugins/market_disclaimer.dart';
+ import 'package:dsh_app/ui/plugins/market_tab.dart';
+@@ -13,7 +16,9 @@ import 'package:dsh_app/ui/theme/app_icons.dart';
  import 'package:dsh_client/dsh_client.dart';
  import 'package:flutter/material.dart';
  import 'package:flutter_riverpod/flutter_riverpod.dart';
 +import 'package:flutter_riverpod/misc.dart' show Override;
  import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
  
  import '../chat/support/harness.dart';
-@@ -35,10 +38,14 @@ void main() {
+ import 'support/fake_plugin_host.dart';
+@@ -23,6 +28,7 @@ void main() {
+   late DshClient client;
+ 
+   setUp(() {
++    SharedPreferences.setMockInitialValues({});
+     carrier = FakePluginCarrier();
+     client = DshClient.withCarrier(carrier);
+     carrier.handlers['pluginManager/listBundles'] = (_) => sampleBundles;
+@@ -35,10 +41,14 @@ void main() {
      PluginsTab tab = PluginsTab.installed,
      HostConnection? host,
      bool connected = true,
@@ -7313,7 +7808,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
      );
      await tester.pumpAndSettle();
    }
-@@ -413,6 +420,17 @@ void main() {
+@@ -413,6 +423,17 @@ void main() {
      });
  
      testWidgets('an update blocked on build scripts, approved and retried, still asks for a restart', (tester) async {
@@ -7331,7 +7826,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
        carrier.handlers['pluginManager/removeBundle'] = (_) {
          carrier.handlers['pluginManager/listBundles'] = (_) => [
            for (final b in sampleBundles)
-@@ -440,8 +458,13 @@ void main() {
+@@ -440,8 +461,13 @@ void main() {
        await tester.pumpAndSettle();
        await tester.tap(find.text('允许并重试'));
        await tester.pumpAndSettle();
@@ -7347,7 +7842,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
        expect(find.text('需要重启引擎'), findsOneWidget);
        expect(find.text('重启引擎后「Approval Gate」生效，进行中的回复会中断。'), findsOneWidget);
      });
-@@ -464,13 +487,12 @@ void main() {
+@@ -464,13 +490,12 @@ void main() {
        testWidgets('update asks before removing the installed version, then asks for a restart: $remote', (
          tester,
        ) async {
@@ -7366,7 +7861,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
          await pumpScreen(
            tester,
            tab: PluginsTab.market,
-@@ -480,7 +502,7 @@ void main() {
+@@ -480,7 +505,7 @@ void main() {
          await tapSheetAction(tester, '更新到 0.4.0');
          await tester.pumpAndSettle();
          expect(find.text('更新「Approval Gate」？'), findsOneWidget);
@@ -7375,7 +7870,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
          // The dialog's button (the row's 更新 capsule sits under it).
          await tester.tap(find.widgetWithText(FilledButton, '更新').last);
          await tester.pumpAndSettle();
-@@ -488,7 +510,7 @@ void main() {
+@@ -488,7 +513,7 @@ void main() {
            for (final (e, _) in carrier.calls)
              if (e != 'pluginManager/listBundles') e,
          ];
@@ -7384,21 +7879,39 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87
          // The Host answered `applied`, but the running engine keeps the old
          // code until it restarts: the restart offer appears, nothing restarts.
          expect(find.text('已安装「Approval Gate」'), findsNothing);
-@@ -550,4 +572,15 @@ void main() {
+@@ -550,4 +575,33 @@ void main() {
        expect(card('novel-writer'), findsOneWidget);
      });
    });
-+  testWidgets('single APK: Cordis opens DSH Web, native UI is opt-in', (tester) async {
++  testWidgets('single APK: the Cordis dynamic switch is local-only', (tester) async {
++    await pumpScreen(
++      tester,
++      host: fakeHost(client, kind: HostKind.ssh),
++      extraOverrides: [geekBuildProvider.overrideWithValue(true)],
++    );
++    expect(find.byKey(const ValueKey('plugins-cordis-web')), findsOneWidget);
++    expect(find.byKey(const ValueKey('plugins-cordis-dynamic')), findsNothing);
++  });
++
++  testWidgets('single APK: Cordis opens DSH Web, native UI and dynamic plugins are opt-in', (tester) async {
 +    await pumpScreen(tester, extraOverrides: [geekBuildProvider.overrideWithValue(true)]);
 +    expect(find.byKey(const ValueKey('plugins-cordis-web')), findsOneWidget);
++    expect(find.byKey(const ValueKey('plugins-cordis-dynamic')), findsOneWidget);
 +    expect(find.byKey(const ValueKey('plugins-native-ui')), findsOneWidget);
 +    final container = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
 +    expect(container.read(nativeUiEnabledProvider), isFalse);
 +    await tester.tap(find.text('插件原生界面'));
 +    await tester.pumpAndSettle();
 +    expect(container.read(nativeUiEnabledProvider), isTrue);
-+  });
 +
++    expect(container.read(settingsProvider).cordisPluginsEnabled, isFalse);
++    await tester.tap(
++      find.descendant(of: find.byKey(const ValueKey('plugins-cordis-dynamic')), matching: find.byType(Switch)),
++    );
++    await tester.pumpAndSettle();
++    expect(find.byType(AlertDialog), findsNothing);
++    expect(container.read(settingsProvider).cordisPluginsEnabled, isTrue);
++  });
  }
 diff --git a/app/test/remote/remote_bootstrap_test.dart b/app/test/remote/remote_bootstrap_test.dart
 index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bfdb6dbafd 100644

@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v44-plugin-ui.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v45-cordis-switch.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -508,6 +508,28 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
 
+
+## v45 Cordis dynamic plugin switch
+
+v45 adds a local-only "Cordis dynamic plugins" master switch to Plugins,
+default off. The app owns `~/.local/share/dsh-go/cordis.patch.yml`; the Termux
+launcher always passes it as a `--patch` overlay. While off it disables
+`cordis-host-runner`, `cordis-inspect-providers`, `cordis-client-runner` and
+`ui-cordis`, and replaces the shipped Cordis agent preset with the same preset
+without its `tool-cordis` child. While on the file is `[]`. The overlay is kept
+out of the profile's own `cordis.patch.yml`, so DSH Web settings and Last Known
+Good snapshots do not fight the switch. Toggling restarts the local engine after
+a confirmation; remote SSH/relay hosts are left to their own DSH Web and do not
+show the switch.
+
+The rebuilt APK is `build/DSH-Geek-single-v45-cordis-switch.apk`
+(SHA-256 `23fb13b5eabceae8d10a8941afff87b853309597afeaf0f8166afe61408deb21`,
+versionCode 45; donor `9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d`;
+libapp.so `aa7f634d804525a2c67329cb54c90037057962a5ac9568668648b866effbddfd`;
+app.dill `b51cb5aae1640d82e115c8ac0ae5f13f5debf4cf50f074145f51ca78bd0243fe`;
+engine.zip `c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068`;
+seam.tar.gz `a137d2e342e999964351d416f13b9f6d7291cf77831108726560e008b0c39c56`).
+See the [v45 record](tests/v45-cordis-switch.txt).
 
 ## v44 native plugin UI opt-in
 

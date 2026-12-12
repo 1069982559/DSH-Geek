@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="568" viewBox="0 0 1040 568" role="img" aria-labelledby="title desc">
-  <title id="title">DSH-Geek Single v44 frontend compatibility</title>
+  <title id="title">DSH-Geek Single v45 frontend compatibility</title>
   <desc id="desc">Evidence states: UI verified, backend only or partial, not connected, and not yet verified.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#273347" stroke-width="1"/></pattern>
@@ -8,7 +8,7 @@
   <rect width="1040" height="568" rx="18" fill="url(#grid)" opacity=".43"/>
   <g font-family="system-ui, sans-serif">
     <text x="40" y="44" fill="#9fb0c8" font-size="15" font-weight="700" letter-spacing="2">COMPATIBILITY SNAPSHOT</text>
-    <text x="40" y="88" fill="#f5f8fc" font-size="36" font-weight="700">DSH-Geek Single v44</text>
+    <text x="40" y="88" fill="#f5f8fc" font-size="36" font-weight="700">DSH-Geek Single v45</text>
     <text x="40" y="121" fill="#b8c7da" font-size="17">DSH Go 1.7.0 frontend  /  same-UID Termux backend  /  Android 15 ARM64 guest</text>
     <g font-size="17" fill="#dde6f2">
       <rect x="40" y="153" width="466" height="159" rx="11" fill="#192636" stroke="#538575"/>

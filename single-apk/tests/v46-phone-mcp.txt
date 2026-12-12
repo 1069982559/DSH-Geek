@@ -8,8 +8,8 @@ APK: unchanged v45
   SHA-256 23fb13b5eabceae8d10a8941afff87b853309597afeaf0f8166afe61408deb21
 
 Artifact
-- single-apk/phone-control/dsh-go-phone-control-0.1.1.tgz
-  SHA-256 9bf3eadbdc00e9211f4820c665016ba053b2da52f39a37239a14f6a81230b5a5
+- single-apk/phone-control/dsh-go-phone-control-0.2.0.tgz
+  SHA-256 8a8b529c576ccffa11f297940a2266460f4dd60138261fab5c65699af5cb193b
 
 Design
 - The phone control is an MCP server, not a new restricted-bridge route.
@@ -22,9 +22,13 @@ Design
   `phone_foreground`.
 - Root mode calls `su 0` (falling back to `su -c`) with `screencap`,
   `uiautomator dump`, `input`, `am`, `wm`, `dumpsys`, `cmd`, and `settings`.
-  Without root, only the commands Termux can run directly are attempted and
-  capture/injection return an explicit root error. Non-ASCII `phone_text`
-  requires ADBKeyboard.
+- v0.2.0 adds a wireless-ADB backend: `phone_adb_status`, `phone_adb_pair`,
+  `phone_adb_connect`, `phone_adb_disconnect`, and `phone_adb_discover`.
+  Backend order is a connected ADB device, then root, then direct Termux
+  commands. This needs `android-tools` in Termux and Developer options →
+  Wireless debugging on the phone.
+- Without either backend, capture/injection return an explicit error.
+  Non-ASCII `phone_text` requires ADBKeyboard.
 - No APK, engine.zip, seam, or restricted-bridge change was needed.
 
 Verification
@@ -32,14 +36,14 @@ Verification
   initialize, tools/list (9 tools), `phone_info`, `phone_screenshot`
   (535,079-byte PNG), `phone_ui_dump` (compact nodes), and
   `phone_foreground` all returned valid MCP results.
-- On test1, 0.1.1 was installed with
-  `dsh plugin --profile web add file:/data/local/tmp/phone-control-0.1.1.tgz`
+- On test1, 0.2.0 was installed with
+  `dsh plugin --profile web add file:/data/local/tmp/phone-control-0.2.0.tgz`
   as the app UID. The profile dependency and bundle selection include
   `@dsh-go/phone-control`; the native Plugins page shows it installed and
   enabled.
 - After starting the engine, the MCP child process was alive:
   `node …/profiles/web/node_modules/@dsh-go/phone-control/server.mjs`,
-  PPid = the DSH node process, RSS ≈ 43.5 MB.
+  PPid = the DSH node process. The 0.1.1 measurement was ≈ 43.5 MB RSS.
 - Root access on test1: `su 0 screencap` produced a 470,014-byte PNG and
   `su 0 uiautomator dump --compressed` produced a 9,577-byte UI tree with 27
   nodes. The same operations are what `phone_screenshot`/`phone_ui_dump` use.
@@ -49,6 +53,7 @@ Not yet verified
   is inferred from the plugin's mcpManager registration and the live child.
 - `phone_tap`, `phone_swipe`, `phone_text`, and `phone_open_app` were not
   exercised on test1 to avoid interrupting the acceptance guest.
-- Non-root operation and ADBKeyboard input are untested.
+- A real Android wireless-debugging pair/connect (including `127.0.0.1`
+  pairing/connect ports) and ADBKeyboard input are untested.
 - This is an optional plugin, not part of the v45 APK; uninstall it from
   Plugins to stop the child process and withdraw the tools.

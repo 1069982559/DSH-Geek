@@ -21,6 +21,9 @@ if git('rev-parse', 'HEAD').decode().strip() != rev:
     sys.exit('Unexpected upstream commit')
 changed = set(os.fsdecode(git('diff', '--no-renames', '--name-only', '-z', rev)).split('\0')[:-1])
 changed.update(os.fsdecode(git('ls-files', '-o', '--exclude-standard', '-z')).split('\0')[:-1])
+changed = {name for name in changed
+           if not (name.startswith('app/test/') and name.endswith('.png'))
+           and name not in {'app/pubspec.lock', 'packages/dsh_client/pubspec.lock'}}
 if changed - set(paths):
     sys.exit('Review upstream paths not in export/upstream-files before refreshing')
 objects = git('rev-parse', '--path-format=absolute', '--git-path', 'objects').decode().strip()
@@ -32,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git('read-tree', rev)
     for name in paths:
         p = src / name
-        if not name.startswith('app/') or p.resolve() != p or not p.is_file():
+        if not name.startswith(('app/', 'packages/dsh_client/', 'runtime/bridge/')) or p.resolve() != p or not p.is_file():
             sys.exit(f'Review missing or unsafe source: {name}')
         data = p.read_bytes()
         if b'\0' in data:

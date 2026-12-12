@@ -95,7 +95,7 @@ def restricted_bridge():
     # Preserve upstream read-only inventory + occupancy + guarded config/deletion handlers.
     # Do not mount native invocation, companion tasks, phone ownership, speech or WS routes.
     p = BRIDGE / 'lib/index.js'
-    if digest(p) != '5fac911f2da3d9fa61bb0e3443f07ecfe405db43ca3002e74b26db0867bf5c12':
+    if digest(p) != '5db0400ca87e4036ebe24f7e0eee048fba1ca11f9c755be4cbad64415012a1bb':
         raise ValueError('review restricted bridge against changed upstream')
     src = p.read_text()
     def cut(start, end, replacement=''):
@@ -103,7 +103,7 @@ def restricted_bridge():
         left = src.index(start)
         src = src[:left] + replacement + src[src.index(end, left):]
     cut('import { createUsage', 'export const name')
-    cut('const CAPABILITIES', 'const ORIGINAL', 'const CAPABILITIES = ["inventory", "occupancy", "plugin-config", "session-deletion"];\n')
+    cut('const CAPABILITIES', 'const ORIGINAL', 'const CAPABILITIES = ["inventory", "occupancy", "plugin-config", "session-deletion", "workspace-write"];\n')
     cut('  // Native plugin protocol:', '  ctx.inject(["webServer"]')
     cut('    const nativeRoutes', '    let pluginConfigPromise;', '    let pluginConfig;\n    let webDisposed = false;\n')
     cut('    const getSpeechRoutes', '    const handler = async')

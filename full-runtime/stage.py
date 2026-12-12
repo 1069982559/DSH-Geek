@@ -92,8 +92,8 @@ def package_files():
 
 
 def restricted_bridge():
-    # Preserve upstream read-only inventory + occupancy + guarded config/deletion handlers.
-    # Do not mount native invocation, companion tasks, phone ownership, speech or WS routes.
+    # Preserve upstream inventory + occupancy + native UI/stream + guarded config/deletion handlers.
+    # Do not mount companion tasks, phone ownership or speech routes.
     p = BRIDGE / 'lib/index.js'
     if digest(p) != '5db0400ca87e4036ebe24f7e0eee048fba1ca11f9c755be4cbad64415012a1bb':
         raise ValueError('review restricted bridge against changed upstream')
@@ -102,13 +102,39 @@ def restricted_bridge():
         nonlocal src
         left = src.index(start)
         src = src[:left] + replacement + src[src.index(end, left):]
-    cut('import { createUsage', 'export const name')
-    cut('const CAPABILITIES', 'const ORIGINAL', 'const CAPABILITIES = ["inventory", "occupancy", "plugin-config", "session-deletion", "workspace-write"];\n')
-    cut('  // Native plugin protocol:', '  ctx.inject(["webServer"]')
-    cut('    const nativeRoutes', '    let pluginConfigPromise;', '    let pluginConfig;\n    let webDisposed = false;\n')
-    cut('    const getSpeechRoutes', '    const handler = async')
+    cut('import { createCompanionScreenLines }', 'import { NativeCore }')
+    cut('const CAPABILITIES', 'const ORIGINAL', 'const CAPABILITIES = ["inventory", "occupancy", "native-ui", "native-stream", "plugin-config", "session-deletion", "workspace-write"];\n')
+    cut('  // Native plugin protocol:', '  ctx.inject(["webServer"]', '''  // Native plugin protocol: only the service and usage the app's UI needs.
+  const native = new NativeCore(ctx, effectiveLimits(options.native), VERSION);
+  ctx.effect(() => () => native.dispose(), "dsh-go-bridge: native core");
+  ctx.provide("dshGo", native.service);
+  const usage = createUsage();
+  ctx.on('session/event', (session, event) => usage.observe(event));
+  ctx.on("internal/plugin", () => native.markDirty());
+  let pluginConfig;
+  ctx.on("internal/status", (fiber) => { native.markDirty(); pluginConfig?.statusChanged(fiber); });
+
+''')
+    cut('    const getSpeechRoutes', '    const handler = async', '''    webCtx.effect(() => () => {
+      webDisposed = true;
+      pluginConfig = undefined;
+    }, "dsh-go-bridge: plugin config");
+    webCtx.effect(() => () => nativeRoutes.dispose(), "dsh-go-bridge: native routes");
+    webCtx.effect(() => webCtx.webServer.registerUpgrade({
+      path: STREAM_PATH,
+      handler: (req, socket, head) => {
+        const rejection = rejectionOf(webCtx, req);
+        if (rejection !== undefined) {
+          socket.end(`HTTP/1.1 ${rejection} ${STATUS_CODES[rejection]}\\r\\nConnection: close\\r\\nContent-Length: 0\\r\\n\\r\\n`);
+          return;
+        }
+        nativeRoutes.upgrade(req, socket, head);
+      },
+    }), "dsh-go-bridge: native stream");
+
+''')
     cut('      if (path === `${PREFIX}/v1/usage', '      if (path === `${SESSIONS_ROOT}')
-    cut('      if (path === SPEECH_ROOT', '      if (path === `${PREFIX}/v1/capabilities`)')
+    cut('      if (path === SPEECH_ROOT', '      if (path.startsWith(`${PREFIX}/v1/`)')
     return src
 
 
@@ -192,6 +218,9 @@ def stage(tmp):
                 manifest['exports'].pop('./companion/full-context')
                 data = json.dumps(manifest).encode()
             put('node_modules/dsh-go-bridge/' + name, data)
+        for p in sorted((BRIDGE / 'lib/native').glob('*.js')):
+            put('node_modules/dsh-go-bridge/lib/native/' + p.name, p.read_bytes())
+        put('node_modules/dsh-go-bridge/lib/usage.js', (BRIDGE / 'lib/usage.js').read_bytes())
         put(SEAM_PACKAGE, overlay[SEAM_PACKAGE])
         for n in ['owner.cjs', 'workbench.yml']:
             put(n, (HERE / n).read_bytes())

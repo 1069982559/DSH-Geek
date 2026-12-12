@@ -1604,10 +1604,56 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
  }
  
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..c1355832f08a773e5c6f401ed1f74ee5facff593 100644
+index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..9c504dfa31f38a3883346061091c132acfebd041 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -6659,6 +6659,21 @@
+@@ -663,6 +663,7 @@
+   "botsTeamDescription": "Agents work together on a shared task board",
+   "botsTeamEnabling": "Turning on…",
+   "botsTeamEnable": "Turn on team",
++  "botsTeamEnableFailed": "Couldn’t turn on the agent team. Try again.",
+   "botsMembersWorking": "{count, plural, =1{1 member working} other{{count} members working}}",
+   "botsTeamStandby": "All on standby",
+   "botsMembers": "Members",
+@@ -3228,6 +3229,7 @@
+   "fileUploadProgress": "Sending {done}/{total}: {name}",
+   "fileUploadDone": "Sent to the computer: {names}",
+   "fileUploadFailed": "Couldn’t send to the computer",
++  "fileEditChanged": "The file changed on disk. Your draft is kept; review it before saving again.",
+   "harmonyUnknownResults": "Some tool calls were interrupted with unknown outcomes (they may have run). Review them before using tools again.",
+   "harmonyUnknownResultsReview": "Review",
+   "harmonyUnknownResultsTitle": "These tool calls have unknown results",
+@@ -5178,6 +5180,7 @@
+   "pluginsBuildScriptWarning": "Scripts run with DSH’s permissions on {host} and can read/write files or access the network.\n\nAllow only if you trust this plugin.",
+   "pluginsThisDevice": "This device",
+   "pluginsAllowRetry": "Allow and retry",
++  "pluginsUpdateKeptOld": "Update to {version} failed. The previous version was kept.",
+   "pluginsUpdateNamed": "Update “{name}”?",
+   "pluginsUninstallNamed": "Uninstall “{title}”?",
+   "pluginsUninstallExplanation": "Removes the plugin from {host}. Its data and settings stay.",
+@@ -5393,8 +5396,8 @@
+   "pluginsGistPermissionNeeded": "Gist permission required",
+   "pluginsGenerateGistLink": "Create Gist link",
+   "pluginsShareQrCode": "Share code QR code",
+-  "pluginsUpdateCurrentWarning": "Uninstalls the current version before installing {to}.\n\nIf it fails, the plugin will be removed and must be reinstalled.",
+-  "pluginsUpdateVersionWarning": "Uninstalls {from} before installing {to}.\n\nIf it fails, the plugin will be removed and must be reinstalled.",
++  "pluginsUpdateCurrentWarning": "Checks {to} for compatibility before changing anything. If the target fails, the engine restores the previous version.",
++  "pluginsUpdateVersionWarning": "Updates {from} to {to}, checking compatibility first. If the target fails, the engine restores the previous version.",
+   "pluginsUninstalledRestartLocal": "Uninstalled “{title}”. Restart the engine to finish removing it.",
+   "pluginsUninstalledRestartRemote": "Uninstalled “{title}”. Restart DSH on {host} to finish removing it.",
+   "pluginsEnableFailed": "Couldn’t enable",
+@@ -5423,6 +5426,10 @@
+   "pluginsLoadUnreported": "Not reported",
+   "pluginsLoadNoRuntimeDetail": "The host did not return the runtime error details. Check its engine logs.",
+   "pluginsLoadRemoteLogs": "Check the engine logs on this host.",
++  "pluginsCordisWebHint": "Managed in DSH Web",
++  "pluginsNativeUi": "Plugin interfaces in the app",
++  "pluginsNativeUiHint": "Off by default. Loads plugin panels, buttons and slots; complex interfaces use a web island.",
++  "pluginsNativeUiSafe": "Unavailable in Safe mode",
+   "plugslotsSurfaceComposerTools": "Plus panel tools",
+   "plugslotsSurfaceSessionActions": "Chat actions",
+   "plugslotsSurfaceTurnNote": "Turn notes",
+@@ -6659,6 +6666,21 @@
    "shellPanelTodosLeft": "{count, plural, =1{1 more to-do} other{{count} more to-dos}}",
    "shellQuickPanel": "Shortcuts",
    "shellQuickPanelHint": "Change these in {path}",
@@ -1630,10 +1676,70 @@ index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..c1355832f08a773e5c6f401ed1f74ee5
    "speechReadAloudStop": "Stop reading",
    "speechReadSection": "Read aloud",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2ce0498d90caed07ec972bc8b59deba74c43559a..b101fb8b5162ab258a8e36d94763a7943cf30f38 100644
+index 2ce0498d90caed07ec972bc8b59deba74c43559a..0027dd08e1d4fbe18354e19421e9a950a75de947 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -13101,6 +13101,49 @@
+@@ -1228,6 +1228,7 @@
+   "botsTeamDescription": "多个智能体分工协作，共用一块任务板",
+   "botsTeamEnabling": "正在开启…",
+   "botsTeamEnable": "开启团队",
++  "botsTeamEnableFailed": "没能开启智能体团队，请重试",
+   "botsMembersWorking": "{count} 位成员在工作",
+   "@botsMembersWorking": {
+     "placeholders": {
+@@ -6335,6 +6336,7 @@
+     }
+   },
+   "fileUploadFailed": "没能传到电脑",
++  "fileEditChanged": "文件在磁盘上已有变化，草稿保留；请核对后再保存",
+   "harmonyUnknownResults": "有工具调用中断、结果未知（可能已执行）。先处理它们，才能继续在此对话调用工具。",
+   "harmonyUnknownResultsReview": "处理",
+   "harmonyUnknownResultsTitle": "这些工具调用的结果未知",
+@@ -9723,6 +9725,14 @@
+   },
+   "pluginsThisDevice": "这台设备",
+   "pluginsAllowRetry": "允许并重试",
++  "pluginsUpdateKeptOld": "更新到 {version} 失败，已保留原版本。",
++  "@pluginsUpdateKeptOld": {
++    "placeholders": {
++      "version": {
++        "type": "String"
++      }
++    }
++  },
+   "pluginsUpdateNamed": "更新「{name}」？",
+   "@pluginsUpdateNamed": {
+     "placeholders": {
+@@ -10193,7 +10203,7 @@
+   "pluginsGistPermissionNeeded": "需要 gist 权限",
+   "pluginsGenerateGistLink": "用 Gist 生成链接",
+   "pluginsShareQrCode": "分享码二维码",
+-  "pluginsUpdateCurrentWarning": "更新会先卸载当前版本，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
++  "pluginsUpdateCurrentWarning": "更新前先检查 {to} 是否兼容。目标安装失败时会恢复原版本。",
+   "@pluginsUpdateCurrentWarning": {
+     "placeholders": {
+       "to": {
+@@ -10201,7 +10211,7 @@
+       }
+     }
+   },
+-  "pluginsUpdateVersionWarning": "更新会先卸载 {from}，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
++  "pluginsUpdateVersionWarning": "把 {from} 更新到 {to}，先检查兼容性。目标安装失败时会恢复原版本。",
+   "@pluginsUpdateVersionWarning": {
+     "placeholders": {
+       "from": {
+@@ -10332,6 +10342,10 @@
+   "pluginsLoadUnreported": "状态未报告",
+   "pluginsLoadNoRuntimeDetail": "主机未返回运行时错误详情，请查看引擎日志。",
+   "pluginsLoadRemoteLogs": "请在这台主机上查看引擎日志。",
++  "pluginsCordisWebHint": "在 DSH Web 管理",
++  "pluginsNativeUi": "插件原生界面",
++  "pluginsNativeUiHint": "默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。",
++  "pluginsNativeUiSafe": "安全模式下不可用",
+   "plugslotsSurfaceComposerTools": "加号面板",
+   "plugslotsSurfaceSessionActions": "对话操作",
+   "plugslotsSurfaceTurnNote": "回合尾注",
+@@ -13101,6 +13115,49 @@
        }
      }
    },
@@ -1684,7 +1790,7 @@ index 2ce0498d90caed07ec972bc8b59deba74c43559a..b101fb8b5162ab258a8e36d94763a794
    "speechReadAloudStop": "停止朗读",
    "speechReadSection": "朗读",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..ddb8d2ee8474e7253630606a4d7cd168aaf8ca7c 100644
+index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..b0b242ae30329c701b92e0db246e482066b6d7ff 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -4070,6 +4070,12 @@ abstract class L10n {
@@ -1742,7 +1848,38 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..ddb8d2ee8474e7253630606a4d7cd168
    String pluginsUpdateVersionWarning(String from, String to);
  
    /// No description provided for @pluginsUninstalledRestartLocal.
-@@ -40068,6 +40086,96 @@ abstract class L10n {
+@@ -32652,6 +32670,30 @@ abstract class L10n {
+   /// **'请在这台主机上查看引擎日志。'**
+   String get pluginsLoadRemoteLogs;
+ 
++  /// No description provided for @pluginsCordisWebHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'在 DSH Web 管理'**
++  String get pluginsCordisWebHint;
++
++  /// No description provided for @pluginsNativeUi.
++  ///
++  /// In zh, this message translates to:
++  /// **'插件原生界面'**
++  String get pluginsNativeUi;
++
++  /// No description provided for @pluginsNativeUiHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。'**
++  String get pluginsNativeUiHint;
++
++  /// No description provided for @pluginsNativeUiSafe.
++  ///
++  /// In zh, this message translates to:
++  /// **'安全模式下不可用'**
++  String get pluginsNativeUiSafe;
++
+   /// No description provided for @plugslotsSurfaceComposerTools.
+   ///
+   /// In zh, this message translates to:
+@@ -40068,6 +40110,96 @@ abstract class L10n {
    /// **'在「{path}」里调整'**
    String shellQuickPanelHint(String path);
  
@@ -1840,7 +1977,7 @@ index aa7b8f92c50082c2e62b9b030fd9e025308e67c4..ddb8d2ee8474e7253630606a4d7cd168
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 5b1099a81584c6310f03c58d378af806226c9462..083cdfbcc268362fda69553757401c3c7457570c 100644
+index 5b1099a81584c6310f03c58d378af806226c9462..fe9a3b0497981af96f9891f135380e079b169283 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
 @@ -2279,6 +2279,9 @@ class L10nEn extends L10n {
@@ -1890,7 +2027,27 @@ index 5b1099a81584c6310f03c58d378af806226c9462..083cdfbcc268362fda69553757401c3c
    }
  
    @override
-@@ -23002,6 +23013,60 @@ class L10nEn extends L10n {
+@@ -18613,6 +18624,19 @@ class L10nEn extends L10n {
+   @override
+   String get pluginsLoadRemoteLogs => 'Check the engine logs on this host.';
+ 
++  @override
++  String get pluginsCordisWebHint => 'Managed in DSH Web';
++
++  @override
++  String get pluginsNativeUi => 'Plugin interfaces in the app';
++
++  @override
++  String get pluginsNativeUiHint =>
++      'Off by default. Loads plugin panels, buttons and slots; complex interfaces use a web island.';
++
++  @override
++  String get pluginsNativeUiSafe => 'Unavailable in Safe mode';
++
+   @override
+   String get plugslotsSurfaceComposerTools => 'Plus panel tools';
+ 
+@@ -23002,6 +23026,60 @@ class L10nEn extends L10n {
      return 'Change these in $path';
    }
  
@@ -1952,7 +2109,7 @@ index 5b1099a81584c6310f03c58d378af806226c9462..083cdfbcc268362fda69553757401c3c
    String get speechReadAloud => 'Read aloud';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..e00464116a8f07458f375522b8a1bb31f8286d4a 100644
+index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..84497b9ee9093c346a6644725cd55cc23b500ad2 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
 @@ -2144,6 +2144,9 @@ class L10nZh extends L10n {
@@ -2002,7 +2159,26 @@ index 3dd554512dae6d45ecc72f64ec31e0c7d6ad7d2b..e00464116a8f07458f375522b8a1bb31
    }
  
    @override
-@@ -21809,6 +21820,59 @@ class L10nZh extends L10n {
+@@ -17690,6 +17701,18 @@ class L10nZh extends L10n {
+   @override
+   String get pluginsLoadRemoteLogs => '请在这台主机上查看引擎日志。';
+ 
++  @override
++  String get pluginsCordisWebHint => '在 DSH Web 管理';
++
++  @override
++  String get pluginsNativeUi => '插件原生界面';
++
++  @override
++  String get pluginsNativeUiHint => '默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。';
++
++  @override
++  String get pluginsNativeUiSafe => '安全模式下不可用';
++
+   @override
+   String get plugslotsSurfaceComposerTools => '加号面板';
+ 
+@@ -21809,6 +21832,59 @@ class L10nZh extends L10n {
      return '在「$path」里调整';
    }
  
@@ -2113,7 +2289,7 @@ index 10a7dc06b84b393c119c7dd70b16e8e3930f422f..bda65c133df3cee5cc1b7cff74d094ce
  }
 \ No newline at end of file
 diff --git a/app/lib/l10n/parts/plugins_en.arb b/app/lib/l10n/parts/plugins_en.arb
-index 770b86a7f66eb632f260c81521bc450da65cec31..380e46b0e3b5c97deb23a6d27a6b93299bffe0de 100644
+index 770b86a7f66eb632f260c81521bc450da65cec31..dd96e8717f98af4dbef1ecaa9f2df46f83be0fce 100644
 --- a/app/lib/l10n/parts/plugins_en.arb
 +++ b/app/lib/l10n/parts/plugins_en.arb
 @@ -123,6 +123,14 @@
@@ -2142,8 +2318,19 @@ index 770b86a7f66eb632f260c81521bc450da65cec31..380e46b0e3b5c97deb23a6d27a6b9329
    "pluginsUninstalledRestartLocal": "Uninstalled “{title}”. Restart the engine to finish removing it.",
    "pluginsUninstalledRestartRemote": "Uninstalled “{title}”. Restart DSH on {host} to finish removing it.",
    "pluginsEnableFailed": "Couldn’t enable",
+@@ -377,5 +385,9 @@
+         "type": "int"
+       }
+     }
+-  }
++  },
++  "pluginsCordisWebHint": "Managed in DSH Web",
++  "pluginsNativeUi": "Plugin interfaces in the app",
++  "pluginsNativeUiHint": "Off by default. Loads plugin panels, buttons and slots; complex interfaces use a web island.",
++  "pluginsNativeUiSafe": "Unavailable in Safe mode"
+ }
 diff --git a/app/lib/l10n/parts/plugins_zh.arb b/app/lib/l10n/parts/plugins_zh.arb
-index 6fddc8034c296a067d095dcf552214784b795c0f..959ccc5c38d53d9459033444b99fb36202ac0d5e 100644
+index 6fddc8034c296a067d095dcf552214784b795c0f..da10d20a9c90fade762ec44cff9cf2bc82069663 100644
 --- a/app/lib/l10n/parts/plugins_zh.arb
 +++ b/app/lib/l10n/parts/plugins_zh.arb
 @@ -244,6 +244,14 @@
@@ -2179,6 +2366,17 @@ index 6fddc8034c296a067d095dcf552214784b795c0f..959ccc5c38d53d9459033444b99fb362
    "@pluginsUpdateVersionWarning": {
      "placeholders": {
        "from": {
+@@ -852,5 +860,9 @@
+         "type": "int"
+       }
+     }
+-  }
++  },
++  "pluginsCordisWebHint": "在 DSH Web 管理",
++  "pluginsNativeUi": "插件原生界面",
++  "pluginsNativeUiHint": "默认关闭。开启后载入插件面板、按钮和插槽；复杂界面用网页岛。",
++  "pluginsNativeUiSafe": "安全模式下不可用"
+ }
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
 index a4f1b03c608b13c72190d18c63cbb5ed9502e0b0..2070343402763cbf4f9ebb154f078cc8d9927464 100644
 --- a/app/lib/l10n/parts/shell_en.arb
@@ -2776,6 +2974,83 @@ index 0000000000000000000000000000000000000000..ad4f95f4a25340831c62d57a74e331e3
 +    );
 +  }
 +}
+diff --git a/app/lib/plugins/native/native_state.dart b/app/lib/plugins/native/native_state.dart
+index afadebd88b2362e68dd579d2a3aa779ac89608f3..fff4ec22a824b8219bc89395418615245a92319c 100644
+--- a/app/lib/plugins/native/native_state.dart
++++ b/app/lib/plugins/native/native_state.dart
+@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/app_info.dart';
+ import '../../state/connection_state.dart';
+ import '../../state/hosts_state.dart';
+@@ -139,6 +140,48 @@ final nativeBridgeProvider = Provider<NativeBridge?>((ref) {
+   return ClientNativeBridge(client);
+ });
+ 
++/// Whether the person turned on plugin interfaces in the app (the single APK
++/// asks once; the full build keeps them on). Persisted; the default is off.
++class NativeUiEnabled extends Notifier<bool> {
++  static const prefsKey = 'native_plugins.enabled';
++
++  @override
++  bool build() {
++    unawaited(_load());
++    return false;
++  }
++
++  Future<void> _load() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      final value = prefs.getBool(prefsKey);
++      if (value != null) state = value;
++    } catch (_) {
++      // No preferences backend (tests) or a corrupt value: keep the default.
++    }
++  }
++
++  Future<void> set(bool on) async {
++    state = on;
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setBool(prefsKey, on);
++    } catch (_) {
++      // Kept for this run.
++    }
++  }
++}
++
++final nativeUiEnabledProvider = NotifierProvider<NativeUiEnabled, bool>(NativeUiEnabled.new);
++
++/// Whether native plugin surfaces may run now: off by default in the single
++/// APK, and never in Safe mode.
++final nativeUiActiveProvider = Provider<bool>((ref) {
++  if (!ref.watch(geekBuildProvider)) return true;
++  if (ref.watch(localSafeModeProvider)) return false;
++  return ref.watch(nativeUiEnabledProvider);
++});
++
+ /// The last answer per client, for `If-None-Match`.
+ final _lastRead = Expando<DshGoContributions>('dshGoContributions');
+ 
+@@ -148,6 +191,7 @@ final _lastRead = Expando<DshGoContributions>('dshGoContributions');
+ /// the foreground — each time with `If-None-Match`, so an unchanged answer is
+ /// a 304 and the same object.
+ final nativeRawContributionsProvider = FutureProvider<DshGoContributions?>((ref) async {
++  if (!ref.watch(nativeUiActiveProvider)) return null;
+   final client = ref.watch(nativeBridgeProvider);
+   if (client == null) return null;
+   ref.watch(installedPluginsProvider.select((s) => s.value?.map((b) => '${b.name}:${b.enabled}').join(',')));
+@@ -231,6 +275,7 @@ final nativePluginTitleProvider = Provider.family<String, String>((ref, package)
+ /// leaves the foreground and catches up when the app comes back; `changed`
+ /// reads the contributions again.
+ final nativeStreamProvider = Provider<DshGoStream?>((ref) {
++  if (!ref.watch(nativeUiActiveProvider)) return null;
+   final bridge = ref.watch(nativeBridgeProvider);
+   if (bridge == null) return null;
+   final locale = ref.watch(nativeLocaleProvider);
 diff --git a/app/lib/remote/ssh/remote_bootstrap.dart b/app/lib/remote/ssh/remote_bootstrap.dart
 index 18b820fd6f682485c53bb672eb21886392d20bb7..998aba23619c9d67ea3ab073712c9d9ab051515d 100644
 --- a/app/lib/remote/ssh/remote_bootstrap.dart
@@ -3226,6 +3501,17 @@ index 0000000000000000000000000000000000000000..80c637f28bc538c0eccfb7058e2af362
 +  await server.close();
 +  return port;
 +}
+diff --git a/app/lib/runtime/build_flags.dart b/app/lib/runtime/build_flags.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbe979af7e7470197579b2a5a85004a76deefff6
+--- /dev/null
++++ b/app/lib/runtime/build_flags.dart
+@@ -0,0 +1,5 @@
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++const geekBuild = String.fromEnvironment('DSH_GEEK_BUILD') == '1';
++
++final geekBuildProvider = Provider<bool>((ref) => geekBuild);
 diff --git a/app/lib/runtime/local_paths.dart b/app/lib/runtime/local_paths.dart
 index e9b28e5afb21790218c668c2390ae36c3061d712..d4976ce0ff744cf92b15aa3771d346af6c53d329 100644
 --- a/app/lib/runtime/local_paths.dart
@@ -4369,6 +4655,40 @@ index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee16
  
  /// Readable answers from the saved tool result; no optimistic user message.
  class QuestionReplyCard extends StatelessWidget {
+diff --git a/app/lib/ui/features/feature_catalog.dart b/app/lib/ui/features/feature_catalog.dart
+index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..8b29e51831007d966970e1146f5d7075427dce94 100644
+--- a/app/lib/ui/features/feature_catalog.dart
++++ b/app/lib/ui/features/feature_catalog.dart
+@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
+ import '../../plugins/native/native_icons.dart';
+ import '../../plugins/native/native_state.dart';
+ import '../../plugins/seams/seams.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/android_features.dart';
+ import '../../state/plugins_state.dart';
+ import '../common/feature_tile.dart';
+@@ -291,13 +292,14 @@ final featureSections = <FeatureSection>[
+       tile: FeatureKind.plugins,
+       native: (_) => const PluginsScreen(),
+     ),
+-    FeatureItem.localized(
+-      id: 'cordis',
+-      title: (_) => 'Cordis',
+-      summary: (l10n) => l10n.catalogCordisSummary,
+-      icon: AppIcons.cordis,
+-      native: (id) => CordisPage(sessionId: id),
+-    ),
++    if (!geekBuild)
++      FeatureItem.localized(
++        id: 'cordis',
++        title: (_) => 'Cordis',
++        summary: (l10n) => l10n.catalogCordisSummary,
++        icon: AppIcons.cordis,
++        native: (id) => CordisPage(sessionId: id),
++      ),
+     FeatureItem.localized(
+       id: 'agent-team',
+       title: (l10n) => l10n.catalogAgentTeam,
 diff --git a/app/lib/ui/files/text_editor_page.dart b/app/lib/ui/files/text_editor_page.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..48778dc03a0fc901584b03ca0cb08082ed27ee90
@@ -4572,6 +4892,39 @@ index 95ff0ded08d3f7ebfd8a5f727815b076ffe0798c..bb88fc9f3a86af13a9c691cb0b1a0064
          ),
        ),
        if (!connected)
+diff --git a/app/lib/ui/plugins/islands/island_budget.dart b/app/lib/ui/plugins/islands/island_budget.dart
+index 4da17ad5423a865f499a318d1913ec8e6a82f8f1..27459a6867ba895fccaa7ab15f6295fea45d9539 100644
+--- a/app/lib/ui/plugins/islands/island_budget.dart
++++ b/app/lib/ui/plugins/islands/island_budget.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/foundation.dart';
+ 
+ import '../../../plugins/seams/seat_models.dart';
++import '../../../runtime/build_flags.dart';
+ import 'island_messages.dart';
+ import 'island_platform.dart';
+ 
+@@ -28,10 +29,10 @@ abstract final class IslandBudgetRules {
+ 
+   /// An island off screen stays warm this long (back and forth between a
+   /// page and its island costs no reload).
+-  static const hiddenGrace = Duration(seconds: 30);
++  static Duration get hiddenGrace => geekBuild ? const Duration(seconds: 5) : const Duration(seconds: 30);
+ 
+   /// In the background islands pause, then all of them go.
+-  static const backgroundGrace = Duration(seconds: 60);
++  static Duration get backgroundGrace => geekBuild ? Duration.zero : const Duration(seconds: 60);
+ 
+   /// A spec whose slot isn't there (missing, empty, no client) stays a web
+   /// link this long: the recipe doesn't fit this DSH, trying again won't help.
+@@ -53,6 +54,7 @@ abstract final class IslandBudgetRules {
+ /// How many islands may live at once on [device]. [islandMb] is what each
+ /// island past the first adds.
+ int maxLiveIslands(IslandDevice device, {int islandMb = IslandBudgetRules.extraIslandMb}) {
++  if (geekBuild) return 1;
+   if (device.lowRam || device.totalMem <= 0) return 1;
+   if (islandMb > IslandBudgetRules.singleIslandAboveMb) return 1;
+   final gb = device.totalMem / (1024 * 1024 * 1024);
 diff --git a/app/lib/ui/plugins/plugin_detail_sheet.dart b/app/lib/ui/plugins/plugin_detail_sheet.dart
 index 0b3f2ca8fd29f33c4eb7988c5a59cb1d8b51a1b3..900b3169bad7d5aeef7e6d77e9a3f1fdc6e80348 100644
 --- a/app/lib/ui/plugins/plugin_detail_sheet.dart
@@ -4591,6 +4944,95 @@ index 0b3f2ca8fd29f33c4eb7988c5a59cb1d8b51a1b3..900b3169bad7d5aeef7e6d77e9a3f1fd
          final update = FilledButton(
            style: FilledButton.styleFrom(minimumSize: size),
            onPressed: () => unawaited(updateMarketEntry(context, entry, from: installed?.version)),
+diff --git a/app/lib/ui/plugins/plugins_screen.dart b/app/lib/ui/plugins/plugins_screen.dart
+index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..4f405151dd4169d676c1e89ec2ebdeb486e1fa28 100644
+--- a/app/lib/ui/plugins/plugins_screen.dart
++++ b/app/lib/ui/plugins/plugins_screen.dart
+@@ -5,21 +5,26 @@ import 'package:file_picker/file_picker.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
++import '../../feel/feel.dart';
+ import '../../l10n/l10n.dart';
+ import '../../plugins/native/native_state.dart';
++import '../../runtime/build_flags.dart';
+ import '../../runtime/runtime_state.dart';
+ import '../../share_code/guest_fs.dart';
+ import '../../state/android_features.dart';
+ import '../../state/hosts_state.dart';
+ import '../../state/plugins/local_plugin_archive.dart';
+ import '../../state/plugins_state.dart';
++import '../../state/web_target.dart';
+ import '../common/app_dialog.dart';
+ import '../common/ask_ai.dart';
+ import '../common/brief_notice.dart';
++import '../common/list_page_row.dart';
+ import '../common/segmented_pill.dart';
+ import '../features/feature_kit.dart';
+ import '../shell/page_frame.dart';
+ import '../theme/app_icons.dart';
++import '../web/dsh_web_launcher.dart';
+ import 'installed_tab.dart';
+ import 'market_disclaimer.dart';
+ import 'market_tab.dart';
+@@ -221,6 +226,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
+         ),
+       ],
+       slivers: [
++        if (ref.watch(geekBuildProvider))
++          SliverToBoxAdapter(
++            child: Padding(
++              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
++              child: _GeekPluginTop(l10n: l10n),
++            ),
++          ),
+         SliverToBoxAdapter(
+           child: Padding(
+             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+@@ -267,6 +279,43 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
+   }
+ }
+ 
++/// The single APK's plugin page: Cordis lives in DSH Web, and native plugin
++/// interfaces are opt-in.
++class _GeekPluginTop extends ConsumerWidget {
++  const _GeekPluginTop({required this.l10n});
++
++  final L10n l10n;
++
++  @override
++  Widget build(BuildContext context, WidgetRef ref) {
++    final safe = ref.watch(localSafeModeProvider);
++    final on = ref.watch(nativeUiActiveProvider);
++    void set(bool value) => unawaited(ref.read(nativeUiEnabledProvider.notifier).set(value));
++    return ListPageCard(
++      children: [
++        ListPageRow(
++          key: const ValueKey('plugins-cordis-web'),
++          icon: AppIcons.cordis,
++          title: 'Cordis',
++          subtitle: l10n.pluginsCordisWebHint,
++          chevron: true,
++          onTap: () => openDshWeb(context, ref, target: const DshWebTarget(panel: DshWebPanel.cordis)),
++        ),
++        MergeSemantics(
++          child: ListPageRow(
++            key: const ValueKey('plugins-native-ui'),
++            icon: AppIcons.panel,
++            title: l10n.pluginsNativeUi,
++            subtitle: safe ? l10n.pluginsNativeUiSafe : l10n.pluginsNativeUiHint,
++            onTap: safe ? null : () => set(!on),
++            trailing: Switch.adaptive(value: on, onChanged: feelToggle(safe ? null : set)),
++          ),
++        ),
++      ],
++    );
++  }
++}
++
+ class _NotConnected extends StatelessWidget {
+   const _NotConnected();
+ 
 diff --git a/app/lib/ui/remote/host_switcher.dart b/app/lib/ui/remote/host_switcher.dart
 index 72a38f6fef1e9953dee7bbcd331f42bca5a11adc..0c85a4de8932a065e014d3980b4018e3dfaa4f5f 100644
 --- a/app/lib/ui/remote/host_switcher.dart
@@ -6836,10 +7278,42 @@ index 6e687b5daeb2624a8b381a1c64c55c3260af764d..506ed2c6eb920a04bee0898172621508
    }
  }
 diff --git a/app/test/plugins/plugins_screen_test.dart b/app/test/plugins/plugins_screen_test.dart
-index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937fd101a7f 100644
+index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f6b7977ed9c71133c9aa31da63f06d87c3345682 100644
 --- a/app/test/plugins/plugins_screen_test.dart
 +++ b/app/test/plugins/plugins_screen_test.dart
-@@ -413,6 +413,17 @@ void main() {
+@@ -1,5 +1,7 @@
+ import 'dart:async';
+ 
++import 'package:dsh_app/plugins/native/native_state.dart';
++import 'package:dsh_app/runtime/build_flags.dart';
+ import 'package:dsh_app/state/android_features.dart';
+ import 'package:dsh_app/state/connection_state.dart';
+ import 'package:dsh_app/state/hosts_state.dart';
+@@ -13,6 +15,7 @@ import 'package:dsh_app/ui/theme/app_icons.dart';
+ import 'package:dsh_client/dsh_client.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_riverpod/misc.dart' show Override;
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ import '../chat/support/harness.dart';
+@@ -35,10 +38,14 @@ void main() {
+     PluginsTab tab = PluginsTab.installed,
+     HostConnection? host,
+     bool connected = true,
++    List<Override> extraOverrides = const [],
+   }) async {
+     usePhoneView(tester);
+     await tester.pumpWidget(
+-      testApp(PluginsScreen(initialTab: tab), overrides: pluginOverrides(connected ? host ?? fakeHost(client) : null)),
++      testApp(
++        PluginsScreen(initialTab: tab),
++        overrides: [...pluginOverrides(connected ? host ?? fakeHost(client) : null), ...extraOverrides],
++      ),
+     );
+     await tester.pumpAndSettle();
+   }
+@@ -413,6 +420,17 @@ void main() {
      });
  
      testWidgets('an update blocked on build scripts, approved and retried, still asks for a restart', (tester) async {
@@ -6857,7 +7331,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937
        carrier.handlers['pluginManager/removeBundle'] = (_) {
          carrier.handlers['pluginManager/listBundles'] = (_) => [
            for (final b in sampleBundles)
-@@ -440,8 +451,13 @@ void main() {
+@@ -440,8 +458,13 @@ void main() {
        await tester.pumpAndSettle();
        await tester.tap(find.text('允许并重试'));
        await tester.pumpAndSettle();
@@ -6873,7 +7347,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937
        expect(find.text('需要重启引擎'), findsOneWidget);
        expect(find.text('重启引擎后「Approval Gate」生效，进行中的回复会中断。'), findsOneWidget);
      });
-@@ -464,13 +480,12 @@ void main() {
+@@ -464,13 +487,12 @@ void main() {
        testWidgets('update asks before removing the installed version, then asks for a restart: $remote', (
          tester,
        ) async {
@@ -6892,7 +7366,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937
          await pumpScreen(
            tester,
            tab: PluginsTab.market,
-@@ -480,7 +495,7 @@ void main() {
+@@ -480,7 +502,7 @@ void main() {
          await tapSheetAction(tester, '更新到 0.4.0');
          await tester.pumpAndSettle();
          expect(find.text('更新「Approval Gate」？'), findsOneWidget);
@@ -6901,7 +7375,7 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937
          // The dialog's button (the row's 更新 capsule sits under it).
          await tester.tap(find.widgetWithText(FilledButton, '更新').last);
          await tester.pumpAndSettle();
-@@ -488,7 +503,7 @@ void main() {
+@@ -488,7 +510,7 @@ void main() {
            for (final (e, _) in carrier.calls)
              if (e != 'pluginManager/listBundles') e,
          ];
@@ -6910,6 +7384,22 @@ index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..145ad49836fe34acaa88060ecd147937
          // The Host answered `applied`, but the running engine keeps the old
          // code until it restarts: the restart offer appears, nothing restarts.
          expect(find.text('已安装「Approval Gate」'), findsNothing);
+@@ -550,4 +572,15 @@ void main() {
+       expect(card('novel-writer'), findsOneWidget);
+     });
+   });
++  testWidgets('single APK: Cordis opens DSH Web, native UI is opt-in', (tester) async {
++    await pumpScreen(tester, extraOverrides: [geekBuildProvider.overrideWithValue(true)]);
++    expect(find.byKey(const ValueKey('plugins-cordis-web')), findsOneWidget);
++    expect(find.byKey(const ValueKey('plugins-native-ui')), findsOneWidget);
++    final container = ProviderScope.containerOf(tester.element(find.byType(PluginsScreen)));
++    expect(container.read(nativeUiEnabledProvider), isFalse);
++    await tester.tap(find.text('插件原生界面'));
++    await tester.pumpAndSettle();
++    expect(container.read(nativeUiEnabledProvider), isTrue);
++  });
++
+ }
 diff --git a/app/test/remote/remote_bootstrap_test.dart b/app/test/remote/remote_bootstrap_test.dart
 index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bfdb6dbafd 100644
 --- a/app/test/remote/remote_bootstrap_test.dart

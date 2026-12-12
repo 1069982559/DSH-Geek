@@ -1,0 +1,59 @@
+DSH-Geek Single v44 — native plugin UI opt-in and Cordis handoff
+
+Date: 2026-12-12
+Device: Cuttlefish Android 15/API 35, ARM64, 720x1280 (test1)
+Build: kernel on RK3588 /opt/dsh-aot50, phone-aot on the test host,
+       prebuilt APK from full-android-build/rk-out, packaged by single-apk.
+
+Artifacts
+- APK: single-apk/build/DSH-Geek-single-v44-plugin-ui.apk
+  SHA-256 d2a623deb60d7fd5a6662306da7fbbf2f983ae9e1142df193febf1f69efc10cd
+  versionCode 44, versionName 1.7.0
+- Donor GEEK APK SHA-256 00d6041a4c26c571fe8f53cd8e882fdb1ad46d58ce80ac919c0822b7c1eaacb4
+- libapp.so SHA-256 e29e33640ffa7e35e6a1ca849a8428c8acf5f2103ad21a874d94565317c7ffe
+- app.dill SHA-256 4eede82ba677ecd92589a25dae67bbc155fab8aa9f109f425044e3e3c5e88968
+- engine.zip SHA-256 c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068
+- seam.tar.gz SHA-256 a5463005c91872550811c6bac2c00917c2d915dbb41ef3d574a31721cfb4f538
+
+Changes
+- Restricted bridge advertises and serves native-ui and native-stream, while
+  keeping companion, phone ownership and speech routes disabled. The staged
+  bridge carries lib/native/* and lib/usage.js.
+- The single APK shows a Cordis external link at the top of Plugins, pointing
+  at DSH Web; the native Cordis page is removed from All Features.
+- Plugins gains a native UI master switch, default off in the Geek build,
+  persisted in shared preferences. Native surfaces keep their per-plugin and
+  per-surface switches; Safe mode forces the master off.
+- Web islands are capped at one live instance in the Geek build, hidden for
+  5 seconds and closed immediately when the app backgrounds. The existing
+  200 MB first-island / +30 MB budget and renderer-loss fallback remain.
+
+Verification
+- Flutter analyze: no errors; only the existing material deprecation infos.
+- flutter test test/plugins/plugins_screen_test.dart: 24 passed, including a
+  single-APK test that checks the Cordis row, the default-off native switch and
+  toggling it on.
+- flutter test test/plugins/native/native_settings_test.dart
+  test/plugins/native/native_refresh_test.dart: 9 passed.
+- flutter test test/plugins/islands/island_logic_test.dart
+  test/plugins/islands/island_host_lifecycle_test.dart: 22 passed.
+- flutter test test/cordis/cordis_page_test.dart: non-golden cases passed; the
+  pre-existing Cordis goldens differ by font rasterisation on this test host
+  and were not updated.
+- On test1, v44 installs, opens to onboarding, and after setup the Flutter UI
+  shows Cordis at the top of Plugins and no Cordis entry in All Features. The
+  native UI switch starts off and toggles on.
+- Packaged engine.zip was inspected: capabilities are
+  ["inventory","occupancy","native-ui","native-stream","plugin-config",
+  "session-deletion","workspace-write"], and lib/native/{core,routes,ws,...}.js
+  plus lib/usage.js are present.
+
+Caveat / pending
+- In-place upgrade intentionally keeps the existing $PREFIX/lib/dsh-termux
+  runtime (ProvisionRuntime returns when it exists). Therefore an upgraded v43
+  guest continues to use the v43 bridge until it is freshly provisioned. v44's
+  native UI needs a clean install / reprovision.
+- test1 was cleared for that fresh provision, but the Termux mirror TLS
+  connection stalled during apt-get update on this Cuttlefish network. Device
+  verification of the v44 bridge and a real dshGo panel could not be completed;
+  the APK and Flutter UI checks above are the evidence for this build.

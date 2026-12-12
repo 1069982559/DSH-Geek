@@ -36,7 +36,7 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '44')
+    root.set(NS+'versionCode', '45')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -174,7 +174,7 @@ def build(w, host):
             name = 'lib/arm64-v8a/'+lib
             z.writestr(ZipInfo(name), t.read(name), ZIP_DEFLATED, compresslevel=1)
         helper = g.read('assets/termux-engine.js')
-        if hashlib.sha256(helper).hexdigest() != '8db2f941e1c91b31bd6f9216a7bd58c2da0d77ed2e33d589d2564fe6987b04da':
+        if hashlib.sha256(helper).hexdigest() != '3a518f96aedd3402848d970ad3852d5e167c1c5fd578e44035a425a69e1f6365':
             raise ValueError('Unexpected V17 Termux helper')
         # The pinned image store uses objects/, not file-objects/. Keep the same
         # private-root, no-clobber publication and stock digest verification.
@@ -197,9 +197,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='44'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='45'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-single-v44-plugin-ui.apk'
+    dest = OUT/'DSH-Geek-single-v45-cordis-switch.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -209,7 +209,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '00d6041a4c26c571fe8f53cd8e882fdb1ad46d58ce80ac919c0822b7c1eaacb4')
+    check(GEEK, '9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d')
     check(MERGED, '4db8476ac44dc93e79451e29c40a29b2c513e05772aeff89a25cfdd04eb10a45')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')

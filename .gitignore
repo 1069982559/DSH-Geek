@@ -48,6 +48,7 @@ __pycache__/
 !/single-apk/tests/v42-termux-delete-seam.txt
 !/single-apk/tests/v43-agent-team-files-plugins.txt
 !/single-apk/tests/v44-native-plugin-ui.txt
+!/single-apk/tests/v45-cordis-switch.txt
 !/single-apk/tests/package-approval.test.mjs
 !/full-runtime/
 !/full-runtime/dsh-go-deletion.mjs

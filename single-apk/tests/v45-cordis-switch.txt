@@ -1,0 +1,65 @@
+DSH-Geek Single v45 — Cordis dynamic plugin master switch
+
+Date: 2026-12-12
+Device: Cuttlefish Android 15/API 35, ARM64, 720x1280 (test1)
+Build: kernel on RK3588 /opt/dsh-aot51, phone-aot on the test host,
+       prebuilt APK from full-android-build/rk-out, packaged by single-apk.
+
+Artifacts
+- APK: single-apk/build/DSH-Geek-single-v45-cordis-switch.apk
+  SHA-256 23fb13b5eabceae8d10a8941afff87b853309597afeaf0f8166afe61408deb21
+  versionCode 45, versionName 1.7.0
+- Donor GEEK APK SHA-256 9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d
+- libapp.so SHA-256 aa7f634d804525a2c67329cb54c90037057962a5ac9568668648b866effbddfd
+- app.dill SHA-256 b51cb5aae1640d82e115c8ac0ae5f13f5debf4cf50f074145f51ca78bd0243fe
+- engine.zip SHA-256 c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068
+  (unchanged from v44)
+- seam.tar.gz SHA-256 a137d2e342e999964351d416f13b9f6d7291cf77831108726560e008b0c39c56
+  (unchanged from v44)
+
+Changes
+- Plugins gains a second Geek-only row, "Cordis 动态插件", default off,
+  persisted in AppSettings (`cordis_plugins_enabled`). It is shown only for the
+  local host; remote SSH and relay hosts keep their own DSH Web plugin setup.
+- The single APK owns `~/.local/share/dsh-go/cordis.patch.yml`, not the DSH
+  profile's own `cordis.patch.yml`. `termux-engine.js` always passes it as a
+  `--patch` overlay and writes a four-row fallback if it is missing.
+- Off overlay disables `cordis-host-runner`, `cordis-inspect-providers`,
+  `cordis-client-runner` and `ui-cordis`, and replaces the shipped Cordis agent
+  preset with the same declaration minus its `tool-cordis` child. The preset
+  children are copied from the installed `dsh-web-app` preset so sibling tools
+  stay in step with the pinned engine.
+- On overlay is `[]`.
+- Toggling asks for confirmation when the engine is running, writes the
+  overlay, then restarts the local engine. Safe mode disables the switch.
+- The native UI opt-in and Cordis link from v44 are unchanged.
+
+Verification
+- flutter analyze lib: no errors; only the existing material deprecation infos
+  and two pre-existing selection_bars unused-parameter warnings.
+- flutter test test/plugins/plugins_screen_test.dart: 25 passed, including the
+  single-APK cases that check the Cordis dynamic row starts off and toggles on,
+  and that the switch is hidden for an SSH host.
+- An ad-hoc test under `--dart-define=DSH_GEEK_BUILD=1` wrote the off overlay
+  and confirmed it contains the four disabled rows and `preset-cordis` without
+  `- id: tool-cordis`, and that the on overlay is `[]`.
+- On test1, v45 was installed over v44. Starting the engine wrote a 7420-byte
+  `~/.local/share/dsh-go/cordis.patch.yml`; it contains the four disabled rows,
+  `preset-cordis`, and no `tool-cordis` row. The engine reached READY.
+- The Plugins page showed the Cordis link, "Cordis 动态插件" off, and the
+  native UI switch on (a v44 setting that survived the APK upgrade).
+- Toggling Cordis on showed the restart confirmation, changed the overlay to
+  `[]`, and restarted the engine (new node PIDs).
+- Toggling it off showed the same confirmation, restored the off overlay, and
+  restarted the engine. In DSH Web the sidebar then had Plugins, Automation
+  tasks and More, with no Cordis entry; the Plugins page had no Cordis built-in
+  section. This is the expected true-disable state while the switch is off.
+- The switch is local-only by construction (`pluginHostProvider.isLocal`); no
+  remote SSH or relay host was modified.
+
+Caveat / pending
+- The real dynamic-plugin panel was not exercised after toggling on: the test
+  covered the overlay, engine restart, and the disabled Web UI, not creating or
+  running a dynamic plugin.
+- The plugin row subtitle remains the default-off explanation when the switch
+  is on; it describes the default, not the live state.

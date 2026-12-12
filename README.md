@@ -1,10 +1,10 @@
 # DSH-Geek
 
-`main` tracks **Single v44** (latest build: **v44**), an experimental ARM64 Android APK combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It is a disposable-guest build, not a replacement for an installed official Termux or a feature-parity release of DSH Go.
+`main` tracks **Single v45** (latest build: **v45**), an experimental ARM64 Android APK combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It is a disposable-guest build, not a replacement for an installed official Termux or a feature-parity release of DSH Go.
 
-[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v44 构建与验证记录](single-apk/tests/v44-native-plugin-ui.txt)
+[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v45 构建与验证记录](single-apk/tests/v45-cordis-switch.txt)
 
-![DSH-Geek Single v44: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
+![DSH-Geek Single v45: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
 
 This repository contains integration sources and tests, not APKs, signing material, or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
 

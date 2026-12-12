@@ -527,14 +527,15 @@ not a raw shell. Non-ASCII input needs ADBKeyboard.
 Install the generated package with Plugins → local import, or:
 
 ```sh
-dsh plugin --profile web add file:/absolute/path/dsh-go-phone-control-0.1.1.tgz
+dsh plugin --profile web add file:/absolute/path/dsh-go-phone-control-0.2.0.tgz
 ```
 
-Artifact: `single-apk/phone-control/dsh-go-phone-control-0.1.1.tgz` (SHA-256
-`9bf3eadbdc00e9211f4820c665016ba053b2da52f39a37239a14f6a81230b5a5`).
+Artifact: `single-apk/phone-control/dsh-go-phone-control-0.2.0.tgz` (SHA-256
+`8a8b529c576ccffa11f297940a2266460f4dd60138261fab5c65699af5cb193b`).
 See the [v46 record](tests/v46-phone-mcp.txt). The MCP child was confirmed on
-test1 at about 43.5 MB RSS; DSH model tool calls and non-root UI control are not
-yet verified.
+test1; DSH model tool calls and a real wireless-ADB connection are not yet
+verified. Install `android-tools` in Termux and use Developer options →
+Wireless debugging for the non-root ADB fallback.
 
 ## v45 Cordis dynamic plugin switch
 

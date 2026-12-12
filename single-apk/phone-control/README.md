@@ -6,32 +6,17 @@ uninstalling the plugin unmounts the server and withdraws every `phone_*` tool.
 
 ## Tools
 
-- `phone_info` — model, Android version, screen geometry, root/ADB availability.
+- `phone_info` — model, Android version, screen geometry, root availability.
 - `phone_screenshot` — PNG capture, optional image content.
 - `phone_ui_dump` — compact accessibility tree with text, ids, bounds, tap centers.
 - `phone_tap`, `phone_swipe`, `phone_key`, `phone_text`.
 - `phone_open_app`, `phone_foreground`.
-- `phone_adb_status`, `phone_adb_pair`, `phone_adb_connect`,
-  `phone_adb_disconnect`, `phone_adb_discover`.
 
 With root (`su`) the server uses `screencap`, `uiautomator`, `input`, `am`,
-`wm`, `dumpsys`, `cmd` and `settings`. Without root, wireless ADB is the
-privileged fallback: the server prefers a connected ADB device, then root, then
-direct Termux commands. UI capture and injection without either fail with an
-explicit error. Non-ASCII `phone_text` requires ADBKeyboard
+`wm`, `dumpsys`, `cmd` and `settings`. Without root, `phone_info`, `am start`
+and a few Termux-visible commands may still work; UI capture and injection
+fail with an explicit root error. Non-ASCII `phone_text` requires ADBKeyboard
 (`com.android.adbkeyboard`).
-
-## Wireless ADB (non-root, Developer options)
-
-1. In Termux: `pkg install android-tools`.
-2. Android Settings → Developer options → Wireless debugging, then
-   “Pair device with pairing code”. Note the pairing port and six-digit code.
-3. Call `phone_adb_pair` with that port and code.
-4. Use the separate connect port shown on the Wireless debugging screen with
-   `phone_adb_connect` (host `127.0.0.1`). Pairing and connect ports differ.
-5. `phone_adb_status` should show the selected device. The normal tools then
-   use ADB automatically. `phone_adb_discover` may work on adb builds with
-   mDNS; otherwise read both ports from the developer screen.
 
 ## Install
 
@@ -45,7 +30,7 @@ Then use DSH Web → Plugins → import the generated `.tgz`, or from the Termux
 engine:
 
 ```sh
-dsh plugin --profile web add file:/absolute/path/to/dsh-go-phone-control-0.2.0.tgz
+dsh plugin --profile web add file:/absolute/path/to/dsh-go-phone-control-0.1.1.tgz
 ```
 
 Restart the engine if HMR reports that a restart is required. The plugin appears

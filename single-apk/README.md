@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v43-agent-team-files-plugins.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v44-plugin-ui.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -508,6 +508,32 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
 
+
+## v44 native plugin UI opt-in
+
+v44 restores the dsh-go native plugin protocol in the single APK without
+turning it on by default. The restricted bridge again advertises
+`native-ui` and `native-stream` and stages `lib/native/*` plus `lib/usage.js`;
+companion, phone ownership and speech routes stay out. A fresh provision is
+required: an in-place upgrade keeps the existing `$PREFIX/lib/dsh-termux`
+runtime by design, so a v43 guest continues with the old bridge until it is
+reprovisioned.
+
+Plugins now starts with one Cordis row that opens DSH Web and a native UI
+switch. The switch is off by default, persisted, forced off in Safe mode, and
+the per-plugin/per-surface switches still apply. The native Cordis page is gone
+from All Features. Web islands are capped at one live instance, hidden for five
+seconds and closed when the app backgrounds.
+
+The rebuilt APK is `build/DSH-Geek-single-v44-plugin-ui.apk`
+(SHA-256 `d2a623deb60d7fd5a6662306da7fbbf2f983ae9e1142df193febf1f69efc10cd`,
+versionCode 44; donor `00d6041a4c26c571fe8f53cd8e882fdb1ad46d58ce80ac919c0822b7c1eaacb4`;
+libapp.so `e29e33640ffa7e35e6a1ca849a8428c8acf5f2103ad21a874d94565317c7ffe`;
+app.dill `4eede82ba677ecd92589a25dae67bbc155fab8aa9f109f425044e3e3c5e88968`;
+engine.zip `c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068`).
+See the [v44 record](tests/v44-native-plugin-ui.txt). The test guest's fresh
+provision stalled on the Termux mirror, so the v44 bridge is verified from the
+packaged engine and Flutter UI tests, not yet by a real dshGo panel on test1.
 
 ## v43 Agent Team, file editing and plugin updates
 

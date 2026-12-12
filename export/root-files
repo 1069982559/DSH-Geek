@@ -24,9 +24,9 @@ full-android-build/run
 full-android-build/stage.py
 full-runtime/dsh-go-deletion.mjs
 full-runtime/owner.cjs
-full-runtime/stage.py
 full-runtime/session-deletion-rc5-pins.json
 full-runtime/session-deletion-rc5.diff
+full-runtime/stage.py
 full-runtime/workbench.yml
 g1/AndroidManifest.xml
 g1/build-export.sh
@@ -85,6 +85,7 @@ single-apk/frontend-status.svg
 single-apk/provision/install.bash
 single-apk/provision/probe.cjs
 single-apk/provision/supervisor.c
+single-apk/seam.tar.gz
 single-apk/tests/DeepSeekKeySmoke.java
 single-apk/tests/backend-smoke.cjs
 single-apk/tests/guest-terminal-smoke.bash
@@ -107,9 +108,9 @@ single-apk/tests/v38-termux-ssh-host.txt
 single-apk/tests/v39-termux-sessions.txt
 single-apk/tests/v40-termux-sections.txt
 single-apk/tests/v41-archive-delete.txt
-single-apk/seam.tar.gz
 single-apk/tests/v42-termux-delete-seam.txt
 single-apk/tests/v43-agent-team-files-plugins.txt
+single-apk/tests/v44-native-plugin-ui.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

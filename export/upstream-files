@@ -31,8 +31,10 @@ app/lib/l10n/parts/plugins_zh.arb
 app/lib/l10n/parts/shell_en.arb
 app/lib/l10n/parts/shell_zh.arb
 app/lib/main_offline.dart
+app/lib/plugins/native/native_state.dart
 app/lib/remote/ssh/remote_bootstrap.dart
 app/lib/remote/ssh/termux_ssh.dart
+app/lib/runtime/build_flags.dart
 app/lib/runtime/local_paths.dart
 app/lib/share_code/guest_fs.dart
 app/lib/state/artifact_files.dart
@@ -56,9 +58,12 @@ app/lib/ui/chat/secret_mask.dart
 app/lib/ui/chat/tool_view.dart
 app/lib/ui/chat/widgets/composer_row.dart
 app/lib/ui/chat/widgets/question_reply_card.dart
+app/lib/ui/features/feature_catalog.dart
 app/lib/ui/files/text_editor_page.dart
 app/lib/ui/files/workspace_browser.dart
+app/lib/ui/plugins/islands/island_budget.dart
 app/lib/ui/plugins/plugin_detail_sheet.dart
+app/lib/ui/plugins/plugins_screen.dart
 app/lib/ui/remote/host_switcher.dart
 app/lib/ui/remote/remote_screen.dart
 app/lib/ui/remote/session_backup_page.dart

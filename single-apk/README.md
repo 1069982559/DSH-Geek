@@ -516,8 +516,8 @@ turning it on by default. The restricted bridge again advertises
 `native-ui` and `native-stream` and ships them in `seam.tar.gz` (the single
 APK installs the seam, not the engine.zip bridge); `lib/native/*` and
 `lib/usage.js` are included. Companion, phone ownership and speech routes stay
-out. Provisioning now tolerates slow mirrors with a 300 s apt timeout and five
-retries. A fresh provision is
+out. Provisioning now tries the Tsinghua TUNA Termux mirror first, falls back to
+packages.termux.dev, and keeps a 300 s apt timeout with five retries. A fresh provision is
 required: an in-place upgrade keeps the existing `$PREFIX/lib/dsh-termux`
 runtime by design, so a v43 guest continues with the old bridge until it is
 reprovisioned.
@@ -529,7 +529,7 @@ from All Features. Web islands are capped at one live instance, hidden for five
 seconds and closed when the app backgrounds.
 
 The rebuilt APK is `build/DSH-Geek-single-v44-plugin-ui.apk`
-(SHA-256 `83ad18537b48e6601988e44178920e1af54ebf224f98bcc6e937d510a859eba3`,
+(SHA-256 `61c1baa406a818e8b8b75e9e5a2a5709e6c250252aa195f92ca7aa17e5c92508`,
 versionCode 44; donor `00d6041a4c26c571fe8f53cd8e882fdb1ad46d58ce80ac919c0822b7c1eaacb4`;
 libapp.so `e29e33640ffa7e35e6a1ca849a8428c8acf5f2103ad21a874d94565317c7ffe`;
 app.dill `4eede82ba677ecd92589a25dae67bbc155fab8aa9f109f425044e3e3c5e88968`;

@@ -7,9 +7,10 @@ Build: kernel on RK3588 /opt/dsh-aot50, phone-aot on the test host,
 
 Artifacts
 - APK: single-apk/build/DSH-Geek-single-v44-plugin-ui.apk
-  SHA-256 83ad18537b48e6601988e44178920e1af54ebf224f98bcc6e937d510a859eba3
-  versionCode 44, versionName 1.7.0; provisioning apt timeout raised from
-  25 s to 300 s with 5 retries for slow mirrors
+  SHA-256 61c1baa406a818e8b8b75e9e5a2a5709e6c250252aa195f92ca7aa17e5c92508
+  versionCode 44, versionName 1.7.0; provisioning tries the Tsinghua TUNA
+  Termux mirror first, falls back to packages.termux.dev, and uses a 300 s
+  apt timeout with 5 retries
 - Donor GEEK APK SHA-256 00d6041a4c26c571fe8f53cd8e882fdb1ad46d58ce80ac919c0822b7c1eaacb4
 - libapp.so SHA-256 e29e33640ffa7e35e6a1ca849a8428c8acf5f2103ad21a874d94565317c7ffe
 - app.dill SHA-256 4eede82ba677ecd92589a25dae67bbc155fab8aa9f109f425044e3e3c5e88968
@@ -44,9 +45,11 @@ Verification
 - flutter test test/cordis/cordis_page_test.dart: non-golden cases passed; the
   pre-existing Cordis goldens differ by font rasterisation on this test host
   and were not updated.
-- On test1, v44 installs, opens to onboarding, and after setup the Flutter UI
-  shows Cordis at the top of Plugins and no Cordis entry in All Features. The
-  native UI switch starts off and toggles on.
+- On test1, a TUNA-mirror/proxy test build completed a fresh provision in about
+  90 s, the app engine reached READY, and the Flutter UI showed Cordis at the
+  top of Plugins, no Cordis entry in All Features, and the native UI switch
+  starting off and toggling on. The final APK was then installed over that
+  provisioned guest; the setup/runtime is unchanged by the APK-only update.
 - After the Termux mirror DNS broke on the test guest, provisioning was finished
   with a temporary IP mirror and locally cached artifacts. The installed
   restricted bridge then answered

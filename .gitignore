@@ -49,13 +49,6 @@ __pycache__/
 !/single-apk/tests/v43-agent-team-files-plugins.txt
 !/single-apk/tests/v44-native-plugin-ui.txt
 !/single-apk/tests/v45-cordis-switch.txt
-!/single-apk/phone-control/
-!/single-apk/phone-control/README.md
-!/single-apk/phone-control/package.json
-!/single-apk/phone-control/index.js
-!/single-apk/phone-control/server.mjs
-!/single-apk/phone-control/cordis.patch.yml
-!/single-apk/tests/v46-phone-mcp.txt
 !/single-apk/tests/package-approval.test.mjs
 !/full-runtime/
 !/full-runtime/dsh-go-deletion.mjs

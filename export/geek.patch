@@ -1,5 +1,5 @@
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..717c807554aab2cf87bbab41fad9a96a9dc84d53 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..a06adbb3c5634ad3b21ec9bf9815853d31a745fc 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -32,7 +32,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..717c807554aab2cf87bbab41fad9a96a
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "1.7.0+52",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "1.7.1+53",
 +        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
 +        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
@@ -1580,6 +1580,121 @@ index 0000000000000000000000000000000000000000..def64a919ffda7ccc3c0b91705ee0132
 +            .getBoolean("enabled", false).also { selection = it }
 +    }
 +}
+diff --git a/app/android/app/src/main/res/drawable/ic_launcher_background.xml b/app/android/app/src/main/res/drawable/ic_launcher_background.xml
+index b0c16a1ba14cdda3ad3f723f2cf47b613647b5f4..1c2ca7e5e93dde198b0e256eea5a96fec811bc4a 100644
+--- a/app/android/app/src/main/res/drawable/ic_launcher_background.xml
++++ b/app/android/app/src/main/res/drawable/ic_launcher_background.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher background: the blue diagonal gradient of the app icon art, light top-left to
+-     deep bottom-right (sampled from the source art; #8BA1DE / #4F68B7 at the visible corners). -->
++<!-- Launcher background: official DeepSeek Harness tile gradient. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:aapt="http://schemas.android.com/aapt"
+     android:width="108dp"
+@@ -15,8 +14,8 @@
+                 android:startY="-5.87"
+                 android:endX="100.43"
+                 android:endY="113.87">
+-                <item android:offset="0" android:color="#FF9AB0E8" />
+-                <item android:offset="1" android:color="#FF405AAD" />
++                <item android:offset="0" android:color="#FFFBFAF8" />
++                <item android:offset="1" android:color="#FFE9EBEF" />
+             </gradient>
+         </aapt:attr>
+     </path>
+diff --git a/app/android/app/src/main/res/drawable/ic_launcher_frost_background.xml b/app/android/app/src/main/res/drawable/ic_launcher_frost_background.xml
+index ec78cb780fe13c1c2bf32b6fa741032fe323a190..ccf9915dab28c6e21cce022633b793d185b1d209 100644
+--- a/app/android/app/src/main/res/drawable/ic_launcher_frost_background.xml
++++ b/app/android/app/src/main/res/drawable/ic_launcher_frost_background.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher background, 霜白 (frost): the default icon's diagonal (ic_launcher_background.xml)
+-     in this variant's colours. -->
++<!-- Launcher background: official DeepSeek Harness tile gradient. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:aapt="http://schemas.android.com/aapt"
+     android:width="108dp"
+@@ -15,8 +14,8 @@
+                 android:startY="-5.87"
+                 android:endX="100.43"
+                 android:endY="113.87">
+-                <item android:offset="0" android:color="#FFFCFDFF" />
+-                <item android:offset="1" android:color="#FFDDE5F8" />
++                <item android:offset="0" android:color="#FFF7FBFF" />
++                <item android:offset="1" android:color="#FFD7E4F5" />
+             </gradient>
+         </aapt:attr>
+     </path>
+diff --git a/app/android/app/src/main/res/drawable/ic_launcher_ink_background.xml b/app/android/app/src/main/res/drawable/ic_launcher_ink_background.xml
+index 873c0a1238a0416e4ee532eba11f6523cd7cd884..b302fea47c5b13beb51e5955bcaa228d25e55aca 100644
+--- a/app/android/app/src/main/res/drawable/ic_launcher_ink_background.xml
++++ b/app/android/app/src/main/res/drawable/ic_launcher_ink_background.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher background, 墨 (ink): the default icon's diagonal (ic_launcher_background.xml)
+-     in this variant's colours. -->
++<!-- Launcher background: official DeepSeek Harness tile gradient. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:aapt="http://schemas.android.com/aapt"
+     android:width="108dp"
+@@ -15,8 +14,8 @@
+                 android:startY="-5.87"
+                 android:endX="100.43"
+                 android:endY="113.87">
+-                <item android:offset="0" android:color="#FF292B30" />
+-                <item android:offset="1" android:color="#FF0D0E11" />
++                <item android:offset="0" android:color="#FF26282D" />
++                <item android:offset="1" android:color="#FF08090B" />
+             </gradient>
+         </aapt:attr>
+     </path>
+diff --git a/app/android/app/src/main/res/drawable/ic_launcher_monochrome.xml b/app/android/app/src/main/res/drawable/ic_launcher_monochrome.xml
+index 0cd0923a5c32b921481127bf68a333d114b8b46b..a6148bbba955ef94c1a3ea8b951830d6667b6ca8 100644
+--- a/app/android/app/src/main/res/drawable/ic_launcher_monochrome.xml
++++ b/app/android/app/src/main/res/drawable/ic_launcher_monochrome.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Themed-icon (Android 13+) layer: silhouette of the launcher glyph, same placement as
+-     mipmap/ic_launcher_foreground. Tail and body as one shape, the bubble as its own. -->
++<!-- Themed-icon (Android 13+) layer: the official DeepSeek Harness silhouette, same
++     placement as mipmap/ic_launcher_foreground. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     android:width="108dp"
+     android:height="108dp"
+@@ -8,8 +8,5 @@
+     android:viewportHeight="108">
+     <path
+         android:fillColor="#FFFFFFFF"
+-        android:pathData="M41.533,42.237C44.542,35.225 52.318,30.559 59.471,28.765C60.371,28.538 62.707,28.015 63.555,28.015C64.422,28.015 64.421,28.514 64.421,29.290C64.421,31.680 63.303,34.553 62.143,36.621C55.998,47.579 48.019,44.056 43.838,46.999C43.150,47.483 42.766,48.054 42.766,48.912C42.766,50.390 43.965,52.011 44.897,53.082C45.928,54.267 47.160,55.238 48.469,56.094C55.176,60.483 63.472,60.609 71.206,61.347C74.082,61.621 79.534,62.636 79.534,66.422C79.534,68.215 78.222,70.141 77.075,71.438C71.344,77.920 61.895,80.004 53.580,80.004C44.713,80.004 35.314,77.576 31.142,68.924C30.012,66.582 29.365,64.181 29.365,61.571C29.365,55.356 33.535,50.830 37.860,46.956C38.345,46.522 38.831,46.123 39.305,45.676C38.855,45.728 38.235,45.778 37.786,45.778C33.274,45.778 29.511,43.364 27.530,39.337C27.273,38.812 26.750,37.645 26.750,37.084C26.750,36.858 26.762,36.709 26.938,36.537C27.598,35.893 30.489,35.739 31.449,35.739C34.863,35.739 39.247,36.730 40.913,40.064C41.275,40.789 41.476,41.422 41.533,42.237Z" />
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M72.336,41.925C77.122,41.925 81.257,45.674 81.257,50.540C81.257,55.583 76.554,58.820 71.902,58.820C67.179,58.820 63.019,55.302 63.019,50.453C63.019,45.660 67.675,41.925 72.336,41.925Z" />
++        android:pathData="M85.3288 33.9958C84.6507 33.6570 84.3585 34.3028 83.9623 34.6311C83.8266 34.7372 83.7122 34.8749 83.5970 35.0016C82.6067 36.0824 81.4490 36.7916 79.9363 36.7069C77.7255 36.5802 75.8373 37.2892 74.1689 39.0159C73.8140 36.8872 72.6356 35.6164 70.8417 34.8006C69.9031 34.3771 68.9541 33.9531 68.2967 33.0319C67.8377 32.3751 67.7130 31.6447 67.4836 30.9239C67.3374 30.4902 67.1914 30.0454 66.7013 29.9711C66.1693 29.8864 65.9606 30.3415 65.7518 30.7229C64.9179 32.2801 64.5939 33.9958 64.6257 35.7328C64.6986 39.6410 66.3154 42.7549 69.5275 44.9682C69.8928 45.2223 69.9865 45.4763 69.8714 45.8474C69.6529 46.6096 69.3918 47.3509 69.1622 48.1138C69.0162 48.6012 68.7976 48.7066 68.2864 48.4952C66.5236 47.7433 65.0013 46.6309 63.6554 45.2857C61.3716 43.0303 59.3062 40.5409 56.7301 38.5925C56.1251 38.1368 55.5200 37.7134 54.8943 37.3107C52.2665 34.7055 55.2388 32.5658 55.9273 32.3118C56.6467 32.0468 56.1774 31.1359 53.8516 31.1469C51.5257 31.1573 49.3983 31.9517 46.6866 33.0106C46.2904 33.1696 45.8727 33.2860 45.4454 33.3816C42.9838 32.9046 40.4284 32.7986 37.7587 33.1063C32.7314 33.6777 28.7158 36.1030 25.7642 40.2448C22.2179 45.2223 21.3834 50.8779 22.4060 56.7773C23.4797 62.9945 26.5884 68.1414 31.3649 72.1662C36.3191 76.3394 42.0245 78.3835 48.5321 77.9918C52.4851 77.7584 56.8866 77.2186 61.8512 72.9290C63.1027 73.5643 64.4169 73.8184 66.5965 74.0091C68.2760 74.1681 69.8928 73.9244 71.1442 73.6594C73.1049 73.2360 72.9691 71.3827 72.2600 71.0439C66.5131 68.3109 67.7751 69.4233 66.6283 68.5228C69.5482 64.9960 73.9497 61.3313 75.6705 49.4590C75.8063 48.5165 75.6913 47.9231 75.6705 47.1603C75.6601 46.6942 75.7642 46.5145 76.2860 46.4615C77.7255 46.2921 79.1230 45.8894 80.4056 45.1693C84.1291 43.0936 85.6314 39.6831 85.9856 35.5951C86.0380 34.9699 85.9752 34.3241 85.3288 33.9958ZM52.8813 70.7892C47.3123 66.3199 44.6109 64.8480 43.4944 64.9112C42.4517 64.9752 42.6392 66.1932 42.8688 66.9870C43.1085 67.7711 43.4222 68.3115 43.8597 68.9993C44.1622 69.4550 44.3710 70.1331 43.5572 70.6412C41.7633 71.7744 38.6450 70.2598 38.4989 70.1855C34.8692 68.0037 31.8342 65.1233 29.6964 61.1833C27.6311 57.3913 26.4320 53.3246 26.2335 48.9820C26.1812 47.9334 26.4837 47.5630 27.5057 47.3724C28.8516 47.1183 30.2388 47.0652 31.5840 47.2663C37.2681 48.1138 42.1079 50.7086 46.1648 54.8179C48.4805 57.1586 50.2322 59.9545 52.0371 62.6875C53.9557 65.5893 56.0211 68.3535 58.6494 70.6199C59.5777 71.4143 60.3179 72.0181 61.0269 72.4628C58.8893 72.7066 55.3222 72.7595 52.8813 70.7892ZM55.5517 53.2613C55.5517 52.7952 55.9169 52.4242 56.3759 52.4242C56.4799 52.4242 56.5737 52.4455 56.6571 52.4772C56.7721 52.5198 56.8763 52.5832 56.9596 52.6789C57.1057 52.8269 57.1891 53.0389 57.1891 53.2613C57.1891 53.7273 56.8239 54.0977 56.3649 54.0977C55.9059 54.0977 55.5517 53.7273 55.5517 53.2613ZM63.8434 57.6034C63.3115 57.8258 62.7794 58.0164 62.2681 58.0378C61.4756 58.0797 60.6101 57.7521 60.1407 57.3493C59.4109 56.7242 58.8893 56.3751 58.6700 55.2839C58.5763 54.8179 58.6287 54.0977 58.7121 53.6847C58.8996 52.7952 58.6908 52.2231 58.0753 51.7040C57.5750 51.2806 56.9389 51.1643 56.2402 51.1643C55.9790 51.1643 55.7392 51.0472 55.5621 50.9523C55.2699 50.8042 55.0300 50.4332 55.2596 49.9781C55.3325 49.8294 55.6874 49.4693 55.7708 49.4060C56.7198 48.8553 57.8148 49.0349 58.8265 49.4480C59.7652 49.8404 60.4742 50.5606 61.4969 51.5773C62.5396 52.8056 62.7271 53.1443 63.3218 54.0661C63.7911 54.7863 64.2190 55.5277 64.5106 56.3751C64.6883 56.9046 64.4589 57.3390 63.8434 57.6034Z" />
+ </vector>
+diff --git a/app/android/app/src/main/res/drawable/ic_launcher_night_background.xml b/app/android/app/src/main/res/drawable/ic_launcher_night_background.xml
+index 80fe2b033a8a96f8217c9bea68e76445b16e52ab..5bd677ca4c433b77a40cca5fae2837bf3f7df3de 100644
+--- a/app/android/app/src/main/res/drawable/ic_launcher_night_background.xml
++++ b/app/android/app/src/main/res/drawable/ic_launcher_night_background.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Launcher background, 夜幕 (night): the default icon's diagonal (ic_launcher_background.xml)
+-     in this variant's colours. -->
++<!-- Launcher background: official DeepSeek Harness tile gradient. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:aapt="http://schemas.android.com/aapt"
+     android:width="108dp"
+@@ -15,8 +14,8 @@
+                 android:startY="-5.87"
+                 android:endX="100.43"
+                 android:endY="113.87">
+-                <item android:offset="0" android:color="#FF2C3D6C" />
+-                <item android:offset="1" android:color="#FF0C122D" />
++                <item android:offset="0" android:color="#FF1B2330" />
++                <item android:offset="1" android:color="#FF07090D" />
+             </gradient>
+         </aapt:attr>
+     </path>
 diff --git a/app/android/app/src/main/res/xml/shortcuts.xml b/app/android/app/src/main/res/xml/shortcuts.xml
 index 3167b8b908a4e0029869ec079822e02af7e8e61e..e053f95c099ddf2e081de9eb543c9c7cf22c9e44 100644
 --- a/app/android/app/src/main/res/xml/shortcuts.xml
@@ -1638,6 +1753,58 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
      id("org.jetbrains.kotlin.android") version "2.4.0" apply false
  }
  
+diff --git a/app/assets/brand/glyph-dark.svg b/app/assets/brand/glyph-dark.svg
+index 3f6386913276144857acc5a0cba2eb2dbfab8720..41f621a96d2fc562e3a27e18ae934bf64e45412a 100644
+--- a/app/assets/brand/glyph-dark.svg
++++ b/app/assets/brand/glyph-dark.svg
+@@ -1,5 +1,10 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.75 28.01 54.51 52">
+-<!-- dsh-go glyph · colour, for dark backgrounds: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#8FAFFA"/><stop offset="1" stop-color="#DDEEFD"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#8EADFB"/><stop offset="1" stop-color="#CDE2FB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#BFCCFA"/><stop offset="0.6" stop-color="#CCD8FB"/><stop offset="1" stop-color="#ECEAFE"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#A6C3FA"/><stop offset="0.55" stop-color="#B7CCFA"/><stop offset="1" stop-color="#ECE5FC"/></radialGradient></defs>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
++<!-- DSH Geek glyph: the official DeepSeek Harness whale, fitted from the web frontend's
++     favicon in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into
++     app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><linearGradient id="bubble" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs>
++<path id="body" fill="url(#tail)" d="M85.3288 33.9958C84.6507 33.6570 84.3585 34.3028 83.9623 34.6311C83.8266 34.7372 83.7122 34.8749 83.5970 35.0016C82.6067 36.0824 81.4490 36.7916 79.9363 36.7069C77.7255 36.5802 75.8373 37.2892 74.1689 39.0159C73.8140 36.8872 72.6356 35.6164 70.8417 34.8006C69.9031 34.3771 68.9541 33.9531 68.2967 33.0319C67.8377 32.3751 67.7130 31.6447 67.4836 30.9239C67.3374 30.4902 67.1914 30.0454 66.7013 29.9711C66.1693 29.8864 65.9606 30.3415 65.7518 30.7229C64.9179 32.2801 64.5939 33.9958 64.6257 35.7328C64.6986 39.6410 66.3154 42.7549 69.5275 44.9682C69.8928 45.2223 69.9865 45.4763 69.8714 45.8474C69.6529 46.6096 69.3918 47.3509 69.1622 48.1138C69.0162 48.6012 68.7976 48.7066 68.2864 48.4952C66.5236 47.7433 65.0013 46.6309 63.6554 45.2857C61.3716 43.0303 59.3062 40.5409 56.7301 38.5925C56.1251 38.1368 55.5200 37.7134 54.8943 37.3107C52.2665 34.7055 55.2388 32.5658 55.9273 32.3118C56.6467 32.0468 56.1774 31.1359 53.8516 31.1469C51.5257 31.1573 49.3983 31.9517 46.6866 33.0106C46.2904 33.1696 45.8727 33.2860 45.4454 33.3816C42.9838 32.9046 40.4284 32.7986 37.7587 33.1063C32.7314 33.6777 28.7158 36.1030 25.7642 40.2448C22.2179 45.2223 21.3834 50.8779 22.4060 56.7773C23.4797 62.9945 26.5884 68.1414 31.3649 72.1662C36.3191 76.3394 42.0245 78.3835 48.5321 77.9918C52.4851 77.7584 56.8866 77.2186 61.8512 72.9290C63.1027 73.5643 64.4169 73.8184 66.5965 74.0091C68.2760 74.1681 69.8928 73.9244 71.1442 73.6594C73.1049 73.2360 72.9691 71.3827 72.2600 71.0439C66.5131 68.3109 67.7751 69.4233 66.6283 68.5228C69.5482 64.9960 73.9497 61.3313 75.6705 49.4590C75.8063 48.5165 75.6913 47.9231 75.6705 47.1603C75.6601 46.6942 75.7642 46.5145 76.2860 46.4615C77.7255 46.2921 79.1230 45.8894 80.4056 45.1693C84.1291 43.0936 85.6314 39.6831 85.9856 35.5951C86.0380 34.9699 85.9752 34.3241 85.3288 33.9958ZM52.8813 70.7892C47.3123 66.3199 44.6109 64.8480 43.4944 64.9112C42.4517 64.9752 42.6392 66.1932 42.8688 66.9870C43.1085 67.7711 43.4222 68.3115 43.8597 68.9993C44.1622 69.4550 44.3710 70.1331 43.5572 70.6412C41.7633 71.7744 38.6450 70.2598 38.4989 70.1855C34.8692 68.0037 31.8342 65.1233 29.6964 61.1833C27.6311 57.3913 26.4320 53.3246 26.2335 48.9820C26.1812 47.9334 26.4837 47.5630 27.5057 47.3724C28.8516 47.1183 30.2388 47.0652 31.5840 47.2663C37.2681 48.1138 42.1079 50.7086 46.1648 54.8179C48.4805 57.1586 50.2322 59.9545 52.0371 62.6875C53.9557 65.5893 56.0211 68.3535 58.6494 70.6199C59.5777 71.4143 60.3179 72.0181 61.0269 72.4628C58.8893 72.7066 55.3222 72.7595 52.8813 70.7892ZM55.5517 53.2613C55.5517 52.7952 55.9169 52.4242 56.3759 52.4242C56.4799 52.4242 56.5737 52.4455 56.6571 52.4772C56.7721 52.5198 56.8763 52.5832 56.9596 52.6789C57.1057 52.8269 57.1891 53.0389 57.1891 53.2613C57.1891 53.7273 56.8239 54.0977 56.3649 54.0977C55.9059 54.0977 55.5517 53.7273 55.5517 53.2613ZM63.8434 57.6034C63.3115 57.8258 62.7794 58.0164 62.2681 58.0378C61.4756 58.0797 60.6101 57.7521 60.1407 57.3493C59.4109 56.7242 58.8893 56.3751 58.6700 55.2839C58.5763 54.8179 58.6287 54.0977 58.7121 53.6847C58.8996 52.7952 58.6908 52.2231 58.0753 51.7040C57.5750 51.2806 56.9389 51.1643 56.2402 51.1643C55.9790 51.1643 55.7392 51.0472 55.5621 50.9523C55.2699 50.8042 55.0300 50.4332 55.2596 49.9781C55.3325 49.8294 55.6874 49.4693 55.7708 49.4060C56.7198 48.8553 57.8148 49.0349 58.8265 49.4480C59.7652 49.8404 60.4742 50.5606 61.4969 51.5773C62.5396 52.8056 62.7271 53.1443 63.3218 54.0661C63.7911 54.7863 64.2190 55.5277 64.5106 56.3751C64.6883 56.9046 64.4589 57.3390 63.8434 57.6034Z"/>
++<path id="fin-layer" fill="url(#fin)" d="M54 54Z"/>
++<path id="belly-layer" fill="url(#belly)" d="M54 54Z"/>
++<path id="bubble-layer" fill="url(#bubble)" d="M54 54Z"/>
+ </svg>
+diff --git a/app/assets/brand/glyph-light.svg b/app/assets/brand/glyph-light.svg
+index 667240839db1395df06fe31c6533e7e2df3652e7..beda7be8e5266423108744f18271b41b1c5f2ccd 100644
+--- a/app/assets/brand/glyph-light.svg
++++ b/app/assets/brand/glyph-light.svg
+@@ -1,5 +1,10 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26.75 28.01 54.51 52">
+-<!-- dsh-go glyph · colour, for light backgrounds: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#4261CD"/><stop offset="1" stop-color="#5E93E1"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#4E68CE"/><stop offset="1" stop-color="#6692DB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#839AE6"/><stop offset="0.6" stop-color="#7B8DE0"/><stop offset="1" stop-color="#7075D2"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#779EE6"/><stop offset="0.55" stop-color="#6F91E0"/><stop offset="1" stop-color="#7075D2"/></radialGradient></defs>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
++<!-- DSH Geek glyph: the official DeepSeek Harness whale, fitted from the web frontend's
++     favicon in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into
++     app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#1F2329"/><stop offset="1" stop-color="#1F2329"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#1F2329"/><stop offset="1" stop-color="#1F2329"/></linearGradient><linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#1F2329"/><stop offset="1" stop-color="#1F2329"/></linearGradient><linearGradient id="bubble" gradientUnits="userSpaceOnUse" x1="22" y1="54" x2="86" y2="54"><stop offset="0" stop-color="#1F2329"/><stop offset="1" stop-color="#1F2329"/></linearGradient></defs>
++<path id="body" fill="url(#tail)" d="M85.3288 33.9958C84.6507 33.6570 84.3585 34.3028 83.9623 34.6311C83.8266 34.7372 83.7122 34.8749 83.5970 35.0016C82.6067 36.0824 81.4490 36.7916 79.9363 36.7069C77.7255 36.5802 75.8373 37.2892 74.1689 39.0159C73.8140 36.8872 72.6356 35.6164 70.8417 34.8006C69.9031 34.3771 68.9541 33.9531 68.2967 33.0319C67.8377 32.3751 67.7130 31.6447 67.4836 30.9239C67.3374 30.4902 67.1914 30.0454 66.7013 29.9711C66.1693 29.8864 65.9606 30.3415 65.7518 30.7229C64.9179 32.2801 64.5939 33.9958 64.6257 35.7328C64.6986 39.6410 66.3154 42.7549 69.5275 44.9682C69.8928 45.2223 69.9865 45.4763 69.8714 45.8474C69.6529 46.6096 69.3918 47.3509 69.1622 48.1138C69.0162 48.6012 68.7976 48.7066 68.2864 48.4952C66.5236 47.7433 65.0013 46.6309 63.6554 45.2857C61.3716 43.0303 59.3062 40.5409 56.7301 38.5925C56.1251 38.1368 55.5200 37.7134 54.8943 37.3107C52.2665 34.7055 55.2388 32.5658 55.9273 32.3118C56.6467 32.0468 56.1774 31.1359 53.8516 31.1469C51.5257 31.1573 49.3983 31.9517 46.6866 33.0106C46.2904 33.1696 45.8727 33.2860 45.4454 33.3816C42.9838 32.9046 40.4284 32.7986 37.7587 33.1063C32.7314 33.6777 28.7158 36.1030 25.7642 40.2448C22.2179 45.2223 21.3834 50.8779 22.4060 56.7773C23.4797 62.9945 26.5884 68.1414 31.3649 72.1662C36.3191 76.3394 42.0245 78.3835 48.5321 77.9918C52.4851 77.7584 56.8866 77.2186 61.8512 72.9290C63.1027 73.5643 64.4169 73.8184 66.5965 74.0091C68.2760 74.1681 69.8928 73.9244 71.1442 73.6594C73.1049 73.2360 72.9691 71.3827 72.2600 71.0439C66.5131 68.3109 67.7751 69.4233 66.6283 68.5228C69.5482 64.9960 73.9497 61.3313 75.6705 49.4590C75.8063 48.5165 75.6913 47.9231 75.6705 47.1603C75.6601 46.6942 75.7642 46.5145 76.2860 46.4615C77.7255 46.2921 79.1230 45.8894 80.4056 45.1693C84.1291 43.0936 85.6314 39.6831 85.9856 35.5951C86.0380 34.9699 85.9752 34.3241 85.3288 33.9958ZM52.8813 70.7892C47.3123 66.3199 44.6109 64.8480 43.4944 64.9112C42.4517 64.9752 42.6392 66.1932 42.8688 66.9870C43.1085 67.7711 43.4222 68.3115 43.8597 68.9993C44.1622 69.4550 44.3710 70.1331 43.5572 70.6412C41.7633 71.7744 38.6450 70.2598 38.4989 70.1855C34.8692 68.0037 31.8342 65.1233 29.6964 61.1833C27.6311 57.3913 26.4320 53.3246 26.2335 48.9820C26.1812 47.9334 26.4837 47.5630 27.5057 47.3724C28.8516 47.1183 30.2388 47.0652 31.5840 47.2663C37.2681 48.1138 42.1079 50.7086 46.1648 54.8179C48.4805 57.1586 50.2322 59.9545 52.0371 62.6875C53.9557 65.5893 56.0211 68.3535 58.6494 70.6199C59.5777 71.4143 60.3179 72.0181 61.0269 72.4628C58.8893 72.7066 55.3222 72.7595 52.8813 70.7892ZM55.5517 53.2613C55.5517 52.7952 55.9169 52.4242 56.3759 52.4242C56.4799 52.4242 56.5737 52.4455 56.6571 52.4772C56.7721 52.5198 56.8763 52.5832 56.9596 52.6789C57.1057 52.8269 57.1891 53.0389 57.1891 53.2613C57.1891 53.7273 56.8239 54.0977 56.3649 54.0977C55.9059 54.0977 55.5517 53.7273 55.5517 53.2613ZM63.8434 57.6034C63.3115 57.8258 62.7794 58.0164 62.2681 58.0378C61.4756 58.0797 60.6101 57.7521 60.1407 57.3493C59.4109 56.7242 58.8893 56.3751 58.6700 55.2839C58.5763 54.8179 58.6287 54.0977 58.7121 53.6847C58.8996 52.7952 58.6908 52.2231 58.0753 51.7040C57.5750 51.2806 56.9389 51.1643 56.2402 51.1643C55.9790 51.1643 55.7392 51.0472 55.5621 50.9523C55.2699 50.8042 55.0300 50.4332 55.2596 49.9781C55.3325 49.8294 55.6874 49.4693 55.7708 49.4060C56.7198 48.8553 57.8148 49.0349 58.8265 49.4480C59.7652 49.8404 60.4742 50.5606 61.4969 51.5773C62.5396 52.8056 62.7271 53.1443 63.3218 54.0661C63.7911 54.7863 64.2190 55.5277 64.5106 56.3751C64.6883 56.9046 64.4589 57.3390 63.8434 57.6034Z"/>
++<path id="fin-layer" fill="url(#fin)" d="M54 54Z"/>
++<path id="belly-layer" fill="url(#belly)" d="M54 54Z"/>
++<path id="bubble-layer" fill="url(#bubble)" d="M54 54Z"/>
+ </svg>
+diff --git a/app/assets/brand/tile.svg b/app/assets/brand/tile.svg
+index d22c37375e6aabdf36865dd2211fc7e67e0044ed..826b77a446ea59ce33325e15050746a84ff01bb0 100644
+--- a/app/assets/brand/tile.svg
++++ b/app/assets/brand/tile.svg
+@@ -1,6 +1,6 @@
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+-<!-- dsh-go glyph · app tile: fitted from the owner's icon, in the launcher's 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
+-<defs><linearGradient id="tile-bg" gradientUnits="userSpaceOnUse" x1="7.57" y1="-5.87" x2="100.43" y2="113.87"><stop offset="0" stop-color="#9AB0E8"/><stop offset="1" stop-color="#405AAD"/></linearGradient><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#8FAFFA"/><stop offset="1" stop-color="#DDEEFD"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#8EADFB"/><stop offset="1" stop-color="#CDE2FB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#BFCCFA"/><stop offset="0.6" stop-color="#CCD8FB"/><stop offset="1" stop-color="#ECEAFE"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#A6C3FA"/><stop offset="0.55" stop-color="#B7CCFA"/><stop offset="1" stop-color="#ECE5FC"/></radialGradient></defs>
++<!-- DSH Geek app tile: the official DeepSeek Harness mark on the launcher's dark 108 grid. app/tool/make_brand_mark.py turns these files into app/lib/ui/shell/brand_glyph.g.dart. -->
++<defs><linearGradient id="tile-bg" gradientUnits="userSpaceOnUse" x1="7.57" y1="-5.87" x2="100.43" y2="113.87"><stop offset="0" stop-color="#242A33"/><stop offset="1" stop-color="#0B0D11"/></linearGradient><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="36.3" y1="57" x2="66.5" y2="40"><stop offset="0" stop-color="#8FAFFA"/><stop offset="1" stop-color="#DDEEFD"/></linearGradient><linearGradient id="fin" gradientUnits="userSpaceOnUse" x1="40.2" y1="41.5" x2="28.1" y2="39.4"><stop offset="0" stop-color="#8EADFB"/><stop offset="1" stop-color="#CDE2FB"/></linearGradient><radialGradient id="belly" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(27 0 0 13.5 52.7 71)"><stop offset="0" stop-color="#BFCCFA"/><stop offset="0.6" stop-color="#CCD8FB"/><stop offset="1" stop-color="#ECEAFE"/></radialGradient><radialGradient id="bubble" gradientUnits="userSpaceOnUse" cx="74.773" cy="47.737" r="11.858"><stop offset="0" stop-color="#A6C3FA"/><stop offset="0.55" stop-color="#B7CCFA"/><stop offset="1" stop-color="#ECE5FC"/></radialGradient></defs>
+ <path id="tile" fill="url(#tile-bg)" d="M34.58 18C31.39 18.13 29.27 18.57 27.14 19.54C23.87 21.03 21.03 23.87 19.54 27.14C18.57 29.27 18.13 31.39 18 34.58C18 34.58 18 73.42 18 73.42C18.13 76.61 18.57 78.73 19.54 80.86C21.03 84.13 23.87 86.97 27.14 88.46C29.27 89.43 31.39 89.87 34.58 90C34.58 90 73.42 90 73.42 90C76.61 89.87 78.73 89.43 80.86 88.46C84.13 86.97 86.97 84.13 88.46 80.86C89.43 78.73 89.87 76.61 90 73.42C90 73.42 90 34.58 90 34.58C89.87 31.39 89.43 29.27 88.46 27.14C86.97 23.87 84.13 21.03 80.86 19.54C78.73 18.57 76.61 18.13 73.42 18C73.42 18 34.58 18 34.58 18Z"/>
+-<path id="body" fill="url(#tail)" d="M41.533 42.237C44.542 35.225 52.318 30.559 59.471 28.765C60.371 28.538 62.707 28.015 63.555 28.015C64.422 28.015 64.421 28.514 64.421 29.29C64.421 31.68 63.303 34.553 62.143 36.621C55.998 47.579 48.019 44.056 43.838 46.999C43.15 47.483 42.766 48.054 42.766 48.912C42.766 50.39 43.965 52.011 44.897 53.082C45.928 54.267 47.16 55.238 48.469 56.094C55.176 60.483 63.472 60.609 71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C38.345 46.522 38.831 46.123 39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237Z"/><path id="fin-layer" fill="url(#fin)" d="M39.305 45.676C38.855 45.728 38.235 45.778 37.786 45.778C33.274 45.778 29.511 43.364 27.53 39.337C27.273 38.812 26.75 37.645 26.75 37.084C26.75 36.858 26.762 36.709 26.938 36.537C27.598 35.893 30.489 35.739 31.449 35.739C34.863 35.739 39.247 36.73 40.913 40.064C41.275 40.789 41.476 41.422 41.533 42.237C40.939 43.623 40.431 44.616 39.305 45.676Z"/><path id="belly-layer" fill="url(#belly)" d="M71.206 61.347C74.082 61.621 79.534 62.636 79.534 66.422C79.534 68.215 78.222 70.141 77.075 71.438C71.344 77.92 61.895 80.004 53.58 80.004C44.713 80.004 35.314 77.576 31.142 68.924C30.012 66.582 29.365 64.181 29.365 61.571C29.365 55.356 33.535 50.83 37.86 46.956C36.25 49.744 34.973 51.951 34.973 55.33C34.973 60.404 38.211 65.143 42.955 66.973C44.549 67.587 46.222 67.824 47.922 67.824C55.125 67.824 60.394 63.817 66.806 62.094C68.398 61.666 69.588 61.553 71.206 61.347Z"/><path id="bubble-layer" fill="url(#bubble)" d="M72.336 41.925C77.122 41.925 81.257 45.674 81.257 50.54C81.257 55.583 76.554 58.82 71.902 58.82C67.179 58.82 63.019 55.302 63.019 50.453C63.019 45.66 67.675 41.925 72.336 41.925Z"/>
++
+ </svg>
 diff --git a/app/lib/app.dart b/app/lib/app.dart
 index d562590b3d9788d993adc2c0b125c4cc10b8425f..cc22423a2996290fd27d3bd215c46b3a8621b3c7 100644
 --- a/app/lib/app.dart
@@ -4006,6 +4173,99 @@ index a124924cfd5006dbb72a6c654464bbecfac42f0c..5ecf8a1c42638b378b234eb087810f77
  
  /// Whether 语音输入 on [os] means the offline model's download: HarmonyOS and
  /// iOS use the system's recogniser and have no model.
+diff --git a/app/lib/state/app_icon_state.dart b/app/lib/state/app_icon_state.dart
+index 1b29cea6c67910dc9498f80ceb861981e127e2fa..ddf1e6b87288e360edfc83f225d74874be1624b6 100644
+--- a/app/lib/state/app_icon_state.dart
++++ b/app/lib/state/app_icon_state.dart
+@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../l10n/l10n.dart';
++import '../runtime/build_flags.dart';
+ 
+ /// The launcher icons, in the picker's order. [mist] is every install's.
+ enum AppIcon {
+@@ -17,12 +18,29 @@ enum AppIcon {
+   frost,
+   ink;
+ 
+-  String get label => switch (this) {
+-    mist => appL10n.stateIconMist,
+-    night => appL10n.stateIconNight,
+-    frost => appL10n.stateIconFrost,
+-    ink => appL10n.stateIconInk,
+-  };
++  String get label {
++    if (geekBuild) {
++      return AppLocale.isEnglish
++          ? switch (this) {
++              mist => 'Official',
++              night => 'Night',
++              frost => 'Frost',
++              ink => 'Ink',
++            }
++          : switch (this) {
++              mist => '官方',
++              night => '夜幕',
++              frost => '霜白',
++              ink => '墨',
++            };
++    }
++    return switch (this) {
++      mist => appL10n.stateIconMist,
++      night => appL10n.stateIconNight,
++      frost => appL10n.stateIconFrost,
++      ink => appL10n.stateIconInk,
++    };
++  }
+ 
+   static AppIcon? byId(Object? id) {
+     for (final icon in values) {
+diff --git a/app/lib/state/app_info.dart b/app/lib/state/app_info.dart
+index a605d231d39136d9c81e8ec2496761905e1f3f1a..e942c8a79c2e416188fc653e4aa0e773562a49ee 100644
+--- a/app/lib/state/app_info.dart
++++ b/app/lib/state/app_info.dart
+@@ -1,4 +1,5 @@
+ import '../l10n/l10n.dart';
++import '../runtime/build_flags.dart';
+ 
+ /// Build-time app metadata.
+ ///
+@@ -16,18 +17,20 @@ abstract final class AppInfo {
+ 
+   /// The app's name as the phone shows it: launcher, Recents, notifications, system
+   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
+-  static const name = 'DSH Go';
++  static const name = geekBuild ? 'DSH Geek' : 'DSH Go';
+ 
+   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
+   /// spoken label.
+-  static const wordmark = 'DSH';
++  static const wordmark = geekBuild ? 'DSH Geek' : 'DSH';
+ 
+   /// Required wording: the app is built on DSH but is not an official DeepSeek product.
+   /// Shown on the About and licence pages.
+   static String get disclaimer => appL10n.stateAppDisclaimer;
+ 
+   /// The line under the brand mark (welcome page, 关于 dsh-go).
+-  static String get slogan => appL10n.appSlogan;
++  static String get slogan => geekBuild
++      ? (AppLocale.isEnglish ? 'DeepSeek Harness, wherever you are.' : 'DeepSeek Harness，随时随刻。')
++      : appL10n.appSlogan;
+ 
+   /// The original DSH Go author and their personal profiles, not project pages.
+   static const author = 'ccch1mneyyy';
+@@ -39,6 +42,10 @@ abstract final class AppInfo {
+   static const authorXUrl = 'https://x.com/cccch1mneyyyy';
+   static const authorGithubUrl = 'https://github.com/ccch1mneyyy';
+ 
++  /// The Geek community fork's own repository; not the upstream DSH Go project.
++  static const geekRepo = '1069982559/DSH-Geek';
++  static const geekRepoUrl = 'https://github.com/$geekRepo';
++
+   static const deepseekPlatform = 'https://platform.deepseek.com/api_keys';
+   static const remoteConsole = 'https://dsh.r2049.cn/app';
+ 
 diff --git a/app/lib/state/artifact_files.dart b/app/lib/state/artifact_files.dart
 index 2bfe4ce65435ed6c71df3b430d6c6bc216b71cfc..29b546cf67fba0d020a703ddc3c1f47ea8bee282 100644
 --- a/app/lib/state/artifact_files.dart
@@ -6917,9 +7177,17 @@ index 7f1923b8d2acf137c2f7e3302bb5d3f4ca470c40..d355d9f39e27711148f0be5ee321eabf
    );
  }
 diff --git a/app/lib/ui/settings/about_page.dart b/app/lib/ui/settings/about_page.dart
-index 46529e6f5601cc4156ae6874d400604e78168ae6..552da0fbc7be66a88fba000d62983caf9f7f8730 100644
+index 46529e6f5601cc4156ae6874d400604e78168ae6..4a5ca418abdb4b80cacb21c191aa1d75ae6517a1 100644
 --- a/app/lib/ui/settings/about_page.dart
 +++ b/app/lib/ui/settings/about_page.dart
+@@ -1,5 +1,5 @@
+-// About DSH Go: app information, the original author and personal profiles,
+-// then the brand mark, slogan and unofficial-app disclaimer.
++// About: app information and the Geek repository; upstream keeps the original
++// author and personal profiles. Ends with the brand mark and unofficial disclaimer.
+ 
+ import 'dart:async';
+ 
 @@ -13,6 +13,7 @@ import '../../state/app_info.dart';
  import '../../state/easter_egg_state.dart';
  import '../../state/star_prompt.dart' show starLinkOpenerProvider;
@@ -6928,16 +7196,150 @@ index 46529e6f5601cc4156ae6874d400604e78168ae6..552da0fbc7be66a88fba000d62983caf
  import '../shell/brand_mark.dart';
  import '../shell/page_frame.dart';
  import '../star/star_prompt_dialog.dart' show openStarProject;
-@@ -42,7 +43,7 @@ class AboutPage extends ConsumerWidget {
+@@ -40,9 +41,9 @@ class AboutPage extends ConsumerWidget {
+     final colors = DshColors.of(context);
+     final version = installedVersionLabel(ref);
      return AppPage.list(
-       title: l10n.hubAbout,
+-      title: l10n.hubAbout,
++      title: geekBuild ? l10n.hubAbout.replaceAll('DSH Go', 'DSH Geek') : l10n.hubAbout,
        children: [
 -        const StargazerPlaqueCard(),
 +        if (!geekBuild) const StargazerPlaqueCard(),
          SettingsSection(
            children: [
              SettingsTile(
-@@ -206,10 +207,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
+@@ -50,13 +51,17 @@ class AboutPage extends ConsumerWidget {
+               value: Text(version, style: AppType.tabular(theme.textTheme.bodyMedium!)),
+             ),
+             const AppUpdateTiles(),
+-            SettingsTile(
+-              key: const ValueKey('settings-star'),
+-              spot: Spots.star,
+-              onTap: () => unawaited(
+-                openStarProject(ProviderScope.containerOf(context, listen: false), ScaffoldMessenger.maybeOf(context)),
++            if (!geekBuild)
++              SettingsTile(
++                key: const ValueKey('settings-star'),
++                spot: Spots.star,
++                onTap: () => unawaited(
++                  openStarProject(
++                    ProviderScope.containerOf(context, listen: false),
++                    ScaffoldMessenger.maybeOf(context),
++                  ),
++                ),
+               ),
+-            ),
+             SettingsTile(
+               spot: Spots.licenses,
+               onTap: () => showLicensePage(
+@@ -69,50 +74,67 @@ class AboutPage extends ConsumerWidget {
+             ),
+           ],
+         ),
+-        SettingsSection(
+-          title: l10n.hubAboutAuthor,
+-          children: [
+-            const _AuthorKnockTile(),
+-            _authorLink(
+-              context,
+-              ref,
+-              'about-author-website',
+-              l10n.hubAboutWebsite,
+-              AppInfo.authorWebsiteHost,
+-              AppInfo.authorWebsiteUrl,
+-              onVisited: () => ref.read(easterEggProvider.notifier).markHorizonVisited(),
+-            ),
+-            _authorLink(
+-              context,
+-              ref,
+-              'about-author-bilibili',
+-              l10n.hubAboutBilibili,
+-              AppInfo.authorBilibiliName,
+-              AppInfo.authorBilibiliUrl,
+-            ),
+-            _authorLink(context, ref, 'about-author-x', l10n.hubAboutX, AppInfo.authorXHandle, AppInfo.authorXUrl),
+-            _authorLink(
+-              context,
+-              ref,
+-              'about-author-github',
+-              l10n.hubAboutGithub,
+-              '@${AppInfo.author}',
+-              AppInfo.authorGithubUrl,
+-            ),
+-          ],
+-        ),
++        if (geekBuild)
++          SettingsSection(
++            title: AppLocale.isEnglish ? 'Community fork' : '社区版',
++            children: [
++              _authorLink(
++                context,
++                ref,
++                'about-geek-repo',
++                l10n.botsProjectHome.replaceAll('DSH Go', 'DSH Geek'),
++                AppInfo.geekRepo,
++                AppInfo.geekRepoUrl,
++              ),
++            ],
++          )
++        else
++          SettingsSection(
++            title: l10n.hubAboutAuthor,
++            children: [
++              const _AuthorKnockTile(),
++              _authorLink(
++                context,
++                ref,
++                'about-author-website',
++                l10n.hubAboutWebsite,
++                AppInfo.authorWebsiteHost,
++                AppInfo.authorWebsiteUrl,
++                onVisited: () => ref.read(easterEggProvider.notifier).markHorizonVisited(),
++              ),
++              _authorLink(
++                context,
++                ref,
++                'about-author-bilibili',
++                l10n.hubAboutBilibili,
++                AppInfo.authorBilibiliName,
++                AppInfo.authorBilibiliUrl,
++              ),
++              _authorLink(context, ref, 'about-author-x', l10n.hubAboutX, AppInfo.authorXHandle, AppInfo.authorXUrl),
++              _authorLink(
++                context,
++                ref,
++                'about-author-github',
++                l10n.hubAboutGithub,
++                '@${AppInfo.author}',
++                AppInfo.authorGithubUrl,
++              ),
++            ],
++          ),
+         Padding(
+           padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+           child: Column(
+             children: [
+               BrandMark(size: 18, color: colors.textDisabled),
+-              const SizedBox(height: 10),
+-              Text(
+-                AppInfo.slogan,
+-                textAlign: TextAlign.center,
+-                style: theme.textTheme.labelSmall?.copyWith(color: colors.textTertiary),
+-              ),
+-              const SizedBox(height: 8),
++              if (!geekBuild) ...[
++                const SizedBox(height: 10),
++                Text(
++                  AppInfo.slogan,
++                  textAlign: TextAlign.center,
++                  style: theme.textTheme.labelSmall?.copyWith(color: colors.textTertiary),
++                ),
++                const SizedBox(height: 8),
++              ],
+               Text(
+                 AppInfo.disclaimer,
+                 textAlign: TextAlign.center,
+@@ -206,10 +228,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
        final notifier = ref.read(easterEggProvider.notifier);
        await notifier.ready;
        final signals = await notifier.readAmbientSignals();
@@ -6949,7 +7351,7 @@ index 46529e6f5601cc4156ae6874d400604e78168ae6..552da0fbc7be66a88fba000d62983caf
        if (mounted) {
          await showEasterEggTicketDialog(context, ref);
        }
-@@ -255,9 +253,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
+@@ -255,9 +274,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
          l10n.easterEggKeepsakePill(egg.unlockedCount, total),
          key: const ValueKey('author-keepsake-pill'),
          style: AppType.tabular(
@@ -6960,6 +7362,49 @@ index 46529e6f5601cc4156ae6874d400604e78168ae6..552da0fbc7be66a88fba000d62983caf
          ),
        );
      }
+diff --git a/app/lib/ui/settings/appearance/app_icon_picker.dart b/app/lib/ui/settings/appearance/app_icon_picker.dart
+index 4e1b766792addb228c3e15716fc811a9c4cfa628..eb1b2d4f681b0b70c857389aa6c24af5d73ff10b 100644
+--- a/app/lib/ui/settings/appearance/app_icon_picker.dart
++++ b/app/lib/ui/settings/appearance/app_icon_picker.dart
+@@ -23,7 +23,7 @@ import '../../common/brief_notice.dart';
+ ///   ╭───╮      ╭───╮      ╭───╮      ╭───╮
+ ///  ( ◖● )     │ ◖● │     │ ◖● │     │ ◖● │    a ring [ringGap] off the chosen
+ ///   ╰───╯      ╰───╯      ╰───╯      ╰───╯    icon, in the icon's own shape
+-///   雾蓝        夜幕        霜白         墨
++///   官方        夜幕        霜白         墨
+ /// ```
+ ///
+ /// Equal columns [gap] apart, [padding] on every side; each icon is centred in
+@@ -196,9 +196,8 @@ class _RingPainter extends CustomPainter {
+   bool shouldRepaint(_RingPainter old) => old.color != color || old.icon != icon || old.mask != mask;
+ }
+ 
+-/// How each launcher icon is drawn: the gradient of its background layer
+-/// (`res/drawable/ic_launcher[_<name>]_background.xml`, the same diagonal for
+-/// all four) and its glyph.
++/// How each launcher icon is drawn: the gradient of its background layer and
++/// the official DeepSeek Harness mark.
+ class AppIconArt {
+   const AppIconArt._(this.from, this.to, this.glyph, [this.mono]);
+ 
+@@ -215,12 +214,11 @@ class AppIconArt {
+   static const end = Offset(100.43, 113.87);
+ 
+   static AppIconArt of(AppIcon icon) => switch (icon) {
+-    // The default icon; on the phone its glyph is the original art, here the
+-    // brand master's glass (the same fit).
+-    AppIcon.mist => const AppIconArt._(Color(0xFF9AB0E8), Color(0xFF405AAD), AppIconGlyph.glassDark),
+-    AppIcon.night => const AppIconArt._(Color(0xFF2C3D6C), Color(0xFF0C122D), AppIconGlyph.glassDark),
+-    AppIcon.frost => const AppIconArt._(Color(0xFFFCFDFF), Color(0xFFDDE5F8), AppIconGlyph.glassLight),
+-    AppIcon.ink => const AppIconArt._(Color(0xFF292B30), Color(0xFF0D0E11), AppIconGlyph.mono, Color(0xFFF5F7FB)),
++    // The official light icon, then the dark, frost and ink tiles.
++    AppIcon.mist => const AppIconArt._(Color(0xFFFBFAF8), Color(0xFFE9EBEF), AppIconGlyph.glassLight),
++    AppIcon.night => const AppIconArt._(Color(0xFF1B2330), Color(0xFF07090D), AppIconGlyph.glassDark),
++    AppIcon.frost => const AppIconArt._(Color(0xFFF7FBFF), Color(0xFFD7E4F5), AppIconGlyph.glassLight),
++    AppIcon.ink => const AppIconArt._(Color(0xFF26282D), Color(0xFF08090B), AppIconGlyph.mono, Color(0xFFFFFFFF)),
+   };
+ }
+ 
 diff --git a/app/lib/ui/settings/appearance/hue_slider.dart b/app/lib/ui/settings/appearance/hue_slider.dart
 index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80211ae768 100644
 --- a/app/lib/ui/settings/appearance/hue_slider.dart
@@ -7141,7 +7586,7 @@ index 59657eb05f7958c03e2bd0599870db3755b5e64d..9b83573cb3ea850ab339eeba2420cd21
    );
  }
 diff --git a/app/lib/ui/settings/index/spots.dart b/app/lib/ui/settings/index/spots.dart
-index 245486009ef6635e131d59bff748f63268e69ff5..3e549949509ef69fcf5eaf3b7bd70ed7ff08936f 100644
+index 245486009ef6635e131d59bff748f63268e69ff5..e1b9dd30cb24048983f2f386017908ad79d0a326 100644
 --- a/app/lib/ui/settings/index/spots.dart
 +++ b/app/lib/ui/settings/index/spots.dart
 @@ -8,6 +8,7 @@
@@ -7219,6 +7664,15 @@ index 245486009ef6635e131d59bff748f63268e69ff5..3e549949509ef69fcf5eaf3b7bd70ed7
  
    /// Whether [spot] is Android's own: it says so, or a page on its way does.
    /// Search leaves these out on HarmonyOS (androidSystemFeaturesProvider).
+@@ -668,7 +693,7 @@ final _pages = <SettingsPageMeta>[
+   ),
+   SettingsPageMeta(
+     SettingsPageId.about,
+-    title: (l) => l.hubAbout,
++    title: (l) => geekBuild ? l.hubAbout.replaceAll('DSH Go', 'DSH Geek') : l.hubAbout,
+     group: _help,
+     keywords: (l) => l.searchKwAbout,
+     links: const ['about'],
 @@ -1212,13 +1237,6 @@ abstract final class Spots {
      keywords: (l) => l.searchKwRemoteAutoConnect,
    );
@@ -7424,6 +7878,248 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..5a449f825b16eebdcdef0395c93a58ce
              SettingsTile(
                icon: AppIcons.remoteHosts,
                tint: SettingsHues.hosts,
+diff --git a/app/lib/ui/shell/brand_glyph.g.dart b/app/lib/ui/shell/brand_glyph.g.dart
+index b58688178bc81e94589bd5989dcb676c43f14ac9..8e99a01b656067128983604fc78f58ea82a08e04 100644
+--- a/app/lib/ui/shell/brand_glyph.g.dart
++++ b/app/lib/ui/shell/brand_glyph.g.dart
+@@ -1,8 +1,8 @@
+ // GENERATED by tool/make_brand_mark.py from assets/brand/glyph-light.svg,
+ // glyph-dark.svg and tile.svg. Do not edit; change the masters and run the tool.
+ //
+-// The dsh-go glyph in the launcher's 108 grid: the same placement as the themed
+-// launcher layer (android/app/src/main/res/drawable/ic_launcher_monochrome.xml).
++// The official DeepSeek Harness mark in the launcher's 108 grid: the same
++// placement as the themed launcher layer (res/drawable/ic_launcher_monochrome.xml).
+ 
+ // dart format off
+ import 'dart:typed_data';
+@@ -12,81 +12,112 @@ import 'dart:ui' show Color, Offset, Path, Rect, Shader, TileMode;
+ /// Paths, gradients and measurements of the brand glyph (see `brand_mark.dart`).
+ abstract final class BrandGlyph {
+   /// The glyph's ink box (tail, body and bubble).
+-  static const box = Rect.fromLTRB(26.75, 28.015, 81.257, 80.004);
++  static const box = Rect.fromLTRB(22, 29.9608, 86, 78.0392);
+ 
+   /// Width / height of [box].
+-  static const aspect = 1.048433;
++  static const aspect = 1.331160;
+ 
+   /// Visual centre: the area centroid of the ink, in the grid.
+-  static const centroid = Offset(53.5714, 57.7307);
++  static const centroid = Offset(52.1922, 52.5416);
+ 
+   /// The tile: the 72-unit visible square of the launcher icon.
+   static const tileBox = Rect.fromLTWH(18, 18, 72, 72);
+ 
+   /// Tail, fin and body as one shape: the silhouette.
+   static final Path body = Path()
+-    ..moveTo(41.533, 42.237)
+-    ..cubicTo(44.542, 35.225, 52.318, 30.559, 59.471, 28.765)
+-    ..cubicTo(60.371, 28.538, 62.707, 28.015, 63.555, 28.015)
+-    ..cubicTo(64.422, 28.015, 64.421, 28.514, 64.421, 29.29)
+-    ..cubicTo(64.421, 31.68, 63.303, 34.553, 62.143, 36.621)
+-    ..cubicTo(55.998, 47.579, 48.019, 44.056, 43.838, 46.999)
+-    ..cubicTo(43.15, 47.483, 42.766, 48.054, 42.766, 48.912)
+-    ..cubicTo(42.766, 50.39, 43.965, 52.011, 44.897, 53.082)
+-    ..cubicTo(45.928, 54.267, 47.16, 55.238, 48.469, 56.094)
+-    ..cubicTo(55.176, 60.483, 63.472, 60.609, 71.206, 61.347)
+-    ..cubicTo(74.082, 61.621, 79.534, 62.636, 79.534, 66.422)
+-    ..cubicTo(79.534, 68.215, 78.222, 70.141, 77.075, 71.438)
+-    ..cubicTo(71.344, 77.92, 61.895, 80.004, 53.58, 80.004)
+-    ..cubicTo(44.713, 80.004, 35.314, 77.576, 31.142, 68.924)
+-    ..cubicTo(30.012, 66.582, 29.365, 64.181, 29.365, 61.571)
+-    ..cubicTo(29.365, 55.356, 33.535, 50.83, 37.86, 46.956)
+-    ..cubicTo(38.345, 46.522, 38.831, 46.123, 39.305, 45.676)
+-    ..cubicTo(38.855, 45.728, 38.235, 45.778, 37.786, 45.778)
+-    ..cubicTo(33.274, 45.778, 29.511, 43.364, 27.53, 39.337)
+-    ..cubicTo(27.273, 38.812, 26.75, 37.645, 26.75, 37.084)
+-    ..cubicTo(26.75, 36.858, 26.762, 36.709, 26.938, 36.537)
+-    ..cubicTo(27.598, 35.893, 30.489, 35.739, 31.449, 35.739)
+-    ..cubicTo(34.863, 35.739, 39.247, 36.73, 40.913, 40.064)
+-    ..cubicTo(41.275, 40.789, 41.476, 41.422, 41.533, 42.237)
++    ..moveTo(85.3288, 33.9958)
++    ..cubicTo(84.6507, 33.657, 84.3585, 34.3028, 83.9623, 34.6311)
++    ..cubicTo(83.8266, 34.7372, 83.7122, 34.8749, 83.597, 35.0016)
++    ..cubicTo(82.6067, 36.0824, 81.449, 36.7916, 79.9363, 36.7069)
++    ..cubicTo(77.7255, 36.5802, 75.8373, 37.2892, 74.1689, 39.0159)
++    ..cubicTo(73.814, 36.8872, 72.6356, 35.6164, 70.8417, 34.8006)
++    ..cubicTo(69.9031, 34.3771, 68.9541, 33.9531, 68.2967, 33.0319)
++    ..cubicTo(67.8377, 32.3751, 67.713, 31.6447, 67.4836, 30.9239)
++    ..cubicTo(67.3374, 30.4902, 67.1914, 30.0454, 66.7013, 29.9711)
++    ..cubicTo(66.1693, 29.8864, 65.9606, 30.3415, 65.7518, 30.7229)
++    ..cubicTo(64.9179, 32.2801, 64.5939, 33.9958, 64.6257, 35.7328)
++    ..cubicTo(64.6986, 39.641, 66.3154, 42.7549, 69.5275, 44.9682)
++    ..cubicTo(69.8928, 45.2223, 69.9865, 45.4763, 69.8714, 45.8474)
++    ..cubicTo(69.6529, 46.6096, 69.3918, 47.3509, 69.1622, 48.1138)
++    ..cubicTo(69.0162, 48.6012, 68.7976, 48.7066, 68.2864, 48.4952)
++    ..cubicTo(66.5236, 47.7433, 65.0013, 46.6309, 63.6554, 45.2857)
++    ..cubicTo(61.3716, 43.0303, 59.3062, 40.5409, 56.7301, 38.5925)
++    ..cubicTo(56.1251, 38.1368, 55.52, 37.7134, 54.8943, 37.3107)
++    ..cubicTo(52.2665, 34.7055, 55.2388, 32.5658, 55.9273, 32.3118)
++    ..cubicTo(56.6467, 32.0468, 56.1774, 31.1359, 53.8516, 31.1469)
++    ..cubicTo(51.5257, 31.1573, 49.3983, 31.9517, 46.6866, 33.0106)
++    ..cubicTo(46.2904, 33.1696, 45.8727, 33.286, 45.4454, 33.3816)
++    ..cubicTo(42.9838, 32.9046, 40.4284, 32.7986, 37.7587, 33.1063)
++    ..cubicTo(32.7314, 33.6777, 28.7158, 36.103, 25.7642, 40.2448)
++    ..cubicTo(22.2179, 45.2223, 21.3834, 50.8779, 22.406, 56.7773)
++    ..cubicTo(23.4797, 62.9945, 26.5884, 68.1414, 31.3649, 72.1662)
++    ..cubicTo(36.3191, 76.3394, 42.0245, 78.3835, 48.5321, 77.9918)
++    ..cubicTo(52.4851, 77.7584, 56.8866, 77.2186, 61.8512, 72.929)
++    ..cubicTo(63.1027, 73.5643, 64.4169, 73.8184, 66.5965, 74.0091)
++    ..cubicTo(68.276, 74.1681, 69.8928, 73.9244, 71.1442, 73.6594)
++    ..cubicTo(73.1049, 73.236, 72.9691, 71.3827, 72.26, 71.0439)
++    ..cubicTo(66.5131, 68.3109, 67.7751, 69.4233, 66.6283, 68.5228)
++    ..cubicTo(69.5482, 64.996, 73.9497, 61.3313, 75.6705, 49.459)
++    ..cubicTo(75.8063, 48.5165, 75.6913, 47.9231, 75.6705, 47.1603)
++    ..cubicTo(75.6601, 46.6942, 75.7642, 46.5145, 76.286, 46.4615)
++    ..cubicTo(77.7255, 46.2921, 79.123, 45.8894, 80.4056, 45.1693)
++    ..cubicTo(84.1291, 43.0936, 85.6314, 39.6831, 85.9856, 35.5951)
++    ..cubicTo(86.038, 34.9699, 85.9752, 34.3241, 85.3288, 33.9958)
++    ..close()
++    ..moveTo(52.8813, 70.7892)
++    ..cubicTo(47.3123, 66.3199, 44.6109, 64.848, 43.4944, 64.9112)
++    ..cubicTo(42.4517, 64.9752, 42.6392, 66.1932, 42.8688, 66.987)
++    ..cubicTo(43.1085, 67.7711, 43.4222, 68.3115, 43.8597, 68.9993)
++    ..cubicTo(44.1622, 69.455, 44.371, 70.1331, 43.5572, 70.6412)
++    ..cubicTo(41.7633, 71.7744, 38.645, 70.2598, 38.4989, 70.1855)
++    ..cubicTo(34.8692, 68.0037, 31.8342, 65.1233, 29.6964, 61.1833)
++    ..cubicTo(27.6311, 57.3913, 26.432, 53.3246, 26.2335, 48.982)
++    ..cubicTo(26.1812, 47.9334, 26.4837, 47.563, 27.5057, 47.3724)
++    ..cubicTo(28.8516, 47.1183, 30.2388, 47.0652, 31.584, 47.2663)
++    ..cubicTo(37.2681, 48.1138, 42.1079, 50.7086, 46.1648, 54.8179)
++    ..cubicTo(48.4805, 57.1586, 50.2322, 59.9545, 52.0371, 62.6875)
++    ..cubicTo(53.9557, 65.5893, 56.0211, 68.3535, 58.6494, 70.6199)
++    ..cubicTo(59.5777, 71.4143, 60.3179, 72.0181, 61.0269, 72.4628)
++    ..cubicTo(58.8893, 72.7066, 55.3222, 72.7595, 52.8813, 70.7892)
++    ..close()
++    ..moveTo(55.5517, 53.2613)
++    ..cubicTo(55.5517, 52.7952, 55.9169, 52.4242, 56.3759, 52.4242)
++    ..cubicTo(56.4799, 52.4242, 56.5737, 52.4455, 56.6571, 52.4772)
++    ..cubicTo(56.7721, 52.5198, 56.8763, 52.5832, 56.9596, 52.6789)
++    ..cubicTo(57.1057, 52.8269, 57.1891, 53.0389, 57.1891, 53.2613)
++    ..cubicTo(57.1891, 53.7273, 56.8239, 54.0977, 56.3649, 54.0977)
++    ..cubicTo(55.9059, 54.0977, 55.5517, 53.7273, 55.5517, 53.2613)
++    ..close()
++    ..moveTo(63.8434, 57.6034)
++    ..cubicTo(63.3115, 57.8258, 62.7794, 58.0164, 62.2681, 58.0378)
++    ..cubicTo(61.4756, 58.0797, 60.6101, 57.7521, 60.1407, 57.3493)
++    ..cubicTo(59.4109, 56.7242, 58.8893, 56.3751, 58.67, 55.2839)
++    ..cubicTo(58.5763, 54.8179, 58.6287, 54.0977, 58.7121, 53.6847)
++    ..cubicTo(58.8996, 52.7952, 58.6908, 52.2231, 58.0753, 51.704)
++    ..cubicTo(57.575, 51.2806, 56.9389, 51.1643, 56.2402, 51.1643)
++    ..cubicTo(55.979, 51.1643, 55.7392, 51.0472, 55.5621, 50.9523)
++    ..cubicTo(55.2699, 50.8042, 55.03, 50.4332, 55.2596, 49.9781)
++    ..cubicTo(55.3325, 49.8294, 55.6874, 49.4693, 55.7708, 49.406)
++    ..cubicTo(56.7198, 48.8553, 57.8148, 49.0349, 58.8265, 49.448)
++    ..cubicTo(59.7652, 49.8404, 60.4742, 50.5606, 61.4969, 51.5773)
++    ..cubicTo(62.5396, 52.8056, 62.7271, 53.1443, 63.3218, 54.0661)
++    ..cubicTo(63.7911, 54.7863, 64.219, 55.5277, 64.5106, 56.3751)
++    ..cubicTo(64.6883, 56.9046, 64.4589, 57.339, 63.8434, 57.6034)
+     ..close();
+ 
+   /// The fin, behind the tail's stem (drawn over [body] in the colour glyph).
+   static final Path fin = Path()
+-    ..moveTo(39.305, 45.676)
+-    ..cubicTo(38.855, 45.728, 38.235, 45.778, 37.786, 45.778)
+-    ..cubicTo(33.274, 45.778, 29.511, 43.364, 27.53, 39.337)
+-    ..cubicTo(27.273, 38.812, 26.75, 37.645, 26.75, 37.084)
+-    ..cubicTo(26.75, 36.858, 26.762, 36.709, 26.938, 36.537)
+-    ..cubicTo(27.598, 35.893, 30.489, 35.739, 31.449, 35.739)
+-    ..cubicTo(34.863, 35.739, 39.247, 36.73, 40.913, 40.064)
+-    ..cubicTo(41.275, 40.789, 41.476, 41.422, 41.533, 42.237)
+-    ..cubicTo(40.939, 43.623, 40.431, 44.616, 39.305, 45.676)
++    ..moveTo(54, 54)
+     ..close();
+ 
+   /// The belly, in front of the stem (drawn over [body] in the colour glyph).
+   static final Path belly = Path()
+-    ..moveTo(71.206, 61.347)
+-    ..cubicTo(74.082, 61.621, 79.534, 62.636, 79.534, 66.422)
+-    ..cubicTo(79.534, 68.215, 78.222, 70.141, 77.075, 71.438)
+-    ..cubicTo(71.344, 77.92, 61.895, 80.004, 53.58, 80.004)
+-    ..cubicTo(44.713, 80.004, 35.314, 77.576, 31.142, 68.924)
+-    ..cubicTo(30.012, 66.582, 29.365, 64.181, 29.365, 61.571)
+-    ..cubicTo(29.365, 55.356, 33.535, 50.83, 37.86, 46.956)
+-    ..cubicTo(36.25, 49.744, 34.973, 51.951, 34.973, 55.33)
+-    ..cubicTo(34.973, 60.404, 38.211, 65.143, 42.955, 66.973)
+-    ..cubicTo(44.549, 67.587, 46.222, 67.824, 47.922, 67.824)
+-    ..cubicTo(55.125, 67.824, 60.394, 63.817, 66.806, 62.094)
+-    ..cubicTo(68.398, 61.666, 69.588, 61.553, 71.206, 61.347)
++    ..moveTo(54, 54)
+     ..close();
+ 
+   /// The bubble.
+   static final Path bubble = Path()
+-    ..moveTo(72.336, 41.925)
+-    ..cubicTo(77.122, 41.925, 81.257, 45.674, 81.257, 50.54)
+-    ..cubicTo(81.257, 55.583, 76.554, 58.82, 71.902, 58.82)
+-    ..cubicTo(67.179, 58.82, 63.019, 55.302, 63.019, 50.453)
+-    ..cubicTo(63.019, 45.66, 67.675, 41.925, 72.336, 41.925)
++    ..moveTo(54, 54)
+     ..close();
+ 
+   /// The tile's rounded square (the app icon's outline).
+@@ -110,15 +141,15 @@ abstract final class BrandGlyph {
+     ..cubicTo(73.42, 18, 34.58, 18, 34.58, 18)
+     ..close();
+ 
+-  static final Shader tileFill = ui.Gradient.linear(Offset(7.57, -5.87), Offset(100.43, 113.87), const [Color(0xFF9AB0E8), Color(0xFF405AAD)], const [0, 1]);
++  static final Shader tileFill = ui.Gradient.linear(Offset(7.57, -5.87), Offset(100.43, 113.87), const [Color(0xFF242A33), Color(0xFF0B0D11)], const [0, 1]);
+ 
+   /// Gradients of the colour glyph: for light backgrounds, then for dark ones.
+-  static final Shader tailLight = ui.Gradient.linear(Offset(36.3, 57), Offset(66.5, 40), const [Color(0xFF4261CD), Color(0xFF5E93E1)], const [0, 1]);
+-  static final Shader finLight = ui.Gradient.linear(Offset(40.2, 41.5), Offset(28.1, 39.4), const [Color(0xFF4E68CE), Color(0xFF6692DB)], const [0, 1]);
+-  static final Shader bellyLight = ui.Gradient.radial(Offset(0, 0), 1, const [Color(0xFF839AE6), Color(0xFF7B8DE0), Color(0xFF7075D2)], const [0, 0.6, 1], TileMode.clamp, Float64List.fromList(const [27, 0, 0, 0, 0, 13.5, 0, 0, 0, 0, 1, 0, 52.7, 71, 0, 1]));
+-  static final Shader bubbleLight = ui.Gradient.radial(Offset(74.773, 47.737), 11.858, const [Color(0xFF779EE6), Color(0xFF6F91E0), Color(0xFF7075D2)], const [0, 0.55, 1]);
+-  static final Shader tailDark = ui.Gradient.linear(Offset(36.3, 57), Offset(66.5, 40), const [Color(0xFF8FAFFA), Color(0xFFDDEEFD)], const [0, 1]);
+-  static final Shader finDark = ui.Gradient.linear(Offset(40.2, 41.5), Offset(28.1, 39.4), const [Color(0xFF8EADFB), Color(0xFFCDE2FB)], const [0, 1]);
+-  static final Shader bellyDark = ui.Gradient.radial(Offset(0, 0), 1, const [Color(0xFFBFCCFA), Color(0xFFCCD8FB), Color(0xFFECEAFE)], const [0, 0.6, 1], TileMode.clamp, Float64List.fromList(const [27, 0, 0, 0, 0, 13.5, 0, 0, 0, 0, 1, 0, 52.7, 71, 0, 1]));
+-  static final Shader bubbleDark = ui.Gradient.radial(Offset(74.773, 47.737), 11.858, const [Color(0xFFA6C3FA), Color(0xFFB7CCFA), Color(0xFFECE5FC)], const [0, 0.55, 1]);
++  static final Shader tailLight = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFF1F2329), Color(0xFF1F2329)], const [0, 1]);
++  static final Shader finLight = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFF1F2329), Color(0xFF1F2329)], const [0, 1]);
++  static final Shader bellyLight = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFF1F2329), Color(0xFF1F2329)], const [0, 1]);
++  static final Shader bubbleLight = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFF1F2329), Color(0xFF1F2329)], const [0, 1]);
++  static final Shader tailDark = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFFFFFFFF), Color(0xFFFFFFFF)], const [0, 1]);
++  static final Shader finDark = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFFFFFFFF), Color(0xFFFFFFFF)], const [0, 1]);
++  static final Shader bellyDark = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFFFFFFFF), Color(0xFFFFFFFF)], const [0, 1]);
++  static final Shader bubbleDark = ui.Gradient.linear(Offset(22, 54), Offset(86, 54), const [Color(0xFFFFFFFF), Color(0xFFFFFFFF)], const [0, 1]);
+ }
+diff --git a/app/lib/ui/shell/brand_mark.dart b/app/lib/ui/shell/brand_mark.dart
+index c782196c8f02c90fe8bdad31bf55511354fcdb2e..36d3569718ac4d3a0707fb3aff691bbaf935c4eb 100644
+--- a/app/lib/ui/shell/brand_mark.dart
++++ b/app/lib/ui/shell/brand_mark.dart
+@@ -5,7 +5,7 @@ import '../../state/app_info.dart';
+ import '../theme/theme.dart';
+ import 'brand_glyph.g.dart';
+ 
+-/// The dsh-go mark: a fish tail with its bubble.
++/// The official DeepSeek Harness mark.
+ ///
+ /// Vector paths generated from the brand masters in `assets/brand/`
+ /// (`brand_glyph.g.dart`, by `tool/make_brand_mark.py`), in the launcher icon's
+@@ -13,10 +13,9 @@ import 'brand_glyph.g.dart';
+ /// (`android/app/src/main/res/drawable/ic_launcher_monochrome.xml`) never drift
+ /// apart.
+ ///
+-/// - By default the colour glyph: soft blue and lilac glass, one tuning for light
+-///   pages and one for dark, picked by the theme.
++/// - By default the monochrome mark: near-black on light pages, white on dark.
+ /// - [color]: one flat tint (a quiet footer, white on the poster card).
+-/// - [tile]: the launcher tile, the glyph on the icon's gradient rounded square.
++/// - [tile]: the launcher tile, the white mark on the icon's dark rounded square.
+ class BrandMark extends StatelessWidget {
+   const BrandMark({super.key, this.size = 28, this.color, this.tile = false});
+ 
+@@ -98,8 +97,7 @@ class _BrandPainter extends CustomPainter {
+     canvas.restore();
+   }
+ 
+-  /// The colour glyph: the tail's gradient over the whole silhouette, the fin (behind
+-  /// the stem) and the belly (in front of it) over that, then the bubble.
++  /// The mark silhouette on its background, picking the ink for the page.
+   static void _glass(Canvas canvas, {required bool dark}) {
+     canvas
+       ..drawPath(BrandGlyph.body, Paint()..shader = dark ? BrandGlyph.tailDark : BrandGlyph.tailLight)
 diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
 index 77e625ef0c40a6421667ce43f02902673e519035..7bb419b549092200046088ccab48ad9c48191607 100644
 --- a/app/lib/ui/shell/drawer/drawer_list.dart
@@ -9760,6 +10456,30 @@ index 91f2654eb2502ba4b88a2e464d9bfda87b2a56e9..dc697e82e3f8e7bf7fc10c48da6913bf
    });
  
    group('scripts against /bin/sh', () {
+diff --git a/app/test/shell/brand_mark_test.dart b/app/test/shell/brand_mark_test.dart
+index 792fbc1825dc76a440e6b6a40dbcaa24e2b8220b..39d585c7f689637c1a7dd4ba58df245a102364ad 100644
+--- a/app/test/shell/brand_mark_test.dart
++++ b/app/test/shell/brand_mark_test.dart
+@@ -69,8 +69,8 @@ void main() {
+     // The glyph sits in the tile's visible square like the launcher's glyph.
+     expect(BrandGlyph.tileBox.contains(BrandGlyph.box.topLeft), isTrue);
+     expect(BrandGlyph.tileBox.contains(BrandGlyph.box.bottomRight), isTrue);
+-    // Visual centre: a little below the box's middle, near the middle across.
+-    expect(BrandMark.visualCentre.dy, inInclusiveRange(0.5, 0.65));
++    // Visual centre: near the box's middle for the official mark.
++    expect(BrandMark.visualCentre.dy, inInclusiveRange(0.4, 0.56));
+     expect((BrandMark.visualCentre.dx - 0.5).abs(), lessThan(0.05));
+   });
+ 
+@@ -92,7 +92,7 @@ void main() {
+     expect(tester.getSize(find.byKey(const ValueKey('mono'))), Size(18 * BrandMark.aspect, 18));
+     expect(tester.getSize(find.byKey(const ValueKey('tile'))), const Size(52, 52));
+     final shift = BrandMark.opticalShift(40);
+-    expect(shift.dy, lessThan(0));
++    expect(shift.dy.abs(), lessThan(40 * 0.06));
+     expect(shift.dx.abs(), lessThan(40 * BrandMark.aspect * 0.05));
+   });
+ 
 diff --git a/app/test/state/drawer_delete_test.dart b/app/test/state/drawer_delete_test.dart
 index 7838fa76e5fedcc6205370ead8a90ad0772832be..26d0674da62e588684e28904fa5646f11cb2a197 100644
 --- a/app/test/state/drawer_delete_test.dart
@@ -10477,6 +11197,49 @@ index 0000000000000000000000000000000000000000..3389ef5a84d9909bcda6b8528620369a
 +  }, overrides: {TemplateRenderer: () => const MustacheTemplateRenderer()});
 +  exit(0);
 +}
+diff --git a/app/tool/make_brand_mark.py b/app/tool/make_brand_mark.py
+index 1962f4e898c93ec136172a6093408fd065bb4048..0297ce892f4a30addfdf1d356a28f98e04049769 100644
+--- a/app/tool/make_brand_mark.py
++++ b/app/tool/make_brand_mark.py
+@@ -7,7 +7,8 @@ Run from app/:
+ 
+ The masters are plain SVG in the launcher's 108 grid: every path is `M x y` followed by
+ absolute `C` segments and `Z`; gradients use userSpaceOnUse (a radial one may carry a
+-`matrix(a 0 0 d e f)` gradientTransform). This script reads
++`matrix(a 0 0 d e f)` gradientTransform). The light/dark masters use the same silhouette
++and solid ink gradients. This script reads
+ 
+     glyph-light.svg   colour glyph for light backgrounds   (paths + gradients)
+     glyph-dark.svg    colour glyph for dark backgrounds    (gradients)
+@@ -107,6 +108,8 @@ def area_centroid(poly):
+         cx += (x0 + x1) * k
+         cy += (y0 + y1) * k
+     a /= 2
++    if abs(a) < 1e-9:
++        return 0.0, 0.0, 0.0
+     return a, cx / (6 * a), cy / (6 * a)
+ 
+ 
+@@ -164,6 +167,8 @@ def main():
+     tot = cx = cy = 0.0
+     for poly in ink:
+         a, x, y = area_centroid(poly)
++        if abs(a) < 1e-9:
++            continue
+         tot += a
+         cx += a * x
+         cy += a * y
+@@ -173,8 +178,8 @@ def main():
+     out = f'''// GENERATED by tool/make_brand_mark.py from assets/brand/glyph-light.svg,
+ // glyph-dark.svg and tile.svg. Do not edit; change the masters and run the tool.
+ //
+-// The dsh-go glyph in the launcher's 108 grid: the same placement as the themed
+-// launcher layer (android/app/src/main/res/drawable/ic_launcher_monochrome.xml).
++// The official DeepSeek Harness mark in the launcher's 108 grid: the same
++// placement as the themed launcher layer (res/drawable/ic_launcher_monochrome.xml).
+ 
+ // dart format off
+ import 'dart:typed_data';
 diff --git a/app/tool/offline_frontend/build.sh b/app/tool/offline_frontend/build.sh
 new file mode 100644
 index 0000000000000000000000000000000000000000..e8b3a63a98ea8f0faf027514af756f3ee6b5e437

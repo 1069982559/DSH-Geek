@@ -564,9 +564,7 @@ conversation now shows its model and current work permission under the composer
 glass instead of the header; tapping either opens the existing model/permission
 sheet. A new chat shows the same model/permission row; its empty-state row now
 only has Agent 预设. Session detail no longer repeats Model/Effort/Permission.
-The ＋ panel keeps 计划模式 and drops the duplicate permission row. Geek also
-forces the launch auto-update check off and hides its switch; About keeps only
-manual 检查更新. The launcher label is DSH Geek and both launcher entries use the official DSH harness whale icon. The packaged APK drops the pet and Whale Island asset trees. In-app updates now use this fork's GitHub Releases (`1069982559/DSH-Geek`). Backend remains native Termux with no PRoot or virtual layer.
+The ＋ panel keeps 计划模式 and drops the duplicate permission row. The launcher label is DSH Geek and both launcher entries use the official DSH harness whale icon. The packaged APK drops the pet and Whale Island asset trees. In-app updates use this fork's GitHub Releases (`1069982559/DSH-Geek`) with automatic checks enabled. Backend remains native Termux with no PRoot or virtual layer.
 
 The DSH Go remote session-backup page and its search entry are removed, and
 Geek no longer offers 「分享配置」 from Privacy, 全部功能 or settings search;

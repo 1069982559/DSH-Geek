@@ -30,7 +30,9 @@ Observed:
   tile to the dark official tile; both launcher entries show official marks.
 - Theme -> 启动画面 default preview uses the official mark and DSH Geek name.
 - Update controls remain: version, manual check, automatic daily check,
-  licenses; no upstream DSH Go 1.9.2 offer is shown above 1.7.1.
+  licenses; no upstream DSH Go 1.9.2 offer is shown above 1.7.1. After the
+  v1.7.1+53 release was uploaded, 检查更新 read the DSH-Geek update.json and
+  showed 已是最新.
 
 Next release feed: publish DSH-Geek-v53.apk, SHA256SUMS and update.json
 (version 1.7.1+53) on the DSH-Geek repository; in-app checks read

@@ -11,7 +11,9 @@
 | ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v45 Cordis 动态插件本机开关](tests/v45-cordis-switch.txt) · [v43 Agent Team、文件编辑与插件更新](tests/v43-agent-team-files-plugins.txt) · [v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v51 清理与输入区元信息](tests/v51-no-custom-backup.txt) · [v48 P2 验收](tests/v48-p2.txt) · [v47 离线核心与首次启动](tests/v47-offline-core.txt) · [v46 原生插件配置表单](tests/v46-native-config-form.txt) · [v45 Cordis 动态插件本机开关](tests/v45-cordis-switch.txt) · [v43 Agent Team、文件编辑与插件更新](tests/v43-agent-team-files-plugins.txt) · [v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+
+v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话输入下的模型/工作权限胶囊、隐藏设置里的权限/手机操控/宠物/3D 鲸屿入口、移除手机无障碍与宠物悬浮服务、去掉宠物/鲸屿资产、默认关闭自动更新检查，并移除 DSH Go 自带的远程备份页和 Geek 的配置分享入口；不改变 DSH 引擎协议、Termux 后端或远端主机能力。单独记录以便区分核验收据与前端清理。
 
 ## DSH 核心功能
 
@@ -22,19 +24,19 @@
 | 新建、发送、真实 DeepSeek 回复 | ✓ | v20 全新客体返回精确 `88888`，1.5 s、1 step。 |
 | 会话列表、重开、改名、归档、搜索、恢复、分叉、置顶 | ✓ | v20 Flutter 全部实际走过；归档项可在搜索中恢复并重开。v39 让 Termux 会话以普通 Host Session 的身份进入同一左侧队列；v40 改为 `Termux 终端`/`AI 会话` 两个可收缩分区。v41 让 AI 活动列表只保留归档，永久删除只在归档页出现；Termux 长按删除会话或 exit 会停命令、关 PTY 并移除行。v42 给本机 dsh-termux 装上删除接缝，Termux 删除会真正删除并 tombstone Host 记录，归档页永久删除也启用；v43 让 Termux 行支持置顶/文件夹/多选，并区分归档限制。 |
 | 停止当前回合 | ✓ | v20 生成中点击 Stop，UI 和重开会话均为 Interrupted。 |
-| 流式分片渲染、WebSocket 断线自动续接 | ? | 未观察逐片渲染和客户端断线恢复；当前不宣称通过。 |
+| 流式分片渲染、WebSocket 断线自动续接 | ✓ | v47 P1：会话记录 6 个 stream chunk；流式中途 REJECT 引擎端口 3 s，同一回合 5.3 s 内完整结束。 |
 | 文件附件、图片附件到发送和模型读回 | ✓ | v20 系统文件选择器选择文本和 PNG；模型精确读回文本并正确描述图片。 |
-| Markdown、代码块、表格、工具卡、轨迹/上下文渲染 | ◐ | 工具卡、turn trajectory、代码块出现；未逐项覆盖所有渲染形态。 |
-| `/` 命令、`@` 引用、快捷提示 | ? | 未逐项验证解析和执行。 |
+| Markdown、代码块、表格、工具卡、轨迹/上下文渲染 | ✓ | v48：标题、粗斜体、行内代码、链接、列表、引用、dart 代码、表格和公式全部渲染；工具卡展开为 Read mention-test.txt；turn trajectory 显示 Model/Tools/Thinking/Read/usage。 |
+| `/` 命令、`@` 引用、快捷提示 | ✓ | v48：`/` 面板显示 New chat/Model/Compact/Permission/Plan/Goal，`/new` 执行；会话内 `@` 列出 docs/、mention-test.txt 和会话，选择文件生成引用 chip，发送气泡显示 File: mention-test.txt。 |
 
 ### 工作区与文件
 
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | 添加工作区、切换、改名、置顶、在工作区内新建会话 | ✓ | v20 添加 `core-proj`、切换、改名 `core-acceptance`、置顶，并在其中新建会话。 |
-| 工作区分组、移除登记 | ? | 分组和移除未执行；移除按官方说明只去掉列表项，不删目录和会话。 |
+| 工作区分组、移除登记 | ✓ | v48：添加 ~/workspace、Manage workspaces、建组 P2Group 并归组；Remove workspace 确认「Folder and chats stay」，列表清空而目录和会话保留。 |
 | 文件列表、正文预览 | ✓ | v20 All features > Files 列出工作区文件并预览正文。 |
-| 建目录、编辑、下载、PDF/媒体预览 | ◐ | v35 修复 Geek + Termux 物理路径解析后，从文件页 More actions > Save to Downloads 把 `package.json` 精确写入 `Download/DSH-Go`（48 字节）；本地 Open/Share 复用同一解析。v43 增加文件页“新建文件夹”和文本编辑保存（桥 `workspace/write`，精确版本 + 工作区边界）；Termux 私有路径的 PDF/图片/音视频预览改用引擎字节 API 回退。建目录和文本编辑已在 test1 验证，PDF/媒体预览回退未做设备验收。 |
+| 建目录、编辑、下载、PDF/媒体预览 | ✓ | v35 修复下载；v43 增加文本编辑/建目录和 Termux 私有路径回退。v48：preview-test.png 打开图片预览（Save to Photos/Share/More），preview-test.pdf 渲染 Page 1/1，WAV 打开 0:02 播放器，MP4 打开 0:02 视频播放器与 Open in another app。 |
 | 手机共享存储 `/sdcard` 暴露给引擎 | ✓ | v26 修复 `RuntimePlugin` 的 native bridge：把 `storageStatus`、`requestStorage`、`openAllFilesAccess` 从 GEEK 专用分支路由到原有正常分支。实测先撤销 READ/WRITE 与 All-files 授权，再点权限页“访问手机文件”会弹出系统授权框；允许后两项均 `granted=true`、开关保持开启、引擎重启。v22 起 DirectHost 会在授权后建立 `~/storage/{shared,downloads,documents,dcim,pictures,music,movies}`；v26 在 DSH Terminal 写 `/sdcard/Download/dsh-storage-26.txt`，宿主 root 读回 `STORAGE-BRIDGE-26`。v30 用同一补丁重新 provision 并保持 Running。SAF 仍只做导入导出。 |
 
 ### 工具、权限与运行时
@@ -59,7 +61,7 @@
 | 技能列表与调用 | ✓ | v32 在 `$DSH_HOME/skills/v32-test/SKILL.md` 写入测试技能；新会话的 Skills 页显示 `/v32-test`，点“Use in chat”把 `/v32-test ` 放进输入框，发送后模型精确回复 `V32-SKILL-OK`（1.4 s、1 step、10.2K tokens，会话 `session-6f66889b`）。已打开过的旧会话不会立刻看到新技能，需要新会话；且页面提示 `~/.dsh` 与实际 `$DSH_HOME/skills` 不一致。 |
 | 子代理/团队谱系、任务和消息 | ◐ | 普通子代理通过：模型用 `subagent` 派出 2 个，Chat details 显示 `Subagents 2`，两个子会话分别 `Completed`，标签、父会话和结果可查。Agent Team 未通过：要求“2 teammates + shared task”后只生成两个 continuable 子会话（`Team marker reply A/B`，均回复 `TEAM-V32-OK`），Lead 的 `agentTeam` 仍是 `tasks: []`，Agent Team 页仍是 `Members 0 / Tasks 0`。v43 页面在实验 bundle 缺失时改为直接开启内置 `agentTeams/setEnabled` 并刷新投影；模型实际派出 teammate/任务仍需新会话验证。 |
 | 自动化新建、定时、编辑、历史、授权 | ✓ | v32 用编辑器新建 `V32Automation`（`Reply with V32-AUTOMATION-OK`，Daily 09:00），详情显示 Active、Next Tomorrow 09:00；Run now 后 `schedule.json` 记录 delivery，链接会话第二轮返回 `V32-AUTOMATION-OK`；重新打开详情后 Run history 显示 Today 22:48；改名到 `V32AutomationEdited`、删除后 `tasks: {}`。创建由用户显式点击 Create 承担授权，未出现额外审批卡；模型创建的 RRULE 在编辑器显示为 Custom。 |
-| 插件列表、安装、启停、更新、卸载 | ◐ | v33 预装 pnpm 10.26.2 后，Plugin market 安装社区 `Skin care` 0.3.1 到本机 web profile，Enable 开关和 Uninstall 通过。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media` 0.3.1：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，详情页明确显示不兼容，未强制安装；原生页面没有版本豁免入口。社区 `Made for DSH Go` 插件暂缓。v43 更新改用引擎 `pluginManager/updateBundle`（先检查兼容性，HMR 失败恢复旧版本）；构建脚本审批仍走 replace 路径。`.tgz` 导入改为识别 Termux 的 `$HOME/.local/share/dsh-go/engine`。真实 registry 更新、.tgz 导入和 Cordis 动态面板仍未做设备验收。v44 恢复 `native-ui/native-stream` 并加默认关闭的原生界面总开关；Cordis 动态面板只保留 DSH Web 外链。v45 增加本机 Cordis 动态插件总开关，默认关闭时禁用 host/client runner、Web 面板与 preset inspect 工具；开启路径已验证写回空 patch 和引擎重启，真实动态面板仍未验收。 |
+| 插件列表、安装、启停、更新、卸载 | ◐ | v33 预装 pnpm 10.26.2 后，Plugin market 安装社区 `Skin care` 0.3.1 到本机 web profile，Enable 开关和 Uninstall 通过。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media` 0.3.1：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，详情页明确显示不兼容，未强制安装；原生页面没有版本豁免入口。社区 `Made for DSH Go` 插件暂缓。v43 更新改用引擎 `pluginManager/updateBundle`（先检查兼容性，HMR 失败恢复旧版本）；构建脚本审批仍走 replace 路径。`.tgz` 导入改为识别 Termux 的 `$HOME/.local/share/dsh-go/engine`。真实 registry 更新、.tgz 导入和 Cordis 动态面板仍未做设备验收。v44 恢复 `native-ui/native-stream` 并加默认关闭的原生界面总开关；Cordis 动态面板只保留 DSH Web 外链。v45 增加本机 Cordis 动态插件总开关，默认关闭时禁用 host/client runner、Web 面板与 preset inspect 工具；开启路径已验证写回空 patch 和引擎重启，真实动态面板仍未验收。v46 修复单 APK 的插件配置桥：v45 原地升级后本机插件详情页出现「设置」，手机控制 schema 表单可读且写入 profile patch。 |
 | Cordis 动态面板 | ? | v33 打开页面显示空态“No dynamic plugins yet”；未加载或操作动态面板。v45 的本机总开关默认关闭，关闭时 DSH Web 侧栏不再出现 Cordis，且在引擎重启后保持；开启后仅验证了 patch 清空和引擎重启，真实动态插件面板仍未操作。 |
 
 ### Web、远程与导出
@@ -67,9 +69,10 @@
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
-| SSH 主机、Termux OpenSSH、远程 Web | ✓ | v38 Geek Remote 页只列已保存 SSH 主机，点击后由 App UID 运行 Termux OpenSSH（app prefix 自带 openssh），首次信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，用密码 askpass、`HostKeyAlgorithms=ssh-ed25519` 和 `-N -T -L 127.0.0.1:<ephemeral>:127.0.0.1:8397` 打开远端官方 DSH Web；页面完整加载，关闭后本地 ssh 退出、远端 dsh 继续并可复用。v36 的 native managed SSH 仍保留给上游构建；Geek 版不再提供 DSH Remote 或主机切换状态。 |
-| 导出对话日志、分享、备份/恢复 | ◐ | v33 `/export` + Save to Downloads 得到 23,328 字节 ZIP（`session.v4.jsonl` 83 行）；v37 分享卡 PNG 1,170x1,082、`.dshgo`、HTML、Markdown、30 天加密链接（本机解密验证）和 `.dshgo` 回放/继续聊均通过。v38 Geek Remote 页移除了会话备份/恢复与配置分享入口；备份恢复只保留 v37 历史证据。 |
+| SSH 主机、Termux OpenSSH、远程 Web | ✓ | v38 密码登录和远程 Web 通过。v48：导入 Ed25519 私钥登录 `root@192.168.31.222`，首次信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，托管 DSH 启动并打开远端 Web；替换主机密钥后报告 Host fingerprint changed 和新指纹 `SHA256:Br0NnIQO37f8lJObF2p2oEt88tWH2AW70kW9JsFy9nA`；恢复原密钥可重连。阻断该地址显示 `192.168.31.222:22 isn't responding`，解除后重新打开主机恢复。按验收决定，手动重连即算通过；不要求自动 SSH 重连循环。 |
+| 导出对话日志、分享、备份/恢复 | ◐ | v33 `/export` + Save to Downloads 得到 23,328 字节 ZIP（`session.v4.jsonl` 83 行）；v37 分享卡 PNG 1,170x1,082、`.dshgo`、HTML、Markdown、30 天加密链接和回放/继续聊均通过。v48：30 天链接外部 WebView 接收端渲染回放/工具卡，Delete 后外部页面显示 expired or deleted；7 天链接显示 Dec 20 到期。v38 Geek Remote 页仍无会话备份/恢复和配置分享入口，因此本组保持 ◐。 |
 | 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
+| android-control-mcp 手机控制插件 | ✓ | 可选插件 0.4.2：test1 覆盖无线 ADB 自动发现、Shizuku/rish（uid 0）和 ADBKeyboard 中文输入；真机 Xiaomi 22041216C/A15 用 root 后端完成 backend_status、info、ui_dump、tap、中文输入、screenshot、back 和打开 Termux。真机无线配对与真机 Shizuku 未重复。 |
 
 ## PRoot → Termux 对照
 

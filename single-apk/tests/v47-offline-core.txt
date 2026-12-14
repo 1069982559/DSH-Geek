@@ -1,0 +1,68 @@
+DSH-Geek Single v47: embedded core artifacts and first-run/P1 checks
+Date: 2026-12-13
+Device: Cuttlefish Android 15/API 35, ARM64, primary user 0 (test1)
+Package: com.termux, versionCode 47, versionName 1.7.0
+
+Artifact
+- single-apk/build/DSH-Geek-single-v47-offline-core.apk
+- SHA-256 42ceff44dc6309031df50259ed3611a93f1aa6494d5084754bb4fffa53ca40ba
+- 489,315,020 bytes (467 MiB)
+- embedded assets:
+  assets/single-apk/artifacts/dsh.tgz
+    SHA-256 c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107
+  assets/single-apk/artifacts/addons.zip
+    SHA-256 00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c
+  assets/single-apk/seam.tar.gz unchanged 32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b
+
+What changed
+- ProvisionRuntime copies dsh.tgz and addons.zip from APK assets to
+  $PREFIX/tmp/local-artifacts before install.bash starts. install.bash already
+  verifies those digests, so the artifacts phase no longer downloads from
+  GitHub on a clean install.
+- TermuxEngine.enabled creates ~/.local/share/dsh-go before Flutter's
+  writeCordisPatch runs. Without it, a truly clean install died with
+  PathNotFoundException: .../cordis.patch.yml.tmp before provisioning.
+- install.bash rewrites the plugin-manager lookup flag from
+  --config.fetch-retries=0 to --fetch-retries=0. On this image pnpm view
+  delegates to npm, and npm rejects the former flag (EUNKNOWNCONFIG).
+
+Clean first-run after pm clear
+- Before this fix, Start engine raised the cordis.patch.yml.tmp exception and
+  never reached provisioning.
+- With the directory fix, DshProvision logged:
+    repository -> package upgrade -> runtime packages -> artifacts ->
+    android patches -> runtime check -> publish -> complete
+  from 16:41:04 to 16:43:55 (171 s) with the prefix at 2.2 GB.
+- github.com / release-assets.githubusercontent.com / user-attachments were
+  blocked with test-netns iptables rules for this run. TUNA apt packages and
+  npm registry dependencies were still reachable. The embedded
+  local-artifacts were copied (dsh.tgz 180 MB, addons.zip 68 KB) and no GitHub
+  download was used. The app returned to This phone / Running.
+
+P1 checks after first-run
+- Local .tgz import: Plugins > Import from local file installed
+  @dsh-go/phone-control 0.4.2; package.json recorded
+  file:.../.dsh-go-imports/import-SALOTX/package.tgz and the bundle list
+  contained @dsh-go/phone-control.
+- Restart: force-stop + relaunch + Start engine preserved the plugin and
+  spawned .../phone-control/server.mjs again.
+- Streaming: with the mock model, the session recorded six text-chunks for
+  STREAM-PART-1 ... STREAM-PART-5.
+- Reconnect: while a delayed stream was in progress, OUTPUT tcp dport 37377
+  was REJECTed for 3 s and then removed. The same turn finished in 5.3 s with
+  the complete five-part answer; no user retry was needed.
+- Agent Team: agentTeams/setEnabled was called for the live root session.
+  The next model request included team_task_create/list tools. The model
+  created task-1 and listed it; the UI showed
+  TEAM-TOOL-OK with status pending in 3 steps.
+- Plugin update: installing @dsh-go/update-test 0.0.1 from a local npm
+  registry succeeded and listBundles reported update:"registry". After the
+  npm-view fixes, listVersions listed 0.0.2 and updateBundle applied
+  0.0.1 -> 0.0.2 (packageResult exit 0, application applied, bundle enabled).
+  This exercises the same registry update path used by the UI. A public
+  registry update was not reachable from the test guest.
+
+Not covered
+- A public npm registry update to a newer third-party plugin version.
+- A real model-driven teammate assignment; only the shared task board was
+  exercised with the deterministic mock model.

@@ -9,17 +9,79 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 internal object ProvisionRuntime {
+    private fun repairSeam(context: Context, prefix: File, engine: File, spawn: (ProcessBuilder) -> Process) {
+        val bridge = File(engine, "node_modules/dsh-go-bridge")
+        val configSource = File(bridge, "lib/config-source.js")
+        val editor = File(engine, "node_modules/@deepseek-ai/dsh-config-editor/lib/index.js")
+        val needsRepair = !configSource.isFile || !editor.isFile ||
+            runCatching { !editor.readText().contains("dshGoAsyncChange") }.getOrDefault(true)
+        if (!needsRepair) return
+        val tmp = File(prefix, "tmp").also { check(it.isDirectory || it.mkdir()) }
+        val seam = File(tmp, "dsh-seam-repair.tar.gz")
+        context.assets.open("single-apk/seam.tar.gz").use { input ->
+            seam.outputStream().use { output -> input.copyTo(output) }
+        }
+        try {
+            val tar = File(prefix, "bin/tar")
+            check(tar.isFile) { "Termux tar is unavailable for the engine repair" }
+            val members = listOf(
+                "node_modules/dsh-go-bridge/lib/config-source.js",
+                "node_modules/dsh-go-bridge/lib/plugin-config.js",
+                "node_modules/@deepseek-ai/dsh-config-editor/lib/index.js",
+            )
+            val builder = ProcessBuilder(listOf(tar.path, "-xzf", seam.path, "-C", engine.path) + members)
+            builder.environment().apply {
+                clear()
+                put("HOME", File(prefix.parentFile, "home").path)
+                put("PREFIX", prefix.path)
+                put("TMPDIR", tmp.path)
+                put("PATH", "${prefix.path}/bin:/system/bin")
+                put("LD_LIBRARY_PATH", "${prefix.path}/lib")
+            }
+            builder.redirectError(File("/dev/null"))
+            val child = spawn(builder)
+            val rc = child.waitFor()
+            val repaired = rc == 0 && configSource.isFile && editor.isFile &&
+                runCatching { editor.readText().contains("dshGoAsyncChange") }.getOrDefault(false)
+            check(repaired) { "Termux engine repair failed (exit $rc); clear app data and reprovision" }
+        } finally {
+            seam.delete()
+        }
+    }
+
     fun prepare(context: Context, spawn: (ProcessBuilder) -> Process) {
         val files = DirectHost.storage(context)
         val prefix = File(files, "usr")
         // Do not upgrade or replace an existing engine, including the v18 guest install.
-        if (Files.exists(File(prefix, "lib/dsh-termux").toPath(), NOFOLLOW_LINKS)) return
+        val engine = File(prefix, "lib/dsh-termux")
+        if (Files.exists(engine.toPath(), NOFOLLOW_LINKS)) {
+            try {
+                repairSeam(context, prefix, engine, spawn)
+            } catch (e: TermuxEngine.Failure) {
+                throw e
+            } catch (e: Exception) {
+                throw TermuxEngine.Failure("Termux engine repair failed (${e.javaClass.simpleName})")
+            }
+            return
+        }
         var phase = "bootstrap"
         try {
             TermuxInstaller.install(context)
             val home = File(files, "home")
             val script = context.assets.open("single-apk/install.bash").bufferedReader().use { it.readText() }
             val tmp = File(prefix, "tmp").also { check(it.isDirectory || it.mkdir()) }
+            val artifacts = File(tmp, "local-artifacts").also { check(it.isDirectory || it.mkdirs()) }
+            for (name in listOf("dsh.tgz", "addons.zip")) {
+                val target = File(artifacts, name)
+                val partial = File(artifacts, ".$name.part")
+                partial.delete()
+                context.assets.open("single-apk/artifacts/$name").use { input ->
+                    partial.outputStream().use { output -> input.copyTo(output) }
+                }
+                check(partial.isFile && partial.length() > 0) { "Embedded $name is empty" }
+                target.delete()
+                check(partial.renameTo(target)) { "Embedded $name could not be published" }
+            }
             val seam = File(tmp, "dsh-seam.tar.gz")
             context.assets.open("single-apk/seam.tar.gz").use { input ->
                 seam.outputStream().use { output -> input.copyTo(output) }

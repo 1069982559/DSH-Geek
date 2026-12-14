@@ -1,0 +1,78 @@
+v51 no custom backup, clean UI and composer metadata — 2026-12-14
+
+Build
+- APK: single-apk/build/DSH-Geek-single-v51-no-custom-backup.apk
+- Size: 485,804,727 bytes
+- SHA-256: 7c35eb660ff8917e06bc7ea863c4c43f5e059d7e8f86d4896faa5e7b9c353ef1
+- VersionCode 51; same guest signer as v48; installed in place on test1.
+- Fresh Dart AOT rebuilt from this worktree (kernel on RK3588, phone
+  gen_snapshot); libapp.so SHA-256
+  76f44c4ebc15e2c0e0f93c71a880b03be2a066463887dfbe837abb38dbdb1b77.
+- Geek donor APK SHA-256
+  e6e63da978d1f381e6f891d668d83c8a73e6eb5962b9832a743cee3f844e7edc;
+  merged manifest SHA-256
+  1717085e55518d57542e8f472d5c2545944765cfb754a46114231c35887e532c.
+
+Composer metadata
+- The open conversation no longer puts its model in the header. Under the
+  composer glass it shows `模型：Mock Tool，思考深度中` and
+  `本对话的权限：工作区内修改`.
+- A new chat shows `模型：Mock Tool，思考深度中` and
+  `本对话的权限：工作区内修改` under the same composer; its empty-state row now
+  only has Agent 预设 (the duplicate permission item is gone).
+- Tapping the model pill opened the model sheet (MockPhone / Mock Tool /
+  思考深度); tapping the permission pill opened the conversation's three
+  presets. On a new chat the same pill opened 这次对话的权限 with 默认 marked on
+  工作区内修改.
+- The ＋ panel still has 本对话 with 计划模式 only; the duplicate permission row
+  was removed in Geek builds.
+- Session detail no longer repeats Model/Effort/Permission; the composer row is
+  the only copy.
+- The legacy risk/auto-approve pills remain in non-Geek builds; Geek keeps the
+  generation capsule above the composer and the model/permission row below it.
+
+Settings and removed surfaces (Geek build)
+- Settings no longer shows an AI 权限 row, a 能力 手机操控 row, an 外观 宠物 row,
+  or the 鲸屿 3D 小屋 banner.
+- 全部功能 and settings search no longer index 权限/手机操控/宠物 pages.
+- Composer ＋ no longer shows the phone-control confirmation card.
+- Android geek manifest removes the phone accessibility service, A11yKeeper,
+  ADB pairing receiver, privileged keep job, PetOverlayService and
+  SYSTEM_ALERT_WINDOW. Installed APK manifest checked with aapt2: none of those
+  names or the overlay permission remain.
+- About/star prompt/easter egg 3D cabin entries are omitted; the Whale Island
+  stage is no longer reachable from app UI.
+- The packaged APK drops `assets/flutter_assets/assets/pets/` and
+  `assets/flutter_assets/assets/whale_island/`: 0 entries each in the v51 ZIP.
+  The remaining app still starts and opens the existing session.
+- About shows 检查更新 (manual) but no 自动检查更新 row; Geek forces the launch
+  auto-check off regardless of a previously saved switch. The cached
+  “新版本 1.8.2” marker remains visible until the next manual check.
+
+Verified on test1
+- `adb install -r /var/lib/dsh-cvd/v51-no-custom-backup.apk` → Success; the existing
+  Mock session and draft/history opened.
+- UI dump after launch showed the two composer pills; force-stopping and
+  opening 新对话 > AI 对话 showed the same two pills with the new-chat
+  permission picker. Settings dump showed only AI 模型/个性化, 能力 联网搜索/
+  图像与视频/插件, 外观 without 宠物, and no 权限 or 手机操控 rows.
+- Plus panel dump showed 相册/拍照/文件/生成/语音通话 and 本对话 with only
+  计划模式. About dump showed 检查更新 but no 自动检查更新; Privacy dump showed
+  我的分享链接 and usage statistics but no 分享配置.
+
+Backup and configuration sharing
+- The DSH Go remote session-backup page was removed from the app: the
+  `remote-session-backup` search entry and its Remote settings tile are gone.
+  `session_backup_page.dart`, its state and encrypted local store remain as
+  unreferenced source for now, but no screen opens them.
+- In the Geek build 「分享配置」 is no longer offered from Privacy, 全部功能 or
+  settings search. Existing shared profile links can still be received, but the
+  app no longer creates DSH Go profile shares. Backup/restore is left to the
+  official DSH plugin channel instead of a DSH Go frontend.
+- DSH Remote / relay UI remains replaced by the Termux OpenSSH screen in Geek;
+  its client code is not reachable from this build.
+
+Open follow-ups
+- The phone/pet/3D Dart and native implementations and their assets are dormant
+  but still in the source tree; this build removes their entry points and native
+  components, not every source file.

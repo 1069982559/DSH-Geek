@@ -214,13 +214,14 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
  tasks.withType<Test>().configureEach {
 diff --git a/app/android/app/src/geek/AndroidManifest.xml b/app/android/app/src/geek/AndroidManifest.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..40426b409bb1360e23dfbe896b801431701f46ca
+index 0000000000000000000000000000000000000000..c87f9d2ad32893edc9d2c3241610ec7d11aa74ec
 --- /dev/null
 +++ b/app/android/app/src/geek/AndroidManifest.xml
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,21 @@
 +<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 +    xmlns:tools="http://schemas.android.com/tools">
 +    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
++    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
 +    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 +    <queries><package android:name="com.termux" /></queries>
 +    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" tools:node="remove" />
@@ -230,6 +231,12 @@ index 0000000000000000000000000000000000000000..40426b409bb1360e23dfbe896b801431
 +            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
 +            android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
 +        <provider android:name="rikka.shizuku.ShizukuProvider" tools:node="remove" />
++        <service android:name=".phone.a11y.PhoneA11yService" tools:node="remove" />
++        <receiver android:name=".phone.a11y.A11yKeeper$Receiver" tools:node="remove" />
++        <receiver android:name=".phone.background.AdbPairingNotification$Receiver" tools:node="remove" />
++        <service android:name=".phone.background.PrivilegedKeepJob" tools:node="remove" />
++        <receiver android:name=".phone.background.PrivilegedKeepJob$Receiver" tools:node="remove" />
++        <service android:name=".pet.PetOverlayService" tools:node="remove" />
 +    </application>
 +</manifest>
 diff --git a/app/android/app/src/geek/assets/termux-engine.js b/app/android/app/src/geek/assets/termux-engine.js
@@ -519,6 +526,19 @@ index ba18b9e4aa9fac941b21fa2b9f116e045a7da616..3f0a93ebb9cf0a12aca961a066ba743a
  
      <!-- libadb-android declares no targetSdk, so the merger implies READ_PHONE_STATE ("读取手机状态");
           nothing here reads it. -->
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
+index ce002679673588afb34bd7737544b17a5a2587b5..d400d7e7de3f0533ff2933a8bdcbd8c8900dc718 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
+@@ -43,7 +43,7 @@ object DshFlutterEngine {
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.theme.DynamicColorPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.feel.FeelPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.performance.PerformancePlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.pet.PetOverlayPlugin())
++            if (!BuildConfig.DSH_GEEK_BUILD) engine.plugins.add(io.github.ccch1mneyyy.dsh_app.pet.PetOverlayPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.islands.IslandsPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.nativemedia.NativeMediaPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.nativefiles.NativeFilesPlugin())
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
 index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..3e55cfe997a2cd90f79191c19fd30c81b97036ce 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
@@ -1616,6 +1636,27 @@ index 70ea5e331402c6cb660fdbd01a8bf18e8302061b..c8ae3a8622571a848dccea7366ccb343
      id("org.jetbrains.kotlin.android") version "2.4.0" apply false
  }
  
+diff --git a/app/lib/app.dart b/app/lib/app.dart
+index d562590b3d9788d993adc2c0b125c4cc10b8425f..cc22423a2996290fd27d3bd215c46b3a8621b3c7 100644
+--- a/app/lib/app.dart
++++ b/app/lib/app.dart
+@@ -17,6 +17,7 @@ import 'l10n/l10n.dart';
+ import 'performance/performance_state.dart';
+ import 'performance/refresh_rate.dart';
+ import 'remote/remote_background.dart';
++import 'runtime/build_flags.dart';
+ import 'state/app_info.dart';
+ import 'state/appearance_state.dart';
+ import 'state/locale_state.dart';
+@@ -225,7 +226,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
+       ref.watch(phoneOperatorBridgeProvider);
+     }
+     ref.watch(companionAlwaysOnOwnerProvider);
+-    if (ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
++    if (!geekBuild && ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
+       ref.watch(petOverlayBridgeProvider);
+     }
+     // 刷新率设置改动时告诉原生;setMode 对同一个值不做任何事。
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
 index 845cbf3fe8bdb2f0d439a5484b5cbdb3ffe8a206..c63e62838f9c026fceeb9b46b4e8a5b1d96e596a 100644
 --- a/app/lib/l10n/app_en.arb
@@ -3915,6 +3956,54 @@ index 82e42c0f41e56a70961aa3ce6fdf2fcf3213eb69..3c674350ae6ccf1d7ab589cbb0657b47
  
    /// The on-device rootfs; null when the runtime isn't installed.
    static Future<GuestFs?> local() async {
+diff --git a/app/lib/state/access_state.dart b/app/lib/state/access_state.dart
+index a124924cfd5006dbb72a6c654464bbecfac42f0c..5ecf8a1c42638b378b234eb087810f7713e674f0 100644
+--- a/app/lib/state/access_state.dart
++++ b/app/lib/state/access_state.dart
+@@ -26,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
+ import '../pets/overlay_channel.dart';
+ import '../pets/pet_prefs.dart';
+ import '../runtime/background_net.dart' show backgroundSettingsProvider;
++import '../runtime/build_flags.dart';
+ import '../runtime/runtime_bridge.dart' show RuntimePhase;
+ import '../runtime/runtime_state.dart';
+ import '../voice/voice_bridge.dart' show VoicePermission;
+@@ -57,17 +58,24 @@ enum AccessFeature { files, pet, phone, background, voice, alerts, systemActions
+ /// reachable, and nothing keeps a turn running in the background (后台运行 says
+ /// so), which leaves notifications their own feature. HarmonyOS reaches the
+ /// phone only through 系统操作, which needs no permission of its own.
+-List<AccessFeature> accessFeaturesFor(String os) => switch (os) {
+-  'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions, AccessFeature.voice],
+-  _ when androidSystemFeaturesOn(os) => const [
+-    AccessFeature.files,
+-    AccessFeature.pet,
+-    AccessFeature.phone,
+-    AccessFeature.background,
+-    AccessFeature.voice,
+-  ],
+-  _ => const [AccessFeature.alerts, AccessFeature.voice],
+-};
++List<AccessFeature> accessFeaturesFor(String os) {
++  final features = switch (os) {
++    'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions, AccessFeature.voice],
++    _ when androidSystemFeaturesOn(os) => const [
++      AccessFeature.files,
++      AccessFeature.pet,
++      AccessFeature.phone,
++      AccessFeature.background,
++      AccessFeature.voice,
++    ],
++    _ => const [AccessFeature.alerts, AccessFeature.voice],
++  };
++  if (!geekBuild) return features;
++  return [
++    for (final feature in features)
++      if (feature != AccessFeature.pet && feature != AccessFeature.phone) feature,
++  ];
++}
+ 
+ /// Whether 语音输入 on [os] means the offline model's download: HarmonyOS and
+ /// iOS use the system's recogniser and have no model.
 diff --git a/app/lib/state/artifact_files.dart b/app/lib/state/artifact_files.dart
 index 2bfe4ce65435ed6c71df3b430d6c6bc216b71cfc..29b546cf67fba0d020a703ddc3c1f47ea8bee282 100644
 --- a/app/lib/state/artifact_files.dart
@@ -4594,6 +4683,251 @@ index 0000000000000000000000000000000000000000..595d17cbf66533dcc6307e2419857870
 +  }
 +  return false;
 +}
+diff --git a/app/lib/state/update_state.dart b/app/lib/state/update_state.dart
+index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f3db8d668 100644
+--- a/app/lib/state/update_state.dart
++++ b/app/lib/state/update_state.dart
+@@ -15,6 +15,7 @@ import '../update/release.dart';
+ import '../update/update_config.dart';
+ import '../update/update_http.dart';
+ import '../update/version.dart';
++import '../runtime/build_flags.dart';
+ import '../usage/usage_net.dart' show UsageDeviceChannel;
+ import 'android_features.dart' show operatingSystemProvider;
+ import 'app_info.dart';
+@@ -126,12 +127,15 @@ class AppUpdateState {
+   Uri? get noticePage {
+     if (!noticeOnly) return null;
+     final page = latest?.pageUrl;
+-    if (page == null || (page.scheme != 'https' && page.scheme != 'http') ||
+-        page.host.isEmpty || page.userInfo.isNotEmpty) {
++    if (page == null ||
++        (page.scheme != 'https' && page.scheme != 'http') ||
++        page.host.isEmpty ||
++        page.userInfo.isNotEmpty) {
+       return null;
+     }
+     return page;
+   }
++
+   final bool autoCheck;
+ 
+   /// Installed version (native versionName + versionCode).
+@@ -173,6 +177,7 @@ class AppUpdateState {
+ 
+   bool get hasSelfUpdateResult => selfUpdate.state != SelfUpdatePendingState.none;
+   bool get hasUpdate => latest != null;
++
+   /// The same release from another source counts: the API's `1.2.0` is the manifest's
+   /// `1.2.0+N` ([AppVersion.compareTo] reads builds only when both have one).
+   bool get isSkipped => latest != null && AppVersion.tryParse(skippedVersion)?.compareTo(latest!.version) == 0;
+@@ -193,8 +198,10 @@ class AppUpdateState {
+   double? get progress => total == null || total == 0 ? null : (received / total!).clamp(0.0, 1.0);
+ 
+   bool get busy =>
+-      task == UpdateTaskPhase.downloading || task == UpdateTaskPhase.verifying ||
+-      task == UpdateTaskPhase.installing || selfUpdate.unresolved;
++      task == UpdateTaskPhase.downloading ||
++      task == UpdateTaskPhase.verifying ||
++      task == UpdateTaskPhase.installing ||
++      selfUpdate.unresolved;
+ 
+   AppUpdateState copyWith({
+     bool? loaded,
+@@ -410,7 +417,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+     state = state.copyWith(
+       loaded: true,
+       installable: installable,
+-      autoCheck: prefs.getBool(_autoKey) ?? true,
++      autoCheck: geekBuild ? false : prefs.getBool(_autoKey) ?? true,
+       current: current,
+       flavor: flavor,
+       skippedVersion: () => prefs.getString(_skippedKey),
+@@ -451,7 +458,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+     var granted = false;
+     try {
+       granted = await _privileged.requestShizukuPermission();
+-    } catch (_) {} finally {
++    } catch (_) {
++    } finally {
+       if (ref.mounted) state = state.copyWith(loadingInstallStatus: false);
+     }
+     if (!ref.mounted) return;
+@@ -462,8 +470,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+   /// Only native confirmation can clear an inactive unknown journal. This is
+   /// not cancellation of a system install and never starts another attempt.
+   Future<void> acknowledgeUnknownSelfUpdate() async {
+-    if (_privilegedDispatching || state.loadingInstallStatus ||
+-        state.selfUpdate.state != SelfUpdatePendingState.unknown || !state.selfUpdate.canAcknowledge) {
++    if (_privilegedDispatching ||
++        state.loadingInstallStatus ||
++        state.selfUpdate.state != SelfUpdatePendingState.unknown ||
++        !state.selfUpdate.canAcknowledge) {
+       return;
+     }
+     final run = _run;
+@@ -475,8 +485,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+         _run++;
+         _reconcileRead++;
+         state = state.copyWith(
+-          selfUpdate: pending, task: _apk?.isFor(state) == true ? UpdateTaskPhase.ready : UpdateTaskPhase.idle,
+-          problem: () => null, privilegedErrorCode: () => null,
++          selfUpdate: pending,
++          task: _apk?.isFor(state) == true ? UpdateTaskPhase.ready : UpdateTaskPhase.idle,
++          problem: () => null,
++          privilegedErrorCode: () => null,
+         );
+       }
+     } catch (_) {
+@@ -507,7 +519,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+         if (!ref.mounted || read != _reconcileRead || run != _run) return;
+         final code = app.versionCode;
+         final target = pending.versionCode;
+-        final verified = code != null && target != null &&
++        final verified =
++            code != null &&
++            target != null &&
+             (pending.state == SelfUpdatePendingState.installed ? code == target : code > target);
+         if (verified) {
+           _run++;
+@@ -516,18 +530,24 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+           final latest = state.latest;
+           final keepOffer = latest != null && latest.version.isNewerThan(current);
+           state = state.copyWith(
+-            current: current, selfUpdate: pending, task: UpdateTaskPhase.idle,
++            current: current,
++            selfUpdate: pending,
++            task: UpdateTaskPhase.idle,
+             latest: () => keepOffer ? latest : null,
+             check: keepOffer ? UpdateCheckPhase.available : UpdateCheckPhase.upToDate,
+-            problem: () => null, privilegedErrorCode: () => null, apkHere: false,
++            problem: () => null,
++            privilegedErrorCode: () => null,
++            apkHere: false,
+           );
+           if (!keepOffer) unawaited(_prefs?.remove(_latestKey));
+           return;
+         }
+       } catch (_) {}
+       pending = SelfUpdatePending(
+-        state: SelfUpdatePendingState.unknown, backend: pending.backend,
+-        versionCode: pending.versionCode, errorCode: 'outcomeUnknown',
++        state: SelfUpdatePendingState.unknown,
++        backend: pending.backend,
++        versionCode: pending.versionCode,
++        errorCode: 'outcomeUnknown',
+       );
+     }
+     if (!ref.mounted || read != _reconcileRead || run != _run) return;
+@@ -551,7 +571,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+         // Keep the compiled build on that fallback instead of inventing build 0.
+         current = device.build > 0
+             ? version.withBuild(device.build)
+-            : version.name == current.name ? current : version;
++            : version.name == current.name
++            ? current
++            : version;
+       }
+     } catch (_) {
+       // A device-facts failure does not disable checking the configured feed.
+@@ -571,7 +593,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+       installable: false,
+       noticeOnly: true,
+       current: current,
+-      autoCheck: prefs.getBool(_autoKey) ?? true,
++      autoCheck: geekBuild ? false : prefs.getBool(_autoKey) ?? true,
+       skippedVersion: () => prefs.getString(_skippedKey),
+       lastCheckedAt: checked == null ? null : DateTime.fromMillisecondsSinceEpoch(checked),
+       latest: () => latest,
+@@ -1018,8 +1040,11 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+     // check that was still running all belong to the attempt that replaced it.
+     final run = ++_run;
+     state = state.copyWith(
+-      task: UpdateTaskPhase.installing, problem: () => null, installRoute: route,
+-      selfUpdate: const SelfUpdatePending(), privilegedErrorCode: () => null,
++      task: UpdateTaskPhase.installing,
++      problem: () => null,
++      installRoute: route,
++      selfUpdate: const SelfUpdatePending(),
++      privilegedErrorCode: () => null,
+     );
+     bool owns() => ref.mounted && run == _run;
+     // A file that failed its checks is deleted before the failure shows (the
+@@ -1075,20 +1100,31 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+       if (!bound()) return await conflict();
+       if (route != UpdateInstallRoute.system) {
+         final versionCode = inspection.versionCode;
+-        if (versionCode == null || versionCode <= 0 || (state.current.build != null && versionCode <= state.current.build!)) {
++        if (versionCode == null ||
++            versionCode <= 0 ||
++            (state.current.build != null && versionCode <= state.current.build!)) {
+           return await fail(UpdateProblem.downgrade);
+         }
+         _privilegedDispatching = true;
+         final PrivilegedInstallResult result;
+         try {
+           result = await _privileged.install(
+-            path: apk.file.path, sha256: apk.sha256, versionCode: versionCode, backend: route, port: port,
++            path: apk.file.path,
++            sha256: apk.sha256,
++            versionCode: versionCode,
++            backend: route,
++            port: port,
+           );
+         } catch (_) {
+           if (owns()) {
+-            state = state.copyWith(selfUpdate: SelfUpdatePending(
+-              state: SelfUpdatePendingState.unknown, backend: route, versionCode: versionCode, errorCode: 'outcomeUnknown',
+-            ));
++            state = state.copyWith(
++              selfUpdate: SelfUpdatePending(
++                state: SelfUpdatePendingState.unknown,
++                backend: route,
++                versionCode: versionCode,
++                errorCode: 'outcomeUnknown',
++              ),
++            );
+           }
+           _privilegedDispatching = false;
+           if (owns()) await reconcileSelfUpdate();
+@@ -1098,11 +1134,17 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+         }
+         if (!owns()) return;
+         state = state.copyWith(privilegedErrorCode: () => result.errorCode);
+-        if (result.outcomeUnknown || result.status == PrivilegedInstallOutcome.unknown ||
++        if (result.outcomeUnknown ||
++            result.status == PrivilegedInstallOutcome.unknown ||
+             result.status == PrivilegedInstallOutcome.success) {
+-          state = state.copyWith(selfUpdate: SelfUpdatePending(
+-            state: SelfUpdatePendingState.unknown, backend: route, versionCode: versionCode, errorCode: result.errorCode,
+-          ));
++          state = state.copyWith(
++            selfUpdate: SelfUpdatePending(
++              state: SelfUpdatePendingState.unknown,
++              backend: route,
++              versionCode: versionCode,
++              errorCode: result.errorCode,
++            ),
++          );
+           await reconcileSelfUpdate();
+           return;
+         }
+@@ -1122,8 +1164,13 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+           _ => null,
+         };
+         if (preflightProblem != null) {
+-          return await fail(preflightProblem, discard: preflightProblem == UpdateProblem.checksum ||
+-              preflightProblem == UpdateProblem.invalid || preflightProblem == UpdateProblem.notDsh);
++          return await fail(
++            preflightProblem,
++            discard:
++                preflightProblem == UpdateProblem.checksum ||
++                preflightProblem == UpdateProblem.invalid ||
++                preflightProblem == UpdateProblem.notDsh,
++          );
+         }
+         return await fail(switch (result.status) {
+           PrivilegedInstallOutcome.blocked => UpdateProblem.blocked,
 diff --git a/app/lib/state/workspace_state.dart b/app/lib/state/workspace_state.dart
 index f5a0f26cfeaf7ef4b0f61c978e484fc0d5cb01df..681bda9bd027f4a1fe7c7aca5d0232b9cdfaa72d 100644
 --- a/app/lib/state/workspace_state.dart
@@ -4743,6 +5077,41 @@ index f7cb25c252410d399b2fcbbe59ef2426b869a794..5d253ad1721ca1244b7bd84cea709d66
        padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
        action: !canSwitch
            ? null
+diff --git a/app/lib/ui/chat/activity_copy.dart b/app/lib/ui/chat/activity_copy.dart
+index a1548b7bd2b4687bd4451e3f0e6bdf3b700d4194..41aee9654765bc77f7aed8fef2b0f13c8e860273 100644
+--- a/app/lib/ui/chat/activity_copy.dart
++++ b/app/lib/ui/chat/activity_copy.dart
+@@ -3,6 +3,7 @@
+ // the last tool, and the model's `⏵` narration.
+ 
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import 'run_info.dart';
+ 
+ // -----------------------------------------------------------------------------
+@@ -235,7 +236,7 @@ List<String> get universalTipPhrases => [
+   appL10n.activityTipWebMode,
+   appL10n.activityTipRemoteHosts,
+   appL10n.activityTipAllFeatures,
+-  appL10n.activityTipPetDrag,
++  if (!geekBuild) appL10n.activityTipPetDrag,
+   appL10n.activityTipCompanionPat,
+   appL10n.activityTipTavern,
+   appL10n.activityTipWorkshop,
+@@ -244,10 +245,10 @@ List<String> get universalTipPhrases => [
+ 
+ /// Android 专属技巧(仅在 `operatingSystem == 'android'` 混入)。
+ List<String> get androidTipPhrases => [
+-  appL10n.activityTipAndroidFloatPet,
++  if (!geekBuild) appL10n.activityTipAndroidFloatPet,
+   appL10n.activityTipAndroidSnapAsk,
+-  appL10n.activityTipAndroidPetJump,
+-  appL10n.activityTipAndroidPhoneControl,
++  if (!geekBuild) appL10n.activityTipAndroidPetJump,
++  if (!geekBuild) appL10n.activityTipAndroidPhoneControl,
+ ];
+ 
+ /// iOS 专属技巧(仅在 `operatingSystem == 'ios'` 混入)。
 diff --git a/app/lib/ui/chat/artifact_preview.dart b/app/lib/ui/chat/artifact_preview.dart
 index 05101d642f07e27d6f94b5aac3a42e46aac1b7e3..49abcc95f3ff62dc7a4a98bc7955998d6317cd11 100644
 --- a/app/lib/ui/chat/artifact_preview.dart
@@ -4868,10 +5237,26 @@ index 05101d642f07e27d6f94b5aac3a42e46aac1b7e3..49abcc95f3ff62dc7a4a98bc7955998d
        ),
      );
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
-index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af1536deda8e 100644
+index 23b041004563aa0ae424497b34bed475b95debf1..de75bae9341a0ec3bc7587cc5d6ce6c8d3755730 100644
 --- a/app/lib/ui/chat/chat_screen.dart
 +++ b/app/lib/ui/chat/chat_screen.dart
-@@ -89,6 +89,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
+@@ -56,13 +56,14 @@ import '../../state/notify_state.dart' show isViewedChat, viewedChatProvider;
+ import '../../state/session_search.dart' show folderLabel;
+ import '../../state/reply_versions_state.dart';
+ import '../../state/safe_mode_state.dart';
+-import '../../state/session_modes.dart';
+ import '../../state/sessions_state.dart';
++import '../../state/session_modes.dart';
+ import '../../state/settings_state.dart';
+ import '../../state/usage_state.dart';
+ import '../../state/voice_state.dart';
+ import '../../state/voice_model_state.dart';
+ import '../../state/voice_settings.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
+ import '../../usage/usage_stats.dart';
+ import '../common/app_sheet.dart';
+@@ -89,6 +90,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
  import '../settings/settings_widgets.dart' show SettingsTile;
  import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
  import '../shell/drawer/folder_sheets.dart';
@@ -4879,7 +5264,15 @@ index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af15
  import '../theme/app_icons.dart';
  import '../theme/theme.dart';
  import '../wallpaper/wallpaper_backdrop.dart';
-@@ -958,6 +959,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -119,6 +121,7 @@ import 'voice/voice_controller.dart';
+ import 'widgets/activity_strip.dart';
+ import 'widgets/attachments.dart';
+ import 'widgets/notice_row.dart';
++import 'widgets/composer_permission_pill.dart';
+ import 'widgets/permission_pill.dart';
+ import 'widgets/plus_panel.dart';
+ import 'widgets/quote_chip.dart';
+@@ -958,6 +961,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
    }
  
@@ -4896,7 +5289,37 @@ index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af15
    /// 「引用」 on a reply of [sessionId]: the passage above its composer.
    void _quote(String sessionId, String passage) {
      ref.read(composerQuoteProvider.notifier).set(sessionId, passage);
-@@ -2158,7 +2169,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2001,19 +2014,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     // messages stay in sight above the composer.
+     final typing =
+         MediaQuery.sizeOf(context).height < WindowClass.compactHeight && MediaQuery.viewInsetsOf(context).bottom > 0;
+-    // 「自动允许中」/「完全权限」 ride on the bar right above the composer, not a
+-    // row of their own: beside the activity strip while a reply generates, at
+-    // the start of the capsule row otherwise. Their own row only where neither
+-    // shows (read only; a phone on its side typing folds both away).
++    // The generation mode's capsule rides above the composer; the model and
++    // permission stay under its glass.
+     final running = chat?.running ?? false;
+     final pillsBesideStrip = sessionId != null && running && !typing;
+     final pillsInCapsules = !readOnly && !running && !typing;
+-    final composerPills = _composerPills(
+-      sessionId,
+-      autoApprove: chat?.autoApprove ?? false,
+-      generate: readOnly ? null : generate,
+-      risk: !pillsBesideStrip,
+-    );
++    final composerPills = geekBuild
++        ? _composerPills(generate: readOnly ? null : generate)
++        : _legacyComposerPills(
++            sessionId,
++            autoApprove: chat?.autoApprove ?? false,
++            generate: readOnly ? null : generate,
++            risk: !pillsBesideStrip,
++          );
+     final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
+ 
+     Widget backdrop(Widget child) {
+@@ -2158,7 +2171,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                              ? null
                              : () {
                                  Feel.tick();
@@ -4905,7 +5328,26 @@ index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af15
                                },
                          onCall: isChild ? null : _callFromHeader,
                          // The title pill opens the whole session's details (on a
-@@ -2340,7 +2351,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2166,12 +2179,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                         onTitleTap: sessionId == null
+                             ? null
+                             : () => SessionDetailPage.open(context, sessionId, toggle: true),
+-                        // A phone's conversation has no room for it beside its title: the
+-                        // model is shown and picked at the composer's foot while typing.
+-                        // A new chat's title is only 「新对话」, so the model takes the
+-                        // header's right like on a wide window — picked before typing,
+-                        // once there is an engine to send to.
+-                        trailing: narrow && (sessionId != null || !connected)
++                        // A conversation picks its model under the composer; only
++                        // a new chat's header keeps the chip while there is nothing
++                        // else to put there.
++                        trailing: geekBuild
++                            ? null
++                            : narrow && (sessionId != null || !connected)
+                             ? null
+                             : ModelChip(
+                                 selection: sessionId == null ? pendingModel : chat?.model,
+@@ -2340,7 +2353,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                    curve: AppMotion.std,
                                    alignment: Alignment.bottomCenter,
                                    child: sessionId != null && !readOnly
@@ -4917,7 +5359,16 @@ index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af15
                                        : const SizedBox(width: double.infinity),
                                  ),
                                  SmoothSize(
-@@ -2417,10 +2431,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2382,7 +2398,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                         // It gives the activity strip its place while a reply generates.
+                                         if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
+                                       ],
+-                                      accessory: pillsBesideStrip
++                                      accessory: !geekBuild && pillsBesideStrip
+                                           ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
+                                           : null,
+                                     ),
+@@ -2417,10 +2433,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                              style: Theme.of(context).textTheme.titleSmall,
                                            ),
                                            const SizedBox(height: 6),
@@ -4929,8 +5380,88 @@ index 23b041004563aa0ae424497b34bed475b95debf1..9ce3861f83c5b22f5cc23d5b61d5af15
                                            const SizedBox(height: 10),
                                            Row(
                                              mainAxisAlignment: MainAxisAlignment.end,
+@@ -2493,12 +2506,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                     hasAttachments: _drafts.isNotEmpty,
+                                     leading: AttachButton(onPressed: connected ? _attach : null),
+                                     keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+-                                    footer: _composerOpens(context) && !isChild
++                                    footer: !geekBuild && _composerOpens(context) && !isChild
+                                         ? ComposerModelPill(
+                                             selection: sessionId == null ? pendingModel : chat?.model,
+                                             onSelected: _modelTarget(),
+                                           )
+                                         : null,
++                                    meta: geekBuild && !readOnly
++                                        ? Padding(
++                                            padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
++                                            child: Wrap(
++                                              spacing: 8,
++                                              runSpacing: 6,
++                                              crossAxisAlignment: WrapCrossAlignment.center,
++                                              children: [
++                                                ComposerModelPill(
++                                                  selection: sessionId == null ? pendingModel : chat?.model,
++                                                  onSelected: _modelTarget(),
++                                                ),
++                                                if (sessionId == null)
++                                                  ComposerNewChatPermissionPill(
++                                                    onTap: () => unawaited(pickNewChatPermission(context, ref)),
++                                                  )
++                                                else
++                                                  ComposerPermissionPill(
++                                                    sessionId: sessionId,
++                                                    autoApprove: chat?.autoApprove ?? false,
++                                                    onTap: () => unawaited(showPermissionSheet(context, sessionId)),
++                                                  ),
++                                              ],
++                                            ),
++                                          )
++                                        : null,
+                                     tray: ComposerTrayStack.maybe(
+                                       quote: switch (quote) {
+                                         final quote? => QuoteChip(
+@@ -2539,11 +2578,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     return UiTrace(scope: 'chat', child: screen);
+   }
+ 
+-  /// What sits on the composer's top-left edge: 「自动允许中 ×」 while this
+-  /// client allows everything, else 「⚠ 完全权限 ›」 for a conversation looser
+-  /// than 工作区内修改 (unless [risk] is false: they are beside the activity
+-  /// strip), then the generation mode's capsule; nothing otherwise.
+-  Widget? _composerPills(String? sessionId, {required bool autoApprove, GenerateParams? generate, bool risk = true}) {
++  /// The generation mode's capsule above the composer, when one is active.
++  Widget? _composerPills({GenerateParams? generate}) {
++    if (generate == null) return null;
++    return GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
++  }
++
++  Widget? _legacyComposerPills(
++    String? sessionId, {
++    required bool autoApprove,
++    GenerateParams? generate,
++    bool risk = true,
++  }) {
+     final capsule = generate == null
+         ? null
+         : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
+@@ -2555,7 +2601,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     } else if (sessionId != null) {
+       final risky = ref.watch(sessionModesProvider(sessionId).select((m) => m.risky ? m.preset : null));
+       if (risky != null) {
+-        // Beside the mode capsule it shrinks to its ⚠ (§4.2).
+         pill = PermissionPill(
+           preset: risky,
+           compact: capsule != null,
+@@ -2575,7 +2620,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     );
+   }
+ 
+-  /// 「自动允许中」/「完全权限」 beside the activity strip while a reply generates.
+   Widget? _stripRisk(String sessionId, {required bool autoApprove}) {
+     if (autoApprove) {
+       return StripRiskChip.autoApprove(
 diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
-index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb692564a8 100644
+index ffd76cc20819e49c855384e361387dce766d9999..d1753fbd5aecf0bc6a8c35b4b11423e1c018e4ad 100644
 --- a/app/lib/ui/chat/composer.dart
 +++ b/app/lib/ui/chat/composer.dart
 @@ -27,6 +27,7 @@ import '../theme/theme.dart';
@@ -4941,7 +5472,34 @@ index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb
  
  /// The editor's line height, as a multiple of its font size.
  const _lineHeight = 1.45;
-@@ -661,16 +662,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+@@ -44,6 +45,7 @@ class Composer extends StatefulWidget {
+   const Composer({
+     super.key,
+     this.footer,
++    this.meta,
+     this.keyboardInset = 0,
+     required this.controller,
+     required this.connected,
+@@ -160,6 +162,9 @@ class Composer extends StatefulWidget {
+   /// one line between the keys. Null: the capsule stays as it is.
+   final Widget? footer;
+ 
++  /// Always visible under the glass: the model and the conversation's permission.
++  final Widget? meta;
++
+   /// The keyboard's height, from a page that still knows it: how [footer] tells the
+   /// keyboard going down from the field losing focus.
+   final double keyboardInset;
+@@ -500,7 +505,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+ 
+     // The chat page's pet stands on the composer's top edge (outside a pet
+     // stage this is a plain pass-through).
+-    return PetPerch(
++    final glass = PetPerch(
+       kind: PerchKind.composer,
+       child: _ComposerGlass(
+         open: widget.footer == null ? null : _open,
+@@ -661,16 +666,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                ),
              );
              final row = footer == null
@@ -4959,6 +5517,158 @@ index ffd76cc20819e49c855384e361387dce766d9999..90413af6c92ee18eefd908143b9b3ecb
                  : _ComposerRows(
                      open: _open,
                      onRestWidthChanged: _onRestWidthChanged,
+@@ -697,13 +693,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+                     // what keeps the gaps around it even.
+                     trailing: SizedBox(
+                       height: _keySize,
+-                      child: Row(
+-                        mainAxisSize: MainAxisSize.min,
+-                        children: [
+-                          accessorySlot,
+-                          sendKey,
+-                        ],
+-                      ),
++                      child: Row(mainAxisSize: MainAxisSize.min, children: [accessorySlot, sendKey]),
+                     ),
+                   );
+             if (widget.modeLabel case final label?) _lastModeLabel = label;
+@@ -773,9 +763,8 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+                                 ? buildVoiceBeam(closedBeamRadius)
+                                 : AnimatedBuilder(
+                                     animation: _open,
+-                                    builder: (_, _) => buildVoiceBeam(
+-                                      ui.lerpDouble(closedBeamRadius, openedBeamRadius, _open.value)!,
+-                                    ),
++                                    builder: (_, _) =>
++                                        buildVoiceBeam(ui.lerpDouble(closedBeamRadius, openedBeamRadius, _open.value)!),
+                                   ),
+                           ),
+                         ),
+@@ -787,6 +776,13 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+         ),
+       ),
+     );
++    final meta = widget.meta;
++    if (meta == null) return glass;
++    return Column(
++      mainAxisSize: MainAxisSize.min,
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [glass, meta],
++    );
+   }
+ }
+ 
+diff --git a/app/lib/ui/chat/new_chat_options.dart b/app/lib/ui/chat/new_chat_options.dart
+index 19ab0122d55b3633be2b9494ff9a79a168f1f2dd..5320de18f914fa881d6584b57c196e06f43c971f 100644
+--- a/app/lib/ui/chat/new_chat_options.dart
++++ b/app/lib/ui/chat/new_chat_options.dart
+@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import '../../runtime/runtime_state.dart';
+ import '../../state/connection_state.dart';
+ import '../../state/features_state.dart';
+@@ -95,6 +96,42 @@ String _readEffectivePermission(WidgetRef ref, PermissionState state) => effecti
+   safeMode: ref.read(localRuntimeProvider).status.inSafeMode,
+ );
+ 
++/// Opens the new-chat permission picker and keeps the choice in
++/// [pendingNewChatModesProvider]. Shared by the empty state and the composer's
++/// metadata row.
++Future<void> pickNewChatPermission(BuildContext context, WidgetRef ref) async {
++  final scope = ref.read(modelSelectionScopeProvider);
++  bool current() => identical(ref.read(modelSelectionScopeProvider), scope) && ref.read(currentSessionProvider) == null;
++  final state = ref.read(permissionStateProvider(null)).value;
++  if (state == null || state.options.isEmpty) return;
++  final fallback = _readEffectivePermission(ref, state);
++  final selected = ref.read(pendingNewChatModesProvider).permission ?? fallback;
++  final pick = await showAppSheet<String>(
++    context,
++    isScrollControlled: true,
++    builder: (sheet) => _ChoiceSheet(
++      title: sheet.l10n.viewNewChatPermissionTitle,
++      rows: [
++        for (final option in state.options)
++          _Choice(
++            value: option.value,
++            icon: option.value == 'danger-full-access' || option.value == 'auto'
++                ? AppIcons.securityWarning
++                : AppIcons.permissions,
++            title: permissionName(option.value, option.name),
++            subtitle: permissionHint(option.value, option.description),
++            meta: option.value == fallback ? sheet.l10n.viewNewChatDefault : null,
++          ),
++      ],
++      selected: selected,
++    ),
++  );
++  if (pick == null || pick == selected || !context.mounted || !current()) return;
++  if (pick != fallback && !await confirmPermission(context, pick)) return;
++  if (!context.mounted || !current()) return;
++  ref.read(pendingNewChatModesProvider.notifier).selectPermission(pick == fallback ? null : pick);
++}
++
+ /// The options row: the agent preset, the permissions and (with folders) the
+ /// drawer folder this new chat starts with — light items in one centred line.
+ /// The preset and permission items appear once the Host has said what it
+@@ -157,13 +194,13 @@ class NewChatOptions extends ConsumerWidget {
+           l10n.featuresAgentPresets,
+           () => unawaited(_pickPreset(context, ref)),
+         ),
+-      if (permissionLabel != null)
++      if (!geekBuild && permissionLabel != null)
+         item(
+           const ValueKey('new-chat-permission'),
+           AppIcons.permissions,
+           permissionLabel,
+           l10n.featuresPermissions,
+-          () => unawaited(_pickPermission(context, ref)),
++          () => unawaited(pickNewChatPermission(context, ref)),
+         ),
+       if (folderLabel != null && onFolder != null)
+         item(const ValueKey('new-chat-folder'), AppIcons.folder, folderLabel!, l10n.viewNewChatFolder, onFolder!),
+@@ -210,39 +247,6 @@ class NewChatOptions extends ConsumerWidget {
+     if (pick == null || !context.mounted || !current()) return;
+     ref.read(pendingNewChatModesProvider.notifier).selectPreset(pick == fallback.id ? null : pick);
+   }
+-
+-  Future<void> _pickPermission(BuildContext context, WidgetRef ref) async {
+-    final current = _owner(ref);
+-    final state = ref.read(permissionStateProvider(null)).value;
+-    if (state == null || state.options.isEmpty) return;
+-    final fallback = _readEffectivePermission(ref, state);
+-    final selected = ref.read(pendingNewChatModesProvider).permission ?? fallback;
+-    final pick = await showAppSheet<String>(
+-      context,
+-      isScrollControlled: true,
+-      builder: (sheet) => _ChoiceSheet(
+-        title: sheet.l10n.viewNewChatPermissionTitle,
+-        rows: [
+-          for (final option in state.options)
+-            _Choice(
+-              value: option.value,
+-              icon: option.value == 'danger-full-access' || option.value == 'auto'
+-                  ? AppIcons.securityWarning
+-                  : AppIcons.permissions,
+-              title: permissionName(option.value, option.name),
+-              subtitle: permissionHint(option.value, option.description),
+-              meta: option.value == fallback ? sheet.l10n.viewNewChatDefault : null,
+-            ),
+-        ],
+-        selected: selected,
+-      ),
+-    );
+-    if (pick == null || pick == selected || !context.mounted || !current()) return;
+-    // Full access and auto review ask once, as on the 权限 page.
+-    if (pick != fallback && !await confirmPermission(context, pick)) return;
+-    if (!context.mounted || !current()) return;
+-    ref.read(pendingNewChatModesProvider.notifier).selectPermission(pick == fallback ? null : pick);
+-  }
+ }
+ 
+ class _Choice {
 diff --git a/app/lib/ui/chat/question_reply.dart b/app/lib/ui/chat/question_reply.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..921f10b2c9b2f20712cef4dbd28f913147b31f13
@@ -5002,6 +5712,160 @@ index 40c6881cb97e331149ee144ae9a62b8328fd797e..0cd265e29cb5b176b65d779255f33199
  final _questionReplies = Expando<List<QuestionReply>>('question replies');
  
  /// A durable receipt, only from a successful question tool's saved answer.
+diff --git a/app/lib/ui/chat/widgets/composer_permission_pill.dart b/app/lib/ui/chat/widgets/composer_permission_pill.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1b419a936d0cce54e7dc61176ec16d54287e79e
+--- /dev/null
++++ b/app/lib/ui/chat/widgets/composer_permission_pill.dart
+@@ -0,0 +1,148 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../../l10n/l10n.dart';
++import '../../../runtime/runtime_state.dart';
++import '../../../state/connection_state.dart';
++import '../../../state/features_state.dart';
++import '../../../state/new_chat_modes.dart';
++import '../../../state/session_modes.dart';
++import '../../../state/settings_state.dart';
++import '../../features/feature_format.dart' show permissionName;
++import '../../theme/app_icons.dart';
++import '../../theme/theme.dart';
++import '../new_chat_options.dart' show effectiveNewChatPermission;
++
++/// The conversation's permission beside [ComposerModelPill] under the
++/// composer's glass: the current preset, a tap away from changing.
++class ComposerPermissionPill extends ConsumerWidget {
++  const ComposerPermissionPill({super.key, required this.sessionId, required this.autoApprove, required this.onTap});
++
++  final String sessionId;
++  final bool autoApprove;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context, WidgetRef ref) {
++    final l10n = context.l10n;
++    final theme = Theme.of(context);
++    final colors = theme.colorScheme;
++    final dsh = DshColors.of(context);
++    final preset = autoApprove
++        ? 'danger-full-access'
++        : ref.watch(sessionModesProvider(sessionId).select((m) => m.preset)) ??
++              ref.watch(permissionStateProvider(sessionId).select((s) => s.value?.current));
++    final option = preset == null
++        ? null
++        : ref
++              .watch(permissionStateProvider(sessionId).select((s) => s.value))
++              ?.options
++              .where((o) => o.value == preset)
++              .firstOrNull;
++    final label = preset == null ? l10n.featuresPermissions : permissionName(preset, option?.name);
++    final risky = preset == 'danger-full-access' || preset == 'auto';
++    return Semantics(
++      button: true,
++      label: l10n.nearbyPermissionPill(label),
++      excludeSemantics: true,
++      onTap: onTap,
++      child: InkResponse(
++        key: const ValueKey('composer-permission'),
++        onTap: onTap,
++        highlightShape: BoxShape.rectangle,
++        borderRadius: AppShape.radiusLg,
++        child: Container(
++          constraints: const BoxConstraints(minHeight: 36),
++          padding: const EdgeInsets.symmetric(horizontal: 12),
++          decoration: ShapeDecoration(color: colors.onSurface.withValues(alpha: 0.06), shape: const StadiumBorder()),
++          child: Center(
++            widthFactor: 1,
++            heightFactor: 1,
++            child: Row(
++              mainAxisSize: MainAxisSize.min,
++              children: [
++                Icon(AppIcons.permissions, size: 14, color: risky ? dsh.warning : colors.onSurfaceVariant),
++                const SizedBox(width: 5),
++                Text(
++                  label,
++                  maxLines: 1,
++                  overflow: TextOverflow.ellipsis,
++                  style: theme.textTheme.labelMedium?.copyWith(
++                    fontSize: 12.5,
++                    color: risky ? dsh.warning : colors.onSurface,
++                    fontWeight: FontWeight.w400,
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// The permission a new chat will start with, beside the model under the
++/// composer. Its pick is held until the first message creates the session.
++class ComposerNewChatPermissionPill extends ConsumerWidget {
++  const ComposerNewChatPermissionPill({super.key, required this.onTap});
++
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context, WidgetRef ref) {
++    final l10n = context.l10n;
++    final theme = Theme.of(context);
++    final colors = theme.colorScheme;
++    final dsh = DshColors.of(context);
++    final state = ref.watch(permissionStateProvider(null).select((s) => s.value));
++    final picked = ref.watch(pendingNewChatModesProvider.select((p) => p.permission));
++    final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? false));
++    final autoApprove = ref.watch(settingsProvider.select((s) => s.autoApproveCommands));
++    final safeMode = ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode));
++    final preset = state == null
++        ? null
++        : picked ?? effectiveNewChatPermission(state, local: local, autoApprove: autoApprove, safeMode: safeMode);
++    final option = preset == null ? null : state?.options.where((o) => o.value == preset).firstOrNull;
++    final label = preset == null ? l10n.featuresPermissions : permissionName(preset, option?.name);
++    final risky = preset == 'danger-full-access' || preset == 'auto';
++    return Semantics(
++      button: true,
++      label: l10n.nearbyPermissionPill(label),
++      excludeSemantics: true,
++      onTap: onTap,
++      child: InkResponse(
++        key: const ValueKey('composer-permission-new'),
++        onTap: onTap,
++        highlightShape: BoxShape.rectangle,
++        borderRadius: AppShape.radiusLg,
++        child: Container(
++          constraints: const BoxConstraints(minHeight: 36),
++          padding: const EdgeInsets.symmetric(horizontal: 12),
++          decoration: ShapeDecoration(color: colors.onSurface.withValues(alpha: 0.06), shape: const StadiumBorder()),
++          child: Center(
++            widthFactor: 1,
++            heightFactor: 1,
++            child: Row(
++              mainAxisSize: MainAxisSize.min,
++              children: [
++                Icon(AppIcons.permissions, size: 14, color: risky ? dsh.warning : colors.onSurfaceVariant),
++                const SizedBox(width: 5),
++                Text(
++                  label,
++                  maxLines: 1,
++                  overflow: TextOverflow.ellipsis,
++                  style: theme.textTheme.labelMedium?.copyWith(
++                    fontSize: 12.5,
++                    color: risky ? dsh.warning : colors.onSurface,
++                    fontWeight: FontWeight.w400,
++                  ),
++                ),
++              ],
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
 diff --git a/app/lib/ui/chat/widgets/composer_row.dart b/app/lib/ui/chat/widgets/composer_row.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..32b3d2bec47e2d6ce3c0206bf31329e8aae1defd
@@ -5033,6 +5897,128 @@ index 0000000000000000000000000000000000000000..32b3d2bec47e2d6ce3c0206bf31329e8
 +    ],
 +  );
 +}
+diff --git a/app/lib/ui/chat/widgets/plus_panel.dart b/app/lib/ui/chat/widgets/plus_panel.dart
+index 1d4d05c3a6a49eeb7484f529e37672abe427d41e..419ea14ffa49ba68a2c8ae822bfe4e471390796e 100644
+--- a/app/lib/ui/chat/widgets/plus_panel.dart
++++ b/app/lib/ui/chat/widgets/plus_panel.dart
+@@ -24,6 +24,7 @@ import '../../../feel/feel.dart';
+ import '../../../l10n/l10n.dart';
+ import '../../../plugins/native/native_model.dart';
+ import '../../../plugins/native/native_state.dart';
++import '../../../runtime/build_flags.dart';
+ import '../../../runtime/runtime_state.dart';
+ import '../../../state/android_features.dart';
+ import '../../../state/chat_state.dart';
+@@ -139,7 +140,7 @@ class _PlusRoot extends ConsumerWidget {
+   Widget build(BuildContext context, WidgetRef ref) {
+     final l10n = context.l10n;
+     final sessionId = this.sessionId;
+-    final phoneOn = ref.watch(phoneProvider.select((s) => s.status.enabled));
++    final phoneOn = !geekBuild && ref.watch(phoneProvider.select((s) => s.status.enabled));
+     final tiles = [
+       (AttachChoice(AttachSource.gallery), AppIcons.gallery, l10n.chatGallery, 0),
+       (AttachChoice(AttachSource.camera), AppIcons.camera, l10n.chatTakePhoto, 2),
+@@ -276,14 +277,15 @@ class _ThisChatCard extends ConsumerWidget {
+       title: l10n.nearbyThisChat,
+       margin: const EdgeInsets.symmetric(horizontal: PlusPanelMetrics.side),
+       children: [
+-        ListPageRow(
+-          title: l10n.featuresPermissions,
+-          value: switch (preset) {
+-            final preset? => permissionName(preset),
+-            null => null,
+-          },
+-          onTap: () => SheetNavigator.of(context).push((_) => SessionPermissionPage(sessionId: sessionId)),
+-        ),
++        if (!geekBuild)
++          ListPageRow(
++            title: l10n.featuresPermissions,
++            value: switch (preset) {
++              final preset? => permissionName(preset),
++              null => null,
++            },
++            onTap: () => SheetNavigator.of(context).push((_) => SessionPermissionPage(sessionId: sessionId)),
++          ),
+         PlanModeRow(sessionId: sessionId),
+       ],
+     );
+@@ -458,16 +460,22 @@ class _SessionPermissionPageState extends ConsumerState<SessionPermissionPage> {
+         ),
+       );
+     } else {
+-      final effectiveDefault = effectiveNewChatPermission(
+-        state,
+-        local: ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? false)),
+-        autoApprove: ref.watch(settingsProvider.select((s) => s.autoApproveCommands)),
+-        safeMode: ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode)),
+-      );
++      final effectiveDefault = geekBuild
++          ? ''
++          : effectiveNewChatPermission(
++              state,
++              local: ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? false)),
++              autoApprove: ref.watch(settingsProvider.select((s) => s.autoApproveCommands)),
++              safeMode: ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode)),
++            );
+       final defaults = state.defaultOptions ?? state.options.where((o) => o.value != 'auto').toList();
+       final revision = state.defaultRevision;
+       final canDefault =
+-          current != null && current != effectiveDefault && revision != null && defaults.any((o) => o.value == current);
++          !geekBuild &&
++          current != null &&
++          current != effectiveDefault &&
++          revision != null &&
++          defaults.any((o) => o.value == current);
+       body = Column(
+         mainAxisSize: MainAxisSize.min,
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+@@ -491,26 +499,28 @@ class _SessionPermissionPageState extends ConsumerState<SessionPermissionPage> {
+                 ),
+             ],
+           ),
+-          const SizedBox(height: 8),
+-          Text(
+-            l10n.nearbyNewChatDefault(permissionName(effectiveDefault)),
+-            textAlign: TextAlign.center,
+-            style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+-          ),
+-          if (canDefault)
+-            Center(
+-              child: TextButton(
+-                onPressed: _busy ? null : () => unawaited(_makeDefault(current, revision)),
+-                child: Row(
+-                  mainAxisSize: MainAxisSize.min,
+-                  children: [
+-                    Text(l10n.nearbySetAsDefault),
+-                    const SizedBox(width: 2),
+-                    const Icon(AppIcons.disclosure, size: 14),
+-                  ],
++          if (!geekBuild) ...[
++            const SizedBox(height: 8),
++            Text(
++              l10n.nearbyNewChatDefault(permissionName(effectiveDefault)),
++              textAlign: TextAlign.center,
++              style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
++            ),
++            if (canDefault)
++              Center(
++                child: TextButton(
++                  onPressed: _busy ? null : () => unawaited(_makeDefault(current, revision)),
++                  child: Row(
++                    mainAxisSize: MainAxisSize.min,
++                    children: [
++                      Text(l10n.nearbySetAsDefault),
++                      const SizedBox(width: 2),
++                      const Icon(AppIcons.disclosure, size: 14),
++                    ],
++                  ),
+                 ),
+               ),
+-            ),
++          ],
+         ],
+       );
+     }
 diff --git a/app/lib/ui/chat/widgets/question_reply_card.dart b/app/lib/ui/chat/widgets/question_reply_card.dart
 index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee1633ff6756 100644
 --- a/app/lib/ui/chat/widgets/question_reply_card.dart
@@ -5051,7 +6037,7 @@ index 35a85191661014c576c746680dfabc3ef3115bdf..73845480912766b47d931941ffe6ee16
  /// Readable answers from the saved tool result; no optimistic user message.
  class QuestionReplyCard extends StatelessWidget {
 diff --git a/app/lib/ui/features/feature_catalog.dart b/app/lib/ui/features/feature_catalog.dart
-index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..8b29e51831007d966970e1146f5d7075427dce94 100644
+index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..c6d98c2dae58c9963cc806389dbb6fa975170c5f 100644
 --- a/app/lib/ui/features/feature_catalog.dart
 +++ b/app/lib/ui/features/feature_catalog.dart
 @@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
@@ -5084,6 +6070,67 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..8b29e51831007d966970e1146f5d7075
      FeatureItem.localized(
        id: 'agent-team',
        title: (l10n) => l10n.catalogAgentTeam,
+@@ -345,13 +347,14 @@ final featureSections = <FeatureSection>[
+       icon: AppIcons.bot,
+       native: (_) => const BotsPage(),
+     ),
+-    FeatureItem.localized(
+-      id: 'share-profile',
+-      title: (l10n) => l10n.catalogShareProfile,
+-      summary: (l10n) => l10n.catalogShareProfileSummary,
+-      icon: AppIcons.shareConfig,
+-      action: (context, ref, _) => showShareProfileSheet(context),
+-    ),
++    if (!geekBuild)
++      FeatureItem.localized(
++        id: 'share-profile',
++        title: (l10n) => l10n.catalogShareProfile,
++        summary: (l10n) => l10n.catalogShareProfileSummary,
++        icon: AppIcons.shareConfig,
++        action: (context, ref, _) => showShareProfileSheet(context),
++      ),
+   ]),
+   FeatureSection.localized((l10n) => l10n.catalogToolsSection, [
+     FeatureItem.localized(
+@@ -393,21 +396,23 @@ final featureSections = <FeatureSection>[
+       tile: FeatureKind.models,
+       native: (_) => const ProvidersPage(),
+     ),
+-    FeatureItem.localized(
+-      id: 'permission',
+-      title: (l10n) => l10n.catalogPermission,
+-      summary: (l10n) => l10n.catalogPermissionSummary,
+-      icon: AppIcons.permissions,
+-      native: (id) => PermissionPage(sessionId: id),
+-    ),
+-    FeatureItem.localized(
+-      id: 'phone',
+-      title: (l10n) => l10n.catalogPhoneControl,
+-      summary: (l10n) => l10n.catalogPhoneControlSummary,
+-      icon: AppIcons.phoneControl,
+-      tile: FeatureKind.phone,
+-      native: (_) => const PhoneControlScreen(),
+-    ),
++    if (!geekBuild)
++      FeatureItem.localized(
++        id: 'permission',
++        title: (l10n) => l10n.catalogPermission,
++        summary: (l10n) => l10n.catalogPermissionSummary,
++        icon: AppIcons.permissions,
++        native: (id) => PermissionPage(sessionId: id),
++      ),
++    if (!geekBuild)
++      FeatureItem.localized(
++        id: 'phone',
++        title: (l10n) => l10n.catalogPhoneControl,
++        summary: (l10n) => l10n.catalogPhoneControlSummary,
++        icon: AppIcons.phoneControl,
++        tile: FeatureKind.phone,
++        native: (_) => const PhoneControlScreen(),
++      ),
+     FeatureItem.localized(
+       id: 'remote',
+       title: (l10n) => l10n.commonRemoteHost,
 diff --git a/app/lib/ui/files/text_editor_page.dart b/app/lib/ui/files/text_editor_page.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..48778dc03a0fc901584b03ca0cb08082ed27ee90
@@ -5287,6 +6334,46 @@ index 95ff0ded08d3f7ebfd8a5f727815b076ffe0798c..bb88fc9f3a86af13a9c691cb0b1a0064
          ),
        ),
        if (!connected)
+diff --git a/app/lib/ui/pets/pet_stage.dart b/app/lib/ui/pets/pet_stage.dart
+index 42bd69b6c2ef3d02c251bb0cebfa3296a59d39bc..058a365f53f9b22e0f6eaf99f41e7c3871f7f948 100644
+--- a/app/lib/ui/pets/pet_stage.dart
++++ b/app/lib/ui/pets/pet_stage.dart
+@@ -20,6 +20,7 @@ import 'package:flutter/scheduler.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../feel/feel.dart';
++import '../../runtime/build_flags.dart';
+ import '../../pets/pet_mood.dart';
+ import '../../pets/pet_overlay_bridge.dart';
+ import '../../pets/pet_pack.dart';
+@@ -175,6 +176,7 @@ class _PetStageState extends ConsumerState<PetStage> {
+ 
+   @override
+   Widget build(BuildContext context) {
++    if (geekBuild) return widget.child;
+     // The overlay outside the app hears every state while the chat lives.
+     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
+     return PetPerchScope(
+diff --git a/app/lib/ui/phone/phone_stop_watcher.dart b/app/lib/ui/phone/phone_stop_watcher.dart
+index b644baaaa59169aa75a19244e747ee28c1bb0e4a..2672641831193dae7d8b1aa5d01101a1b06d9f78 100644
+--- a/app/lib/ui/phone/phone_stop_watcher.dart
++++ b/app/lib/ui/phone/phone_stop_watcher.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/widgets.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
++import '../../runtime/build_flags.dart';
+ import '../../state/phone_state.dart';
+ import '../../state/phone_thought.dart';
+ import '../../state/phone_turn_end.dart';
+@@ -18,6 +19,7 @@ class PhoneStopWatcher extends ConsumerWidget {
+ 
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
++    if (geekBuild) return child;
+     ref.watch(phoneStopWatcherProvider);
+     ref.watch(phoneTurnEndProvider);
+     ref.watch(phoneConfirmPendingProvider);
 diff --git a/app/lib/ui/plugins/islands/island_budget.dart b/app/lib/ui/plugins/islands/island_budget.dart
 index 4da17ad5423a865f499a318d1913ec8e6a82f8f1..27459a6867ba895fccaa7ab15f6295fea45d9539 100644
 --- a/app/lib/ui/plugins/islands/island_budget.dart
@@ -5554,7 +6641,7 @@ index 72a38f6fef1e9953dee7bbcd331f42bca5a11adc..0c85a4de8932a065e014d3980b4018e3
                        Navigator.of(context).pop();
                        onManage();
 diff --git a/app/lib/ui/remote/remote_screen.dart b/app/lib/ui/remote/remote_screen.dart
-index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..85b448e24206768e69d8f0df6950720e600ecfa8 100644
+index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..892e559a9b6bccb1b2d2705fa8f09d97b8f9ebcf 100644
 --- a/app/lib/ui/remote/remote_screen.dart
 +++ b/app/lib/ui/remote/remote_screen.dart
 @@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
@@ -5566,7 +6653,15 @@ index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..85b448e24206768e69d8f0df6950720e
  import '../../l10n/l10n.dart';
  import '../../remote/relay/relay_backend.dart';
  import '../../runtime/local_footprint.dart';
-@@ -52,6 +54,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
+@@ -30,7 +32,6 @@ import 'pairing_page.dart';
+ import 'relay_credit.dart';
+ import 'relay_login_sheet.dart';
+ import 'ssh_host_form.dart';
+-import 'session_backup_page.dart';
+ 
+ /// 远程主机 (a list page): the computers and servers this phone can drive.
+ ///
+@@ -52,6 +53,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
    @override
    void initState() {
      super.initState();
@@ -5574,7 +6669,7 @@ index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..85b448e24206768e69d8f0df6950720e
      // The account's hosts as they are now: who came online since the list
      // was read (it is read once at start). Signed out: nothing to do. After
      // the first frame: providers can't change while the tree builds.
-@@ -134,6 +137,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
+@@ -134,6 +136,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
  
    @override
    Widget build(BuildContext context) {
@@ -5582,6 +6677,19 @@ index d33973bbe26c79a79b4fb43cf32b56a2ea1cf4a4..85b448e24206768e69d8f0df6950720e
      final l10n = context.l10n;
      final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
      final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
+@@ -211,12 +214,6 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
+         SettingsSection(
+           title: l10n.commonMore,
+           children: [
+-            SettingsTile(
+-              icon: AppIcons.save,
+-              tinted: false,
+-              spot: Spots.remoteSessionBackup,
+-              onTap: () => push(const SessionBackupPage()),
+-            ),
+             SettingsTile(
+               icon: AppIcons.webConsole,
+               tinted: false,
 diff --git a/app/lib/ui/remote/session_backup_page.dart b/app/lib/ui/remote/session_backup_page.dart
 index 2f621f7ba6a53dfd3a7914d581a0e8f4e68f9126..d862ba3adee33d8c0c1816089f7a599927e7b8f6 100644
 --- a/app/lib/ui/remote/session_backup_page.dart
@@ -5757,6 +6865,70 @@ index 0000000000000000000000000000000000000000..69e35d15c380648b66ac167e2a9380ea
 +    );
 +  }
 +}
+diff --git a/app/lib/ui/session/conversation_overview.dart b/app/lib/ui/session/conversation_overview.dart
+index a0a265f4b9d598661c6b0a90da55dfa2b2efecf6..c7a0f61daf566beb4a256d927b9ca149d5ad3dff 100644
+--- a/app/lib/ui/session/conversation_overview.dart
++++ b/app/lib/ui/session/conversation_overview.dart
+@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import '../../plugins/native/native_state.dart';
+ import '../../runtime/runtime_state.dart';
+ import '../../state/agents_state.dart' show selectSubagent, subagentLineageProvider, subagentParentProvider;
+@@ -599,29 +600,31 @@ class _Basics extends ConsumerWidget {
+           ),
+         // Its branch's pull request on GitHub, once there is one (or a way to see it).
+         if (workspace != null) PullRequestRow(sessionId: sessionId, under: under),
+-        setting(
+-          key: const ValueKey('overview-model'),
+-          icon: AppIcons.model,
+-          title: l10n.shellPanelModel,
+-          value: modelShortName(effective, catalog),
+-          onTap: pick(),
+-        ),
+-        if (effort != null)
++        if (!geekBuild) ...[
+           setting(
+-            key: const ValueKey('overview-effort'),
+-            leading: ThinkGlyph(size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+-            title: l10n.engineFieldReasoningEffort,
+-            value: effortLabel(effort),
++            key: const ValueKey('overview-model'),
++            icon: AppIcons.model,
++            title: l10n.shellPanelModel,
++            value: modelShortName(effective, catalog),
+             onTap: pick(),
+           ),
+-        if (modes.preset case final permission?)
+-          setting(
+-            key: const ValueKey('overview-permission'),
+-            icon: AppIcons.permissions,
+-            title: l10n.featuresPermissions,
+-            value: permissionName(permission),
+-            onTap: readOnly ? null : () => unawaited(showPermissionSheet(context, sessionId)),
+-          ),
++          if (effort != null)
++            setting(
++              key: const ValueKey('overview-effort'),
++              leading: ThinkGlyph(size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
++              title: l10n.engineFieldReasoningEffort,
++              value: effortLabel(effort),
++              onTap: pick(),
++            ),
++          if (modes.preset case final permission?)
++            setting(
++              key: const ValueKey('overview-permission'),
++              icon: AppIcons.permissions,
++              title: l10n.featuresPermissions,
++              value: permissionName(permission),
++              onTap: readOnly ? null : () => unawaited(showPermissionSheet(context, sessionId)),
++            ),
++        ],
+         if (!readOnly) PlanModeRow(key: const ValueKey('overview-plan'), sessionId: sessionId, icon: AppIcons.planMode),
+         if (preset != null && presetId != null)
+           setting(
 diff --git a/app/lib/ui/session/workspace_files.dart b/app/lib/ui/session/workspace_files.dart
 index 7f1923b8d2acf137c2f7e3302bb5d3f4ca470c40..d355d9f39e27711148f0be5ee321eabfad0a3e67 100644
 --- a/app/lib/ui/session/workspace_files.dart
@@ -5768,6 +6940,50 @@ index 7f1923b8d2acf137c2f7e3302bb5d3f4ca470c40..d355d9f39e27711148f0be5ee321eabf
 +    editable: true,
    );
  }
+diff --git a/app/lib/ui/settings/about_page.dart b/app/lib/ui/settings/about_page.dart
+index 46529e6f5601cc4156ae6874d400604e78168ae6..552da0fbc7be66a88fba000d62983caf9f7f8730 100644
+--- a/app/lib/ui/settings/about_page.dart
++++ b/app/lib/ui/settings/about_page.dart
+@@ -13,6 +13,7 @@ import '../../state/app_info.dart';
+ import '../../state/easter_egg_state.dart';
+ import '../../state/star_prompt.dart' show starLinkOpenerProvider;
+ import '../../state/update_state.dart';
++import '../../runtime/build_flags.dart';
+ import '../shell/brand_mark.dart';
+ import '../shell/page_frame.dart';
+ import '../star/star_prompt_dialog.dart' show openStarProject;
+@@ -42,7 +43,7 @@ class AboutPage extends ConsumerWidget {
+     return AppPage.list(
+       title: l10n.hubAbout,
+       children: [
+-        const StargazerPlaqueCard(),
++        if (!geekBuild) const StargazerPlaqueCard(),
+         SettingsSection(
+           children: [
+             SettingsTile(
+@@ -206,10 +207,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
+       final notifier = ref.read(easterEggProvider.notifier);
+       await notifier.ready;
+       final signals = await notifier.readAmbientSignals();
+-      notifier.unlockFromKnocks(
+-        hasCompanion: signals.hasCompanion,
+-        hasRemoteHost: signals.hasRemoteHost,
+-      );
++      notifier.unlockFromKnocks(hasCompanion: signals.hasCompanion, hasRemoteHost: signals.hasRemoteHost);
+       if (mounted) {
+         await showEasterEggTicketDialog(context, ref);
+       }
+@@ -255,9 +253,7 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
+         l10n.easterEggKeepsakePill(egg.unlockedCount, total),
+         key: const ValueKey('author-keepsake-pill'),
+         style: AppType.tabular(
+-          (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(
+-            color: colors.textTertiary,
+-          ),
++          (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(color: colors.textTertiary),
+         ),
+       );
+     }
 diff --git a/app/lib/ui/settings/appearance/hue_slider.dart b/app/lib/ui/settings/appearance/hue_slider.dart
 index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80211ae768 100644
 --- a/app/lib/ui/settings/appearance/hue_slider.dart
@@ -5781,8 +6997,330 @@ index 27c122b35c4ae3b8bd3bc132e5592a0d54a30d00..24b1ecb39e7211cecfb6a4d34f55fe80
  
  /// The hue wheel and the hue track: guarded colours every 15°, per brightness.
  List<Color> hueWheelColors(Brightness brightness) => _wheels[brightness] ??= [
+diff --git a/app/lib/ui/settings/diagnostics_page.dart b/app/lib/ui/settings/diagnostics_page.dart
+index 49aacce31a2886aecf7d58973d1ae852d4358a41..e8ddcff02ba07cc11f9e7c138bf4c0ae8cf68b00 100644
+--- a/app/lib/ui/settings/diagnostics_page.dart
++++ b/app/lib/ui/settings/diagnostics_page.dart
+@@ -27,6 +27,7 @@ import '../engine/diagnostics_export_card.dart';
+ import '../engine/engine_screen.dart' show shortRuntimeVersion;
+ import '../engine/engine_status.dart';
+ import '../shell/page_frame.dart';
++import '../../runtime/build_flags.dart';
+ import '../phone/phone_control_screen.dart';
+ import '../theme/app_icons.dart';
+ import 'settings_widgets.dart';
+@@ -394,7 +395,7 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
+               label: l10n.systemImeCapturedAt,
+               value: DateTime.fromMillisecondsSinceEpoch(evidence.capturedAt).toString().split('.').first,
+             ),
+-          if (evidence?.code == 'unavailable' && !ohos)
++          if (!geekBuild && evidence?.code == 'unavailable' && !ohos)
+             SettingsTile(
+               icon: AppIcons.permissions,
+               title: l10n.systemImePermissions,
+diff --git a/app/lib/ui/settings/easter_egg_sheet.dart b/app/lib/ui/settings/easter_egg_sheet.dart
+index 59657eb05f7958c03e2bd0599870db3755b5e64d..9b83573cb3ea850ab339eeba2420cd21a9858638 100644
+--- a/app/lib/ui/settings/easter_egg_sheet.dart
++++ b/app/lib/ui/settings/easter_egg_sheet.dart
+@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../feel/feel.dart';
++import '../../runtime/build_flags.dart';
+ import '../../l10n/l10n.dart';
+ import '../../state/app_info.dart';
+ import '../../state/easter_egg_state.dart';
+@@ -25,10 +26,7 @@ enum _TicketChoice { openCabinet, keep }
+ /// Shows the Deep-Sea Boarding Pass dialog; if the person chooses "Open
+ /// keepsake box", smoothly transitions into [showEasterEggCabinetSheet].
+ Future<void> showEasterEggTicketDialog(BuildContext context, WidgetRef ref) async {
+-  final choice = await showAppDialog<_TicketChoice>(
+-    context: context,
+-    builder: (_) => const EasterEggTicketDialog(),
+-  );
++  final choice = await showAppDialog<_TicketChoice>(context: context, builder: (_) => const EasterEggTicketDialog());
+   if (choice == _TicketChoice.openCabinet && context.mounted) {
+     Feel.tap();
+     await showEasterEggCabinetSheet(context, ref);
+@@ -89,10 +87,7 @@ class EasterEggTicketDialog extends ConsumerWidget {
+           mainAxisSize: MainAxisSize.min,
+           crossAxisAlignment: CrossAxisAlignment.stretch,
+           children: [
+-            _SonarTicketHeader(
+-              eyebrow: l10n.easterEggTicketEyebrow,
+-              callsign: '#$callsign',
+-            ),
++            _SonarTicketHeader(eyebrow: l10n.easterEggTicketEyebrow, callsign: '#$callsign'),
+             Padding(
+               padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
+               child: Column(
+@@ -136,16 +131,10 @@ class EasterEggTicketDialog extends ConsumerWidget {
+               child: Row(
+                 children: [
+                   Expanded(
+-                    child: _StubMetric(
+-                      label: l10n.easterEggTicketFirstEcho,
+-                      value: _formatEchoDate(egg.unlockedAtMs),
+-                    ),
++                    child: _StubMetric(label: l10n.easterEggTicketFirstEcho, value: _formatEchoDate(egg.unlockedAtMs)),
+                   ),
+                   Expanded(
+-                    child: _StubMetric(
+-                      label: l10n.easterEggTicketHull,
+-                      value: hull,
+-                    ),
++                    child: _StubMetric(label: l10n.easterEggTicketHull, value: hull),
+                   ),
+                   Expanded(
+                     child: _StubMetric(
+@@ -164,9 +153,7 @@ class EasterEggTicketDialog extends ConsumerWidget {
+                 children: [
+                   FilledButton.icon(
+                     key: const ValueKey('easter-egg-open-cabinet'),
+-                    style: FilledButton.styleFrom(
+-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+-                    ),
++                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
+                     onPressed: () => Navigator.pop(context, _TicketChoice.openCabinet),
+                     icon: Icon(AppIcons.badgeEarned, size: scale.scale(18)),
+                     label: Text(l10n.easterEggOpenCabinet, textAlign: TextAlign.center),
+@@ -276,10 +263,7 @@ class _SonarTicketHeaderState extends State<_SonarTicketHeader> with SingleTicke
+               ),
+               Expanded(
+                 child: Center(
+-                  child: Transform.translate(
+-                    offset: BrandMark.opticalShift(52),
+-                    child: const BrandMark(size: 52),
+-                  ),
++                  child: Transform.translate(offset: BrandMark.opticalShift(52), child: const BrandMark(size: 52)),
+                 ),
+               ),
+             ],
+@@ -503,10 +487,12 @@ class EasterEggCabinetSheet extends ConsumerWidget {
+         title: l10n.stargazerBadgeTitle,
+         desc: l10n.stargazerBadgeDesc(stargazer?.login ?? 'github'),
+         hint: l10n.stargazerBadgeHint,
+-        onTapUnlit: () async {
+-          Navigator.of(context).pop();
+-          if (context.mounted) await showStargazerSheet(context);
+-        },
++        onTapUnlit: geekBuild
++            ? null
++            : () async {
++                Navigator.of(context).pop();
++                if (context.mounted) await showStargazerSheet(context);
++              },
+       ),
+       _BadgeSpec(
+         id: EasterEggBadgeId.chimneyKnocker,
+@@ -659,10 +645,7 @@ class _BadgeCard extends StatelessWidget {
+         ? scheme.outlineVariant.withValues(alpha: 0.45)
+         : scheme.outlineVariant.withValues(alpha: 0.30);
+ 
+-    final shape = Squircle.border(
+-      AppShape.lg,
+-      side: BorderSide(color: borderColor, width: 1.0),
+-    );
++    final shape = Squircle.border(AppShape.lg, side: BorderSide(color: borderColor, width: 1.0));
+ 
+     final row = Padding(
+       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+@@ -672,12 +655,7 @@ class _BadgeCard extends StatelessWidget {
+           if (spec.gilded)
+             StargazerMedallion(size: 50, lit: lit)
+           else
+-            _BadgeMedallion(
+-              icon: spec.icon,
+-              lit: lit,
+-              bg: badgeBg,
+-              fg: badgeFg,
+-            ),
++            _BadgeMedallion(icon: spec.icon, lit: lit, bg: badgeBg, fg: badgeFg),
+           const SizedBox(width: 14),
+           Expanded(
+             child: Column(
+@@ -733,12 +711,7 @@ class _BadgeCard extends StatelessWidget {
+ }
+ 
+ class _BadgeMedallion extends StatelessWidget {
+-  const _BadgeMedallion({
+-    required this.icon,
+-    required this.lit,
+-    required this.bg,
+-    required this.fg,
+-  });
++  const _BadgeMedallion({required this.icon, required this.lit, required this.bg, required this.fg});
+ 
+   final IconData icon;
+   final bool lit;
+@@ -751,9 +724,7 @@ class _BadgeMedallion extends StatelessWidget {
+     height: 46,
+     child: CustomPaint(
+       painter: _MedallionRingPainter(lit: lit, bg: bg, fg: fg),
+-      child: Center(
+-        child: Icon(icon, size: 21, color: lit ? fg : fg.withValues(alpha: 0.55)),
+-      ),
++      child: Center(child: Icon(icon, size: 21, color: lit ? fg : fg.withValues(alpha: 0.55))),
+     ),
+   );
+ }
+diff --git a/app/lib/ui/settings/index/spots.dart b/app/lib/ui/settings/index/spots.dart
+index 245486009ef6635e131d59bff748f63268e69ff5..3e549949509ef69fcf5eaf3b7bd70ed7ff08936f 100644
+--- a/app/lib/ui/settings/index/spots.dart
++++ b/app/lib/ui/settings/index/spots.dart
+@@ -8,6 +8,7 @@
+ // row can import it.
+ 
+ import '../../../l10n/l10n.dart';
++import '../../../runtime/build_flags.dart';
+ 
+ /// A piece of UI text, resolved in a given language.
+ typedef Label = String Function(L10n l10n);
+@@ -258,16 +259,40 @@ class SettingSpot {
+ 
+ /// The index itself.
+ abstract final class SettingsIndex {
+-  static final Map<SettingsPageId, SettingsPageMeta> pages = {for (final p in _pages) p.id: p};
++  static const _geekHiddenPages = {
++    SettingsPageId.permission,
++    SettingsPageId.phone,
++    SettingsPageId.phoneAppRules,
++    SettingsPageId.phoneAlwaysAllow,
++    SettingsPageId.phoneAndroidShell,
++    SettingsPageId.phoneDnd,
++    SettingsPageId.phoneSkills,
++    SettingsPageId.phoneUnlocks,
++    SettingsPageId.pets,
++  };
++
++  static const _geekHiddenSpots = {'share-config'};
++
++  static final List<SettingsPageMeta> _visiblePages = [
++    for (final p in _pages)
++      if (!geekBuild || !_geekHiddenPages.contains(p.id)) p,
++  ];
++
++  static final List<SettingSpot> _visibleRows = [
++    for (final s in _rows)
++      if (!geekBuild || (!_geekHiddenPages.contains(s.page) && !_geekHiddenSpots.contains(s.id))) s,
++  ];
++
++  static final Map<SettingsPageId, SettingsPageMeta> pages = {for (final p in _visiblePages) p.id: p};
+ 
+   /// Rows that aren't page entries.
+-  static final List<SettingSpot> rows = List.unmodifiable(_rows);
++  static final List<SettingSpot> rows = List.unmodifiable(_visibleRows);
+ 
+   /// Every spot: the rows and each page's entry.
+   static final List<SettingSpot> spots = [
+-    for (final p in _pages)
++    for (final p in _visiblePages)
+       if (p.parent != null) p.entry,
+-    ..._rows,
++    ..._visibleRows,
+   ];
+ 
+   static final Map<String, SettingSpot> _byId = {for (final s in spots) s.id: s};
+@@ -282,17 +307,17 @@ abstract final class SettingsIndex {
+   static Iterable<SettingSpot> on(SettingsPageId page) => spots.where((s) => s.page == page);
+ 
+   /// The page a `dshgo://open/<id>` link names, by its page links.
+-  static SettingsPageMeta? pageForLink(String id) => _pages.where((p) => p.links.contains(id)).firstOrNull;
++  static SettingsPageMeta? pageForLink(String id) => _visiblePages.where((p) => p.links.contains(id)).firstOrNull;
+ 
+   /// The row a `dshgo://open/<id>` link names.
+-  static SettingSpot? spotForLink(String id) => _rows.where((s) => s.link == id).firstOrNull;
++  static SettingSpot? spotForLink(String id) => _visibleRows.where((s) => s.link == id).firstOrNull;
+ 
+   /// The row showing the engine setting [path] of namespace [ns].
+   static SettingSpot? forField(String ns, List<String> path) =>
+-      _rows.where((s) => s.field?.matches(ns, path) ?? false).firstOrNull;
++      _visibleRows.where((s) => s.field?.matches(ns, path) ?? false).firstOrNull;
+ 
+   /// Every link id the index answers.
+-  static Set<String> get linkIds => {for (final p in _pages) ...p.links, for (final s in _rows) ?s.link};
++  static Set<String> get linkIds => {for (final p in _visiblePages) ...p.links, for (final s in _visibleRows) ?s.link};
+ 
+   /// Whether [spot] is Android's own: it says so, or a page on its way does.
+   /// Search leaves these out on HarmonyOS (androidSystemFeaturesProvider).
+@@ -1212,13 +1237,6 @@ abstract final class Spots {
+     keywords: (l) => l.searchKwRemoteAutoConnect,
+   );
+ 
+-  static final remoteSessionBackup = SettingSpot(
+-    'remote-session-backup',
+-    page: SettingsPageId.remote,
+-    title: (l) => l.backupTitle,
+-    keywords: (l) => l.backupSearchKeywords,
+-  );
+-
+   static final remoteCompactHistory = SettingSpot(
+     'remote-compact-history',
+     page: SettingsPageId.remote,
+@@ -1359,7 +1377,6 @@ final _rows = <SettingSpot>[
+   Spots.addSshHost,
+   Spots.remoteAutoConnect,
+   Spots.remoteCompactHistory,
+-  Spots.remoteSessionBackup,
+   Spots.subagentDepth,
+   Spots.parallelCalls,
+   Spots.commandTimeout,
+diff --git a/app/lib/ui/settings/privacy_page.dart b/app/lib/ui/settings/privacy_page.dart
+index bf23916419648b54c60f601dd6ab87fcf3e82d61..aed25355b523e62407d1de75099ce94e53e3a906 100644
+--- a/app/lib/ui/settings/privacy_page.dart
++++ b/app/lib/ui/settings/privacy_page.dart
+@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
+ import '../../state/credential_recovery.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/engine_settings_state.dart';
+ import '../engine_settings/namespace_copy.dart';
+ import '../phone/phone_control_screen.dart';
+@@ -37,7 +38,8 @@ class PrivacyPage extends ConsumerWidget {
+           title: l10n.hubPrivacySharing,
+           children: [
+             const HostedLinksSettingsTile(icon: false),
+-            SettingsTile(spot: Spots.shareConfig, onTap: () => unawaited(showShareProfileSheet(context))),
++            if (!geekBuild)
++              SettingsTile(spot: Spots.shareConfig, onTap: () => unawaited(showShareProfileSheet(context))),
+           ],
+         ),
+         if (ref.watch(credentialsUnreadableProvider).value ?? false)
+@@ -53,18 +55,19 @@ class PrivacyPage extends ConsumerWidget {
+             ],
+           ),
+         const UsageStatsSection(),
+-        SettingsSection(
+-          title: l10n.phoneLocalOcrTitle,
+-          footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
+-          children: [
+-            ListTile(
+-              title: Text(l10n.phoneLocalOcrTitle),
+-              onTap: () => unawaited(Navigator.of(context).push<void>(
+-                MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen()),
+-              )),
+-            ),
+-          ],
+-        ),
++        if (!geekBuild)
++          SettingsSection(
++            title: l10n.phoneLocalOcrTitle,
++            footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
++            children: [
++              ListTile(
++                title: Text(l10n.phoneLocalOcrTitle),
++                onTap: () => unawaited(
++                  Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen())),
++                ),
++              ),
++            ],
++          ),
+         if (engine != null && engine.served(logNamespace))
+           ...schemaFormGroups([
+             SchemaFormSection(
 diff --git a/app/lib/ui/settings/settings_screen.dart b/app/lib/ui/settings/settings_screen.dart
-index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80de3951c61 100644
+index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..5a449f825b16eebdcdef0395c93a58ce45cd05c3 100644
 --- a/app/lib/ui/settings/settings_screen.dart
 +++ b/app/lib/ui/settings/settings_screen.dart
 @@ -1,6 +1,7 @@
@@ -5793,11 +7331,104 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80d
  import 'package:flutter_riverpod/flutter_riverpod.dart';
  
  import '../../l10n/l10n.dart';
-@@ -293,6 +294,22 @@ class SettingsScreen extends ConsumerWidget {
+@@ -16,6 +17,9 @@ import '../../state/engine_settings_state.dart';
+ import '../../state/features_state.dart';
+ import '../../state/hosts_state.dart';
+ import '../../state/phone_state.dart';
++import '../../runtime/build_flags.dart';
++import '../features/feature_format.dart' show permissionName;
++import '../features/permission_page.dart';
+ import '../../state/plugins_state.dart';
+ import '../../state/sessions_state.dart';
+ import '../../state/settings_state.dart';
+@@ -36,8 +40,6 @@ import '../engine_settings/web_search_page.dart';
+ import 'media_settings_page.dart';
+ import 'stargazer_plaque.dart' show StargazerHubPill, WhaleIslandSettingsBanner;
+ import '../features/feature_catalog.dart' show communityPage;
+-import '../features/feature_format.dart' show permissionName;
+-import '../features/permission_page.dart';
+ import '../onboarding/api_key_page.dart' show maskApiKey;
+ import '../pets/pet_settings_page.dart';
+ import '../phone/phone_control_screen.dart';
+@@ -106,12 +108,12 @@ class SettingsScreen extends ConsumerWidget {
+         value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
+ 
+     // AI.
+-    final permission = _permissionValue(ref);
++    final permission = geekBuild ? null : _permissionValue(ref);
+     final prefs = canEditReplyPrefs(ref)
+         ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
+         : null;
+     // 能力.
+-    final phone = android || ios ? ref.watch(phoneProvider) : null;
++    final phone = !geekBuild && (android || ios) ? ref.watch(phoneProvider) : null;
+     final phoneValue = phone == null || !phone.loaded || !phone.status.ready
+         ? null
+         : !phone.status.enabled
+@@ -146,7 +148,7 @@ class SettingsScreen extends ConsumerWidget {
+           ),
+         ),
+         const SettingsOverview(),
+-        const WhaleIslandSettingsBanner(),
++        if (!geekBuild) const WhaleIslandSettingsBanner(),
+         SettingsSection(
+           title: l10n.hubGroupAi,
+           children: [
+@@ -156,13 +158,14 @@ class SettingsScreen extends ConsumerWidget {
+               spot: SettingsIndex.entry(SettingsPageId.models),
+               onTap: () => _push(context, const ProvidersPage()),
+             ),
+-            SettingsTile(
+-              icon: AppIcons.permissions,
+-              tint: SettingsHues.ai,
+-              spot: SettingsIndex.entry(SettingsPageId.permission),
+-              value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
+-              onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
+-            ),
++            if (!geekBuild)
++              SettingsTile(
++                icon: AppIcons.permissions,
++                tint: SettingsHues.ai,
++                spot: SettingsIndex.entry(SettingsPageId.permission),
++                value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
++                onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
++              ),
+             SettingsTile(
+               icon: AppIcons.profile,
+               tint: SettingsHues.ai,
+@@ -175,7 +178,7 @@ class SettingsScreen extends ConsumerWidget {
+         SettingsSection(
+           title: l10n.hubGroupCapabilities,
+           children: [
+-            if (android || ios)
++            if (!geekBuild && (android || ios))
+               SettingsTile(
+                 icon: AppIcons.phoneControl,
+                 tint: SettingsHues.abilities,
+@@ -183,7 +186,7 @@ class SettingsScreen extends ConsumerWidget {
+                 value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
+                 onTap: () => _push(context, const PhoneControlScreen()),
+               )
+-            else
++            else if (!android && !ios)
+               SettingsTile(
+                 icon: AppIcons.phoneControl,
+                 tint: SettingsHues.abilities,
+@@ -242,7 +245,7 @@ class SettingsScreen extends ConsumerWidget {
+               value: settings.foldCompletedTurns,
+               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
+             ),
+-            const PetEntryTile(tint: SettingsHues.appearance),
++            if (!geekBuild) const PetEntryTile(tint: SettingsHues.appearance),
+           ],
+         ),
+         SettingsSection(
+@@ -293,6 +296,24 @@ class SettingsScreen extends ConsumerWidget {
                value: StatusChip(tone: engine.tone, label: engine.label),
                onTap: () => _push(context, const EngineScreen()),
              ),
-+            if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1' && ref.watch(operatingSystemProvider) == 'android')
++            if (const String.fromEnvironment('DSH_GEEK_BUILD') == '1' &&
++                ref.watch(operatingSystemProvider) == 'android')
 +              SettingsTile(
 +                icon: AppIcons.workspace,
 +                tint: SettingsHues.hosts,
@@ -5808,7 +7439,8 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..ff0e8255447d5726d29376962d09a80d
 +                    await const MethodChannel('dsh/app').invokeMethod<void>('openGeekWorkspace');
 +                  } on Exception {
 +                    if (context.mounted) {
-+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.viewArtifactOpenFailed)));
++                      ScaffoldMessenger.of(context)
++                          .showSnackBar(SnackBar(content: Text(context.l10n.viewArtifactOpenFailed)));
 +                    }
 +                  }
 +                },
@@ -6436,10 +8068,18 @@ index 27aceb15f1a78608b03613a2594894ff744918af..5f62b9dc820fe44a0cd49b186ce4a38b
                      const SizedBox(width: 8),
                      Icon(AppIcons.pinActive, size: 14, color: colors.textTertiary),
 diff --git a/app/lib/ui/shell/home_shell.dart b/app/lib/ui/shell/home_shell.dart
-index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bcef9430aa 100644
+index e88841fc857b5a4d797832fd4df19ce0838d0225..7ce309ba8dcf3333b9c4e32749772e4fff57e7c4 100644
 --- a/app/lib/ui/shell/home_shell.dart
 +++ b/app/lib/ui/shell/home_shell.dart
-@@ -19,6 +19,7 @@ import '../../state/android_features.dart';
+@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../links/app_links.dart';
++import '../../runtime/build_flags.dart';
+ import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
+ import '../../pets/pet_overlay_bridge.dart';
+ import '../../state/adaptive_layout_state.dart';
+@@ -19,6 +20,7 @@ import '../../state/android_features.dart';
  import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
  import '../../state/quick_panel_state.dart';
  import '../../state/sessions_state.dart' show currentSessionProvider;
@@ -6447,7 +8087,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
  import '../bots/bot_alerts.dart';
  import '../chat/chat_screen.dart';
  import '../chat/composer_toast.dart' show composerToastGap;
-@@ -38,6 +39,7 @@ import '../remote/host_switcher.dart' show showHostSheet;
+@@ -38,6 +40,7 @@ import '../remote/host_switcher.dart' show showHostSheet;
  import '../remote/remote_screen.dart';
  import '../safe_mode/safe_mode_notice_listener.dart';
  import '../session/session_detail_page.dart';
@@ -6455,7 +8095,22 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
  import '../settings/search/settings_search_page.dart';
  import '../settings/settings_screen.dart';
  import '../share_code/share_code_host.dart';
-@@ -137,11 +139,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -113,9 +116,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+     super.initState();
+     _drawer.addListener(() => _drawerOpen.value = _drawer.value > 0);
+     _quickPanel.addListener(() => _quickPanelOpen.value = _quickPanel.value > 0);
+-    _petSettings = ref.read(petOverlayChannelProvider).settingsRequests.listen((_) {
+-      if (mounted) unawaited(PetSettingsPage.open(context));
+-    });
++    if (!geekBuild) {
++      _petSettings = ref.read(petOverlayChannelProvider).settingsRequests.listen((_) {
++        if (mounted) unawaited(PetSettingsPage.open(context));
++      });
++    }
+   }
+ 
+   @override
+@@ -137,11 +142,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
    );
  
    /// [QuickPanel.width], plus what it covers on a phone on its side.
@@ -6476,7 +8131,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
  
    void _slideOpen(AnimationController side) {
      FocusManager.instance.primaryFocus?.unfocus();
-@@ -291,6 +297,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -291,6 +300,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
    Widget build(BuildContext context) {
      final width = _drawerWidth(context);
      final sessionId = ref.watch(currentSessionProvider);
@@ -6484,7 +8139,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
      final prefs = ref.watch(layoutPrefsProvider);
      // Multi-select in a list on screen (the open drawer, or the sidebar):
      // back ends it before anything else.
-@@ -298,7 +305,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -298,7 +308,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
      final layout = _layout = AdaptiveLayout.resolve(
        window: MediaQuery.sizeOf(context),
        padding: MediaQuery.paddingOf(context),
@@ -6493,7 +8148,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
        sidebarOpen: prefs.sidebarOpen,
        panelOpen: prefs.panelOpen,
      );
-@@ -307,13 +314,23 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -307,15 +317,25 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
      final sidebar = layout.left == LeftPane.sidebar;
      // With a conversation open the panel has that to show, whatever shortcuts it lists.
      final quickPanelOn =
@@ -6517,9 +8172,12 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
 +          )
 +        : widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
      // The floating pet outside the app hears every pet state.
-     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
+-    ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
++    if (!geekBuild) ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
      final openSignals = Listenable.merge([_drawerOpen, _quickPanelOpen]);
-@@ -386,10 +403,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+     return SafeModeNoticeListener(
+       child: PhoneStopWatcher(
+@@ -386,10 +406,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                        const BotAlertsHost(),
                        ListenableBuilder(
                          listenable: openSignals,
@@ -6532,7 +8190,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
                          child: _SideParallax(
                            drawer: _drawer,
                            drawerWidth: width,
-@@ -423,7 +438,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -423,7 +441,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                                onWeb: () => _openDestination(DrawerDestination.web),
                                onSettings: () => _openDestination(DrawerDestination.settings),
                              ),
@@ -6541,7 +8199,7 @@ index e88841fc857b5a4d797832fd4df19ce0838d0225..2cf6dc7433a7a5dc44f872c707f261bc
                                  ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
                                  : null,
                            ),
-@@ -462,7 +477,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
+@@ -462,7 +480,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                                  motion: _quickPanel,
                                  onOpen: _openDestination,
                                  onClose: _closeQuickPanel,
@@ -6886,6 +8544,64 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..985dab814cf8db240036a8240f65fe7b
        case 'archive':
          unawaited(
            scheduleArchiveNotice(context, ref, [
+diff --git a/app/lib/ui/star/star_prompt_dialog.dart b/app/lib/ui/star/star_prompt_dialog.dart
+index 8789c89aac54d6cc05c13fef52470052d96ff9cb..99b178eb2cb678e9116b7bccdb2abaaa240e0453 100644
+--- a/app/lib/ui/star/star_prompt_dialog.dart
++++ b/app/lib/ui/star/star_prompt_dialog.dart
+@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../feel/feel.dart';
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/star_prompt.dart';
+ import '../../whale_island/whale_island_dna.dart' show WhaleIslandDna;
+ import '../whale_island/whale_island_stage_sheet.dart' show showWhaleIslandStageSheet;
+@@ -185,7 +186,7 @@ class StarPromptDialog extends StatelessWidget {
+                   style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+                 ),
+                 const SizedBox(height: 14),
+-                const _WhaleIslandStarInviteCard(),
++                if (!geekBuild) const _WhaleIslandStarInviteCard(),
+                 const SizedBox(height: 14),
+                 FilledButton.icon(
+                   key: const ValueKey('star-go'),
+@@ -256,11 +257,7 @@ class _WhaleIslandStarInviteCard extends StatelessWidget {
+           Row(
+             crossAxisAlignment: CrossAxisAlignment.center,
+             children: [
+-              WhaleIslandCoverThumbnail(
+-                theme: WhaleIslandDna.defaultPreview.theme,
+-                width: 68,
+-                height: 48,
+-              ),
++              WhaleIslandCoverThumbnail(theme: WhaleIslandDna.defaultPreview.theme, width: 68, height: 48),
+               const SizedBox(width: 10),
+               Expanded(
+                 child: Column(
+@@ -278,10 +275,7 @@ class _WhaleIslandStarInviteCard extends StatelessWidget {
+                     const SizedBox(height: 2),
+                     Text(
+                       l10n.whaleIslandStarPromptCardSub,
+-                      style: theme.textTheme.labelSmall?.copyWith(
+-                        color: scheme.onSurfaceVariant,
+-                        height: 1.3,
+-                      ),
++                      style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.3),
+                     ),
+                   ],
+                 ),
+@@ -303,10 +297,7 @@ class _WhaleIslandStarInviteCard extends StatelessWidget {
+                   Flexible(
+                     child: Text(
+                       l10n.whaleIslandStarPromptPreviewBtn,
+-                      style: theme.textTheme.labelSmall?.copyWith(
+-                        color: scheme.primary,
+-                        fontWeight: FontWeight.w600,
+-                      ),
++                      style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+                     ),
+                   ),
+                   const SizedBox(width: 2),
 diff --git a/app/lib/ui/terminal/terminal_page.dart b/app/lib/ui/terminal/terminal_page.dart
 index 75f2a69443230b21d72417309cb99a368bf9bd27..05d27dc1613b426c7df6444c3987e0a397e9c053 100644
 --- a/app/lib/ui/terminal/terminal_page.dart
@@ -7193,6 +8909,87 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..05d27dc1613b426c7df6444c3987e0a3
  enum _TerminalInputAction { keyboard, paste }
  
  /// 输入 · 重命名 · 新建终端(选 Shell) · 关闭终端.
+diff --git a/app/lib/ui/update/update_tiles.dart b/app/lib/ui/update/update_tiles.dart
+index 1bb918d6f1bee0ab4662020290570cb7822a6b0a..9f419da07eddbb0c53a29ccf835dcba81592a11b 100644
+--- a/app/lib/ui/update/update_tiles.dart
++++ b/app/lib/ui/update/update_tiles.dart
+@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
++import '../../runtime/build_flags.dart';
+ import '../../state/update_state.dart';
+ import '../fx/metal/metal_badge.dart';
+ import '../settings/settings_widgets.dart';
+@@ -38,15 +39,17 @@ class AppUpdateTiles extends ConsumerWidget {
+           onTap: update.check == UpdateCheckPhase.checking ? null : () => unawaited(checkForUpdates(context, ref)),
+           chevron: update.check != UpdateCheckPhase.checking,
+         ),
+-        const SizedBox(height: 2),
+-        SettingsSwitchTile(
+-          icon: tint == null ? null : AppIcons.autoUpdate,
+-          tint: tint ?? 0,
+-          spot: Spots.updateAuto,
+-          subtitle: l10n.updateAutoCheckDaily,
+-          value: update.autoCheck,
+-          onChanged: (v) => unawaited(controller.setAutoCheck(v)),
+-        ),
++        if (!geekBuild) ...[
++          const SizedBox(height: 2),
++          SettingsSwitchTile(
++            icon: tint == null ? null : AppIcons.autoUpdate,
++            tint: tint ?? 0,
++            spot: Spots.updateAuto,
++            subtitle: l10n.updateAutoCheckDaily,
++            value: update.autoCheck,
++            onChanged: (v) => unawaited(controller.setAutoCheck(v)),
++          ),
++        ],
+       ],
+     );
+   }
+diff --git a/app/lib/ui/web/web_home.dart b/app/lib/ui/web/web_home.dart
+index ebc91eedb3637c837125c773843c3fd46a895bba..4773a1bac6e7555bdaf2b2b99025c305e64c8f9a 100644
+--- a/app/lib/ui/web/web_home.dart
++++ b/app/lib/ui/web/web_home.dart
+@@ -28,6 +28,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import '../../companion/companion_state.dart' show companionSessionFilterProvider, companionSessionsProvider;
+ import '../../l10n/l10n.dart';
+ import '../../links/app_links.dart';
++import '../../runtime/build_flags.dart';
+ import '../../links/launcher_entries.dart';
+ import '../../links/share_intake.dart';
+ import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
+@@ -213,7 +214,13 @@ class _WebHomeState extends ConsumerState<WebHome> {
+     return ChatAlertHost(
+       child: Stack(
+         fit: StackFit.expand,
+-        children: [page, const LinkHost(), const WebEntryHost(), const ForumLinkHost(), const _PetHost()],
++        children: [
++          page,
++          const LinkHost(),
++          const WebEntryHost(),
++          const ForumLinkHost(),
++          if (!geekBuild) const _PetHost(),
++        ],
+       ),
+     );
+   }
+@@ -234,9 +241,11 @@ class _PetHostState extends ConsumerState<_PetHost> {
+   @override
+   void initState() {
+     super.initState();
+-    _settings = ref.read(petOverlayChannelProvider).settingsRequests.listen((_) {
+-      if (mounted) unawaited(PetSettingsPage.open(context));
+-    });
++    if (!geekBuild) {
++      _settings = ref.read(petOverlayChannelProvider).settingsRequests.listen((_) {
++        if (mounted) unawaited(PetSettingsPage.open(context));
++      });
++    }
+   }
+ 
+   @override
 diff --git a/app/test/agents/team_page_test.dart b/app/test/agents/team_page_test.dart
 index 8311adddca750f0046c43eb84776b4d7c2fe6e22..437f497ad80585c82457c7f7887836ed6c62782a 100644
 --- a/app/test/agents/team_page_test.dart
@@ -9224,3 +11021,16 @@ index 0375c0d567e308cba3d3dbe3782272072454559f..f144280dc20079b7b7618ea2710c0d87
        if (path === PLUGIN_CONFIG_BASE || path.startsWith(`${PLUGIN_CONFIG_BASE}/`)) {
          if (req.method === "POST" && (req.aborted || (req.destroyed && !req.complete))) return;
          if (await (await getPluginConfig()).handle(req, res, path)) return;
+diff --git a/runtime/bridge/dsh-go-bridge/lib/plugin-config.js b/runtime/bridge/dsh-go-bridge/lib/plugin-config.js
+index 31d2bc3e4f8dfdd589465b3f81bb816023ccc733..1f599dc61b1c3637e100fba28548577e4c78732c 100644
+--- a/runtime/bridge/dsh-go-bridge/lib/plugin-config.js
++++ b/runtime/bridge/dsh-go-bridge/lib/plugin-config.js
+@@ -267,7 +267,7 @@ export function createPluginConfig(ctx,{readBody,send}){
+   else if(record(entry.options.config)&&own(entry.options.config,'__jsExpr'))reason='unsupported-schema';
+   else try{graph=graphOf(schema);}catch{reason='unsupported-schema';}
+   if(reason&&state==='active')state='unsupported';
+-  let writable=false;if(!reason&&origin.kind==='plugin')try{writable=service().dshGoAsyncChange===true&&service().canWrite?.(entry)===true;}catch{}
++  let writable=false;if(!reason&&origin.kind==='plugin')try{const editor=service();writable=editor.dshGoAsyncChange===true&&(typeof editor.canWrite!=='function'||editor.canWrite(entry)===true);}catch{}
+   return {summary:{entryId:entry.options.id,package:origin.package,owner:origin.owner,bundle:origin.bundle,kind:origin.kind,source:origin.source,label:labelOf(origin.label,entry),state,configurable:!reason,writable,...reason?{reason}:!writable?{reason:service().dshGoAsyncChange===true?'overridden':'host-unavailable'}:{}},schema,graph,origin};
+  }
+  async function rows(targetId){

@@ -13,7 +13,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v45-cordis-switch.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-single-v51-no-custom-backup.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -508,6 +508,139 @@ The rebuilt APK is `build/DSH-Geek-single-v39-termux-sessions.apk`
 versionCode 39; donor `a8232283c3aa55ceb7882ab0dcca010a7ae1dd8f1f6bd3ddb11bf8f952acfd8e`;
 libapp.so `42fccadaf810d03a73d741b743494347c3b39bf1444a4f42773c2e7321415fa6`).
 
+
+## v47 offline core and first-run reliability
+
+v47 embeds the pinned DSH engine tarball and addon archive in the APK, so a
+clean install no longer depends on github.com/user-attachments. `build.py`
+writes `assets/single-apk/artifacts/dsh.tgz` (SHA-256
+`c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107`) and
+`addons.zip` (`00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c`)
+into the APK. `ProvisionRuntime` copies them to
+`$PREFIX/tmp/local-artifacts` before `install.bash`, which already verifies both
+digests and uses them instead of the GitHub URLs. The APK is 467 MiB; Termux
+packages still come from the TUNA mirror, and the pinned npm peer packages are
+still fetched from the registry. The two artifacts live under
+`single-apk/artifacts/` and are intentionally not tracked; `build.py` checks
+their exact SHA-256 before packaging.
+
+A truly clean first run also needs `~/.local/share/dsh-go` to exist before
+Flutter writes the app-owned `cordis.patch.yml`. The v47 builder makes
+`TermuxEngine.enabled` create that directory; without it a fresh install failed
+with `PathNotFoundException: .../cordis.patch.yml.tmp` before provisioning.
+The installer also changes plugin-manager lookups from
+`--config.fetch-retries=0` to `--fetch-retries=0`, because pnpm view delegates
+to npm on this image and npm rejects the former form.
+
+Clean-install check on test1 with GitHub blocked at the network namespace:
+`repository -> package upgrade -> runtime packages -> artifacts -> android
+patches -> runtime check -> publish -> complete` from 16:41:04 to 16:43:55
+(171 s), 2.2 GB prefix, then `This phone / Running`. The embedded artifacts
+were present and no GitHub download was made. See the
+[v47 receipt](tests/v47-offline-core.txt).
+
+The rebuilt APK is `build/DSH-Geek-single-v47-offline-core.apk`
+(SHA-256 `42ceff44dc6309031df50259ed3611a93f1aa6494d5084754bb4fffa53ca40ba`,
+versionCode 47).
+
+P1 checks on the same image: a local `.tgz` import installed a plugin and the
+engine restart kept it; the session log recorded six streaming text chunks;
+blocking the engine port for three seconds mid-stream still ended the same turn
+with the complete answer in 5.3 s; Agent Team created and listed a shared task
+through model tool calls; and installing a bundle from a local registry worked.
+After the npm-view flag and one-element-array fixes, the local registry update
+moved a test bundle from 0.0.1 to 0.0.2 and reported applied. A public-registry
+update and a real model-driven teammate assignment remain open.
+
+## v51 clean UI, composer metadata and no custom backup
+
+v51 removes the settings entry points for AI permissions, phone control, the pet
+overlay and the Whale Island 3D cabin in the Geek build, and removes their
+native accessibility/overlay components from the installed manifest. The open
+conversation now shows its model and current work permission under the composer
+glass instead of the header; tapping either opens the existing model/permission
+sheet. A new chat shows the same model/permission row; its empty-state row now
+only has Agent 预设. Session detail no longer repeats Model/Effort/Permission.
+The ＋ panel keeps 计划模式 and drops the duplicate permission row. Geek also
+forces the launch auto-update check off and hides its switch; About keeps only
+manual 检查更新. The packaged APK drops the pet and Whale Island asset trees.
+
+The DSH Go remote session-backup page and its search entry are removed, and
+Geek no longer offers 「分享配置」 from Privacy, 全部功能 or settings search;
+backup is left to the official DSH plugin channel. DSH Remote/relay UI was
+already replaced by Termux OpenSSH in Geek.
+
+Test1 installed the v51 APK in place, reopened the existing Mock session, and
+showed `模型：Mock Tool，思考深度中` plus `本对话的权限：工作区内修改`; both pills
+opened their sheets. A new chat showed the same row and its permission picker.
+Settings, ＋, About and Privacy were checked after the removals. The Dart AOT was rebuilt
+for this source (kernel on RK3588, phone gen_snapshot). See the
+[v51 receipt](tests/v51-no-custom-backup.txt). Non-Geek builds keep the legacy composer,
+session detail, settings entries, profile share and auto-update switch.
+
+The rebuilt APK is `build/DSH-Geek-single-v51-no-custom-backup.apk`
+(size 485,804,727 B; SHA-256
+`7c35eb660ff8917e06bc7ea863c4c43f5e059d7e8f86d4896faa5e7b9c353ef1`,
+versionCode 51; libapp.so
+`76f44c4ebc15e2c0e0f93c71a880b03be2a066463887dfbe837abb38dbdb1b77`;
+same guest signer as v48).
+
+## v48 P2 acceptance and launch environment
+
+v48 is the P2 acceptance build. It keeps the v47 AOT and artifacts and changes
+only the embedded Termux launcher: at engine start it reads
+`<workspace>/launch.env` (created or edited from Files), accepts
+`KEY=VALUE` lines after `#` comments, and ignores malformed keys plus the
+reserved `HOME`, `PREFIX`, `PATH`, `SHELL`, `TMPDIR`, `TERM`, `DSH_HOME`,
+`DSH_AGENTS_HOME` and `DSH_TELEMETRY_DISABLED` names. A test file with
+`P2_LAUNCH_ENV=READY-48` was visible in the engine process environment while
+`HOME` stayed on Termux HOME and a malformed entry was dropped.
+
+P2 acceptance covered the `/` and `@` palettes, queue/withdraw/steer/interrupt,
+regenerate and reply versions, edit-and-resend, draft persistence and quote;
+Markdown/table/code/math and tool cards/trajectory; PNG/PDF/WAV/MP4 previews;
+workspace add/group/remove; hosted share link create/delete and an external
+receiver; SSH private-key login, host-key change detection and manual network
+recovery; auto-start, background turn notifications and OEM guidance; and a
+real Xiaomi Android 15 root-backend/ADBKeyboard phone-control run. See the
+[v48 P2 receipt](tests/v48-p2.txt) for exact messages, fingerprints and open
+follow-ups.
+
+The rebuilt APK is `build/DSH-Geek-single-v48-launch-env.apk`
+(SHA-256 `ce11b65e3c52217bbd0dc4ccbf58da58c29d8f432f003e6d9a0f347ac6a32cd2`,
+versionCode 48; same guest signer as v47).
+
+## v46 native plugin configuration form
+
+v46 fixes the v44/v45 plugin configuration form on the single APK. The v45
+`seam.tar.gz` shipped `plugin-config.js` without its `config-source.js` sibling,
+and the upstream `dsh-config-editor` had neither the bridge's async `edit`
+contract nor its `dshGoAsyncChange` gate. As a result, the bridge listed the
+phone-control entry but every read returned `host-unavailable`, and even a
+served form would have been read-only.
+
+The new seam includes `config-source.js`, a patched `dsh-config-editor` that
+awaits the bridge's change callback, and the bridge fallback for hosts that do
+not implement `canWrite`. `ProvisionRuntime` now checks an existing engine for
+these files and extracts them from the new seam before the first launch, so an
+in-place v45 upgrade is repaired without clearing app data. Fresh provisioning
+installs the same seam.
+
+On test1, a v45 guest upgraded in place: the repair added `config-source.js`,
+replaced the config editor, and the existing phone-control bundle then exposed
+Plugins › 手机控制 › 设置 with Backend/Adb host/Adb port/Adb pair port fields.
+Choosing `root` and applying wrote `backend: root` into the profile
+`cordis.patch.yml`. `Adb pair code` stays read-only because the plugin declares
+it as a secret without a credential binding.
+
+The rebuilt APK is `build/DSH-Geek-single-v46-plugin-config-form.apk`
+(SHA-256 `0a6734435619158c7c719c0085fd78cb9a187185dee47e94b658e6ed747f48d9`,
+versionCode 46; donor `9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d`;
+libapp.so `aa7f634d804525a2c67329cb54c90037057962a5ac9568668648b866effbddfd`;
+app.dill `b51cb5aae1640d82e115c8ac0ae5f13f5debf4cf50f074145f51ca78bd0243fe`;
+engine.zip `c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068`;
+seam.tar.gz `32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b`).
+See the [v46 record](tests/v46-native-config-form.txt).
 
 ## v45 Cordis dynamic plugin switch
 

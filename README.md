@@ -1,6 +1,6 @@
 # DSH-Geek
 
-`main` tracks **Single v51** (latest build: **v51**), an experimental ARM64 Android APK combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It is a disposable-guest build, not a replacement for an installed official Termux or a feature-parity release of DSH Go.
+`main` tracks **Single v51** (latest build: **v51**), an experimental ARM64 Android community build combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It intentionally uses `com.termux` so it can stand in for official Termux and use the official Termux package repositories; it is not an official Termux or DSH Go release, and it cannot share a device with the official Termux app.
 
 [完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v51 清理与输入区元信息](single-apk/tests/v51-no-custom-backup.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
 

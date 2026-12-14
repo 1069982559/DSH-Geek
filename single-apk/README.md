@@ -1,10 +1,12 @@
 # Single APK guest prototype
 
-This experiment starts at Geek v17 (`abaa9d9`). Keep the existing remote
+This community beta starts at Geek v17 (`abaa9d9`). Keep the existing remote
 controls as test infrastructure; neither control implementation is part of the
-APK. Install the prototype only on a disposable primary-user ARM64 Android
-device with no existing Termux installation. It is an independently signed
-fork with the same package name, not an update for the user's Termux.
+APK. Install it on a primary-user ARM64 Android device with no existing Termux
+installation. It intentionally uses the `com.termux` package name so it can
+stand in for official Termux and use the official Termux package repositories;
+it is independently signed, cannot coexist with the official Termux app, and
+cannot receive official Termux APK updates.
 
 ## Build
 
@@ -18,7 +20,8 @@ the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
 prototype remains at `single-apk/build/DSH-Geek-single-guest.apk`. Build inputs,
-signer and outputs stay local. Do not publish the APK as an official build.
+signer and outputs stay local. Publish only as an unofficial community build,
+never as an official DSH Go or Termux release.
 
 ## Verified on the guest
 

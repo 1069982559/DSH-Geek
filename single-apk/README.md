@@ -15,7 +15,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-single-v51-no-custom-backup.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v52.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -555,9 +555,9 @@ After the npm-view flag and one-element-array fixes, the local registry update
 moved a test bundle from 0.0.1 to 0.0.2 and reported applied. A public-registry
 update and a real model-driven teammate assignment remain open.
 
-## v51 clean UI, composer metadata and no custom backup
+## v52 community name, official icon and repository updates
 
-v51 removes the settings entry points for AI permissions, phone control, the pet
+v52 keeps the v50/v51 cleanup: removes the settings entry points for AI permissions, phone control, the pet
 overlay and the Whale Island 3D cabin in the Geek build, and removes their
 native accessibility/overlay components from the installed manifest. The open
 conversation now shows its model and current work permission under the composer
@@ -566,26 +566,26 @@ sheet. A new chat shows the same model/permission row; its empty-state row now
 only has Agent 预设. Session detail no longer repeats Model/Effort/Permission.
 The ＋ panel keeps 计划模式 and drops the duplicate permission row. Geek also
 forces the launch auto-update check off and hides its switch; About keeps only
-manual 检查更新. The packaged APK drops the pet and Whale Island asset trees.
+manual 检查更新. The launcher label is DSH Geek and both launcher entries use the official DSH harness whale icon. The packaged APK drops the pet and Whale Island asset trees. In-app updates now use this fork's GitHub Releases (`1069982559/DSH-Geek`). Backend remains native Termux with no PRoot or virtual layer.
 
 The DSH Go remote session-backup page and its search entry are removed, and
 Geek no longer offers 「分享配置」 from Privacy, 全部功能 or settings search;
 backup is left to the official DSH plugin channel. DSH Remote/relay UI was
 already replaced by Termux OpenSSH in Geek.
 
-Test1 installed the v51 APK in place, reopened the existing Mock session, and
+Test1 installed the v52 APK in place, reopened the existing Mock session, and
 showed `模型：Mock Tool，思考深度中` plus `本对话的权限：工作区内修改`; both pills
 opened their sheets. A new chat showed the same row and its permission picker.
 Settings, ＋, About and Privacy were checked after the removals. The Dart AOT was rebuilt
 for this source (kernel on RK3588, phone gen_snapshot). See the
-[v51 receipt](tests/v51-no-custom-backup.txt). Non-Geek builds keep the legacy composer,
+[v52 receipt](tests/v52-community-updates.txt). Non-Geek builds keep the legacy composer,
 session detail, settings entries, profile share and auto-update switch.
 
-The rebuilt APK is `build/DSH-Geek-single-v51-no-custom-backup.apk`
-(size 485,804,727 B; SHA-256
-`7c35eb660ff8917e06bc7ea863c4c43f5e059d7e8f86d4896faa5e7b9c353ef1`,
-versionCode 51; libapp.so
-`76f44c4ebc15e2c0e0f93c71a880b03be2a066463887dfbe837abb38dbdb1b77`;
+The rebuilt APK is `build/DSH-Geek-v52.apk`
+(size 486,316,727 B; SHA-256
+`029625d4e09ee7b214813b7ea4f3a98d97744941ab0018c628c50366f74e8de0`,
+versionCode 52; libapp.so
+`f2a26eb4f73e61269bdd43636c9aa5bd81e65b1ee026144605bff19b63e9b5e3`;
 same guest signer as v48).
 
 ## v48 P2 acceptance and launch environment

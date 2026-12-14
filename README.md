@@ -1,10 +1,10 @@
 # DSH-Geek
 
-`main` tracks **Single v51** (latest build: **v51**), an experimental ARM64 Android community build combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It intentionally uses `com.termux` so it can stand in for official Termux and use the official Termux package repositories; it is not an official Termux or DSH Go release, and it cannot share a device with the official Termux app.
+`main` tracks **Single v52** (latest build: **v52**), an experimental ARM64 Android community build combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. It intentionally uses `com.termux` so it can stand in for official Termux and use the official Termux package repositories; it is not an official Termux or DSH Go release, and it cannot share a device with the official Termux app.
 
-[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v51 清理与输入区元信息](single-apk/tests/v51-no-custom-backup.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
+[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v52 社区名称、官方图标与仓库更新](single-apk/tests/v52-community-updates.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
 
-![DSH-Geek Single v51: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
+![DSH-Geek Single v52: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
 
 This repository contains integration sources and tests, not APKs, signing material, or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
 

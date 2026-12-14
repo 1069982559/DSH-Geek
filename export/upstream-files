@@ -102,6 +102,7 @@ app/lib/ui/star/star_prompt_dialog.dart
 app/lib/ui/terminal/terminal_page.dart
 app/lib/ui/update/update_tiles.dart
 app/lib/ui/web/web_home.dart
+app/lib/update/update_config.dart
 app/test/agents/team_page_test.dart
 app/test/chat/chat_screen_test.dart
 app/test/chat/request_relisten_test.dart

@@ -1,5 +1,5 @@
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188879f4130 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..717c807554aab2cf87bbab41fad9a96a9dc84d53 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -20,7 +20,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
  }
  
  // Debug builds use the release key only when it is all there; they are never the build
-@@ -25,18 +27,30 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
+@@ -25,18 +27,32 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
  // Both install next to the released app with the same signing key.
  val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
  val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
@@ -32,7 +32,9 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_UPDATE_CHANNEL" to "run", "DSH_UPDATE_FEED" to "",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "1.7.0+52",
++        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
++        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
 +    val supplied = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',').filter { it.isNotEmpty() }
 +    val retained = supplied.filterNot { Base64.getDecoder().decode(it).decodeToString().substringBefore('=') in fixed }
@@ -56,7 +58,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
      @get:Input abstract val generateRunIconBackground: Property<Boolean>
      @get:OutputDirectory abstract val outputDir: DirectoryProperty
  
-@@ -49,7 +63,7 @@ abstract class VariantResources : DefaultTask() {
+@@ -49,7 +65,7 @@ abstract class VariantResources : DefaultTask() {
          val xmlDir = root.resolve("xml")
          xmlDir.mkdirs()
          xmlDir.resolve("shortcuts.xml").writeText(
@@ -65,7 +67,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
          if (generateRunIconBackground.get()) {
              val drawableDir = root.resolve("drawable")
              drawableDir.mkdirs()
-@@ -85,6 +99,8 @@ abstract class VariantResources : DefaultTask() {
+@@ -85,6 +101,8 @@ abstract class VariantResources : DefaultTask() {
  
  // Per-ABI runtime bundles produced by runtime/build-runtime.sh.
  val runtimeOut = rootProject.file("../../runtime/out")
@@ -74,7 +76,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
  // libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
  val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
  
-@@ -99,7 +115,7 @@ fun buildMinuteVersionCode(): Int {
+@@ -99,7 +117,7 @@ fun buildMinuteVersionCode(): Int {
  }
  
  android {
@@ -83,7 +85,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
      compileSdk = flutter.compileSdkVersion
      // The device tests under src/androidTest are AndroidTestCase tests; these platform libraries
      // carry that API (no longer in android.jar). Device-test classpath only.
-@@ -117,19 +133,24 @@ android {
+@@ -117,19 +135,24 @@ android {
      }
  
      defaultConfig {
@@ -112,7 +114,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
          versionName = flutter.versionName
      }
  
-@@ -139,7 +160,7 @@ android {
+@@ -139,7 +162,7 @@ android {
              dimension = "abi"
              ndk { abiFilters += "arm64-v8a" }
          }
@@ -121,7 +123,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
              dimension = "abi"
              ndk { abiFilters += "x86_64" }
          }
-@@ -147,13 +168,20 @@ android {
+@@ -147,13 +170,20 @@ android {
  
      sourceSets {
          getByName("main") {
@@ -146,7 +148,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
              assets.srcDir(File(runtimeOut, "x86_64/assets"))
              jniLibs.srcDir(File(runtimeOut, "x86_64/jniLibs"))
          }
-@@ -171,6 +199,7 @@ android {
+@@ -171,6 +201,7 @@ android {
              excludes += "lib/*/libsherpa-onnx-cxx-api.so"
              // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
              keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
@@ -154,7 +156,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
          }
          // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
          resources.excludes += listOf(
-@@ -193,6 +222,14 @@ android {
+@@ -193,6 +224,14 @@ android {
      }
  
      signingConfigs {
@@ -169,7 +171,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..3595be7aa59446b89322c75c7e54d188
          if (!keyProps.isEmpty) {
              create("release") {
                  storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
-@@ -267,19 +304,33 @@ dependencies {
+@@ -267,19 +306,33 @@ dependencies {
      implementation("androidx.media3:media3-exoplayer:1.8.0")
  }
  
@@ -4684,18 +4686,10 @@ index 0000000000000000000000000000000000000000..595d17cbf66533dcc6307e2419857870
 +  return false;
 +}
 diff --git a/app/lib/state/update_state.dart b/app/lib/state/update_state.dart
-index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f3db8d668 100644
+index 68cf754f90a7c138f99c80fb8581810a3c03a406..1de17c589003358e82e53f815726cdf370e932b0 100644
 --- a/app/lib/state/update_state.dart
 +++ b/app/lib/state/update_state.dart
-@@ -15,6 +15,7 @@ import '../update/release.dart';
- import '../update/update_config.dart';
- import '../update/update_http.dart';
- import '../update/version.dart';
-+import '../runtime/build_flags.dart';
- import '../usage/usage_net.dart' show UsageDeviceChannel;
- import 'android_features.dart' show operatingSystemProvider;
- import 'app_info.dart';
-@@ -126,12 +127,15 @@ class AppUpdateState {
+@@ -126,12 +126,15 @@ class AppUpdateState {
    Uri? get noticePage {
      if (!noticeOnly) return null;
      final page = latest?.pageUrl;
@@ -4713,7 +4707,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
    final bool autoCheck;
  
    /// Installed version (native versionName + versionCode).
-@@ -173,6 +177,7 @@ class AppUpdateState {
+@@ -173,6 +176,7 @@ class AppUpdateState {
  
    bool get hasSelfUpdateResult => selfUpdate.state != SelfUpdatePendingState.none;
    bool get hasUpdate => latest != null;
@@ -4721,7 +4715,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
    /// The same release from another source counts: the API's `1.2.0` is the manifest's
    /// `1.2.0+N` ([AppVersion.compareTo] reads builds only when both have one).
    bool get isSkipped => latest != null && AppVersion.tryParse(skippedVersion)?.compareTo(latest!.version) == 0;
-@@ -193,8 +198,10 @@ class AppUpdateState {
+@@ -193,8 +197,10 @@ class AppUpdateState {
    double? get progress => total == null || total == 0 ? null : (received / total!).clamp(0.0, 1.0);
  
    bool get busy =>
@@ -4734,16 +4728,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
  
    AppUpdateState copyWith({
      bool? loaded,
-@@ -410,7 +417,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
-     state = state.copyWith(
-       loaded: true,
-       installable: installable,
--      autoCheck: prefs.getBool(_autoKey) ?? true,
-+      autoCheck: geekBuild ? false : prefs.getBool(_autoKey) ?? true,
-       current: current,
-       flavor: flavor,
-       skippedVersion: () => prefs.getString(_skippedKey),
-@@ -451,7 +458,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -451,7 +457,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
      var granted = false;
      try {
        granted = await _privileged.requestShizukuPermission();
@@ -4753,7 +4738,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
        if (ref.mounted) state = state.copyWith(loadingInstallStatus: false);
      }
      if (!ref.mounted) return;
-@@ -462,8 +470,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -462,8 +469,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
    /// Only native confirmation can clear an inactive unknown journal. This is
    /// not cancellation of a system install and never starts another attempt.
    Future<void> acknowledgeUnknownSelfUpdate() async {
@@ -4766,7 +4751,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
        return;
      }
      final run = _run;
-@@ -475,8 +485,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -475,8 +484,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
          _run++;
          _reconcileRead++;
          state = state.copyWith(
@@ -4779,7 +4764,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
          );
        }
      } catch (_) {
-@@ -507,7 +519,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -507,7 +518,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
          if (!ref.mounted || read != _reconcileRead || run != _run) return;
          final code = app.versionCode;
          final target = pending.versionCode;
@@ -4790,7 +4775,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
              (pending.state == SelfUpdatePendingState.installed ? code == target : code > target);
          if (verified) {
            _run++;
-@@ -516,18 +530,24 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -516,18 +529,24 @@ class AppUpdateController extends Notifier<AppUpdateState> {
            final latest = state.latest;
            final keepOffer = latest != null && latest.version.isNewerThan(current);
            state = state.copyWith(
@@ -4819,7 +4804,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
        );
      }
      if (!ref.mounted || read != _reconcileRead || run != _run) return;
-@@ -551,7 +571,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -551,7 +570,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
          // Keep the compiled build on that fallback instead of inventing build 0.
          current = device.build > 0
              ? version.withBuild(device.build)
@@ -4830,16 +4815,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
        }
      } catch (_) {
        // A device-facts failure does not disable checking the configured feed.
-@@ -571,7 +593,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
-       installable: false,
-       noticeOnly: true,
-       current: current,
--      autoCheck: prefs.getBool(_autoKey) ?? true,
-+      autoCheck: geekBuild ? false : prefs.getBool(_autoKey) ?? true,
-       skippedVersion: () => prefs.getString(_skippedKey),
-       lastCheckedAt: checked == null ? null : DateTime.fromMillisecondsSinceEpoch(checked),
-       latest: () => latest,
-@@ -1018,8 +1040,11 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -1018,8 +1039,11 @@ class AppUpdateController extends Notifier<AppUpdateState> {
      // check that was still running all belong to the attempt that replaced it.
      final run = ++_run;
      state = state.copyWith(
@@ -4853,7 +4829,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
      );
      bool owns() => ref.mounted && run == _run;
      // A file that failed its checks is deleted before the failure shows (the
-@@ -1075,20 +1100,31 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -1075,20 +1099,31 @@ class AppUpdateController extends Notifier<AppUpdateState> {
        if (!bound()) return await conflict();
        if (route != UpdateInstallRoute.system) {
          final versionCode = inspection.versionCode;
@@ -4890,7 +4866,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
            }
            _privilegedDispatching = false;
            if (owns()) await reconcileSelfUpdate();
-@@ -1098,11 +1134,17 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -1098,11 +1133,17 @@ class AppUpdateController extends Notifier<AppUpdateState> {
          }
          if (!owns()) return;
          state = state.copyWith(privilegedErrorCode: () => result.errorCode);
@@ -4912,7 +4888,7 @@ index 68cf754f90a7c138f99c80fb8581810a3c03a406..dd9fa09709114671426552a5ee01b05f
            await reconcileSelfUpdate();
            return;
          }
-@@ -1122,8 +1164,13 @@ class AppUpdateController extends Notifier<AppUpdateState> {
+@@ -1122,8 +1163,13 @@ class AppUpdateController extends Notifier<AppUpdateState> {
            _ => null,
          };
          if (preflightProblem != null) {
@@ -8909,45 +8885,6 @@ index 75f2a69443230b21d72417309cb99a368bf9bd27..05d27dc1613b426c7df6444c3987e0a3
  enum _TerminalInputAction { keyboard, paste }
  
  /// 输入 · 重命名 · 新建终端(选 Shell) · 关闭终端.
-diff --git a/app/lib/ui/update/update_tiles.dart b/app/lib/ui/update/update_tiles.dart
-index 1bb918d6f1bee0ab4662020290570cb7822a6b0a..9f419da07eddbb0c53a29ccf835dcba81592a11b 100644
---- a/app/lib/ui/update/update_tiles.dart
-+++ b/app/lib/ui/update/update_tiles.dart
-@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
- import 'package:flutter_riverpod/flutter_riverpod.dart';
- 
- import '../../l10n/l10n.dart';
-+import '../../runtime/build_flags.dart';
- import '../../state/update_state.dart';
- import '../fx/metal/metal_badge.dart';
- import '../settings/settings_widgets.dart';
-@@ -38,15 +39,17 @@ class AppUpdateTiles extends ConsumerWidget {
-           onTap: update.check == UpdateCheckPhase.checking ? null : () => unawaited(checkForUpdates(context, ref)),
-           chevron: update.check != UpdateCheckPhase.checking,
-         ),
--        const SizedBox(height: 2),
--        SettingsSwitchTile(
--          icon: tint == null ? null : AppIcons.autoUpdate,
--          tint: tint ?? 0,
--          spot: Spots.updateAuto,
--          subtitle: l10n.updateAutoCheckDaily,
--          value: update.autoCheck,
--          onChanged: (v) => unawaited(controller.setAutoCheck(v)),
--        ),
-+        if (!geekBuild) ...[
-+          const SizedBox(height: 2),
-+          SettingsSwitchTile(
-+            icon: tint == null ? null : AppIcons.autoUpdate,
-+            tint: tint ?? 0,
-+            spot: Spots.updateAuto,
-+            subtitle: l10n.updateAutoCheckDaily,
-+            value: update.autoCheck,
-+            onChanged: (v) => unawaited(controller.setAutoCheck(v)),
-+          ),
-+        ],
-       ],
-     );
-   }
 diff --git a/app/lib/ui/web/web_home.dart b/app/lib/ui/web/web_home.dart
 index ebc91eedb3637c837125c773843c3fd46a895bba..4773a1bac6e7555bdaf2b2b99025c305e64c8f9a 100644
 --- a/app/lib/ui/web/web_home.dart
@@ -8990,6 +8927,87 @@ index ebc91eedb3637c837125c773843c3fd46a895bba..4773a1bac6e7555bdaf2b2b99025c305
    }
  
    @override
+diff --git a/app/lib/update/update_config.dart b/app/lib/update/update_config.dart
+index bae404a5d9b15455ac37cd563ce48939220ad834..557c22f54da663827f6f2da729d9b018955adfeb 100644
+--- a/app/lib/update/update_config.dart
++++ b/app/lib/update/update_config.dart
+@@ -18,23 +18,33 @@
+ ///   replaces the public GitHub accelerator list (empty string = none).
+ library;
+ 
+-/// GitHub repository the releases live in.
++/// GitHub repository the project links and upstream checks use.
+ const updateRepo = 'ccch1mneyyy/dsh-go';
+ 
++/// Where this build looks for its own release feed. Geek builds use their fork
++/// without changing project/star/community links.
++const _geekBuild = String.fromEnvironment('DSH_GEEK_BUILD') == '1';
++const _updateSourceRepoDefine = String.fromEnvironment('DSH_UPDATE_REPO');
++final updateSourceRepo = switch ((_geekBuild, _updateSourceRepoDefine.trim())) {
++  (true, '') => '1069982559/DSH-Geek',
++  (_, final String repo) when repo.isNotEmpty => repo,
++  _ => updateRepo,
++};
++
+ /// `releases/latest` of the REST API: tag, notes, assets with sizes and
+ /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
+-final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
++final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateSourceRepo/releases/latest');
+ 
+ /// The latest release's page, for "open in browser".
+-final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases/latest');
++final githubReleasesPage = Uri.parse('https://github.com/$updateSourceRepo/releases/latest');
+ 
+ /// A file attached to the latest release. github.com redirects to the asset
+ /// CDN; not rate limited like the API and reachable through download mirrors.
+-Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateRepo/releases/latest/download/$name');
++Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateSourceRepo/releases/latest/download/$name');
+ 
+ /// A file attached to the release tagged [tag].
+ Uri githubReleaseAsset(String tag, String name) =>
+-    Uri.parse('https://github.com/$updateRepo/releases/download/$tag/$name');
++    Uri.parse('https://github.com/$updateSourceRepo/releases/download/$tag/$name');
+ 
+ /// The share host (services/share-worker). It serves the beta channel under
+ /// `/beta/`; public files come from [updateDownloadOrigin].
+@@ -120,7 +130,7 @@ class UpdateMirror {
+     if (url.host != 'github.com') return null;
+     if (releases case final base?) {
+       final segments = url.pathSegments;
+-      final repo = updateRepo.split('/');
++      final repo = updateSourceRepo.split('/');
+       final tagged =
+           segments.length == 6 &&
+           segments[0] == repo[0] &&
+@@ -159,14 +169,20 @@ const _betaOriginDefine = String.fromEnvironment('DSH_BETA_CHANNEL_ORIGIN', defa
+ bool get isRunUpdateChannel => _channelDefine.trim().toLowerCase() == runUpdateChannel;
+ 
+ /// The configuration the app ships with (see the library comment for overrides).
+-UpdateSources defaultUpdateSources() => buildUpdateSources(
+-  mirror: _mirrorDefine,
+-  feed: _feedDefine == _unset ? null : _feedDefine,
+-  accelerators: _mirrorsDefine == _unset ? null : _mirrorsDefine,
+-  updateChannel: _channelDefine,
+-  channelToken: _betaTokenDefine,
+-  channelOrigin: _betaOriginDefine,
+-);
++UpdateSources defaultUpdateSources() {
++  // Geek builds have one source of truth: this fork's GitHub Releases.
++  if (_geekBuild) {
++    return const UpdateSources(mirrors: [UpdateMirror.github]);
++  }
++  return buildUpdateSources(
++    mirror: _mirrorDefine,
++    feed: _feedDefine == _unset ? null : _feedDefine,
++    accelerators: _mirrorsDefine == _unset ? null : _mirrorsDefine,
++    updateChannel: _channelDefine,
++    channelToken: _betaTokenDefine,
++    channelOrigin: _betaOriginDefine,
++  );
++}
+ 
+ /// [defaultUpdateSources] from the defines' values: [mirror] is the origin of
+ /// a copy of the release files ('' = none); [feed] another manifest to ask
 diff --git a/app/test/agents/team_page_test.dart b/app/test/agents/team_page_test.dart
 index 8311adddca750f0046c43eb84776b4d7c2fe6e22..437f497ad80585c82457c7f7887836ed6c62782a 100644
 --- a/app/test/agents/team_page_test.dart

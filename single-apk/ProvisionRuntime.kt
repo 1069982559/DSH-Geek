@@ -4,11 +4,14 @@ import android.content.Context
 import android.os.Process as AndroidProcess
 import android.util.Log
 import com.termux.app.TermuxInstaller
+import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 internal object ProvisionRuntime {
+    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.1"
+
     private fun repairSeam(context: Context, prefix: File, engine: File, spawn: (ProcessBuilder) -> Process) {
         val bridge = File(engine, "node_modules/dsh-go-bridge")
         val configSource = File(bridge, "lib/config-source.js")
@@ -54,7 +57,12 @@ internal object ProvisionRuntime {
         val prefix = File(files, "usr")
         // Do not upgrade or replace an existing engine, including the v18 guest install.
         val engine = File(prefix, "lib/dsh-termux")
-        if (Files.exists(engine.toPath(), NOFOLLOW_LINKS)) {
+        // An engine of another version is replaced in place; the app's DSH_HOME data stays outside it.
+        val current = runCatching {
+            val meta = JSONObject(File(engine, "package.json").readText())
+            meta.optString("name") + ":" + meta.optString("version")
+        }.getOrDefault("")
+        if (Files.exists(engine.toPath(), NOFOLLOW_LINKS) && current == "dsh-termux:$EXPECTED_ENGINE") {
             try {
                 repairSeam(context, prefix, engine, spawn)
             } catch (e: TermuxEngine.Failure) {
@@ -71,7 +79,7 @@ internal object ProvisionRuntime {
             val script = context.assets.open("single-apk/install.bash").bufferedReader().use { it.readText() }
             val tmp = File(prefix, "tmp").also { check(it.isDirectory || it.mkdir()) }
             val artifacts = File(tmp, "local-artifacts").also { check(it.isDirectory || it.mkdirs()) }
-            for (name in listOf("dsh.tgz", "addons.zip")) {
+            for (name in listOf("dsh.tgz")) {
                 val target = File(artifacts, name)
                 val partial = File(artifacts, ".$name.part")
                 partial.delete()

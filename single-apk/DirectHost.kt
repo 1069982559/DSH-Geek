@@ -43,8 +43,8 @@ internal object DirectHost {
         val setpriv = required("bin/setpriv", true)
         val pkg = "lib/dsh-termux"
         val metadata = JSONObject(required("$pkg/package.json").readText())
-        if (metadata.optString("name") != "dsh-termux" || metadata.optString("version") != "0.2.2-rc.5-termux.1")
-            throw TermuxEngine.Failure("Unexpected Termux DSH package; expected 0.2.2-rc.5-termux.1")
+        if (metadata.optString("name") != "dsh-termux" || metadata.optString("version") != ProvisionRuntime.EXPECTED_ENGINE)
+            throw TermuxEngine.Failure("Unexpected Termux DSH package; expected ${ProvisionRuntime.EXPECTED_ENGINE}")
         required("$pkg/lib/bin.js")
         required("$pkg/node_modules/node-pty/package.json")
         prepareStorage(context, home)

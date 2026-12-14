@@ -15,7 +15,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-v53.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v54.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -58,9 +58,9 @@ v18 launches `$PREFIX/bin/node` as the application UID. There is no external
 command permission, exported command service or fallback to Bionic. The engine
 workspace is `$HOME/.local/share/dsh-go/root/workspace`. `provision/install.bash`
 is a manual guest fixture for a previously updated prefix, **not** an automatic
-first-run installer. It pins Node 24.23.0 and the Android DSH distribution
-0.2.2-rc.5-termux.1; two native addons are pinned binaries from a public issue
-attachment, not official Termux packages. The installer and probe currently
+first-run installer. From v54 it installs the Android DSH distribution
+0.3.0-rc.2-termux.1 with the repository's Node 24 ABI 137 build (no exact
+version pin) and no separate addons archive. The installer and probe currently
 guard against accidental use outside the test UID 10116. No production signer,
 provider credentials or user HOME were transferred.
 
@@ -579,6 +579,50 @@ The rebuilt APK is `build/DSH-Geek-v53.apk`
 (size 485,722,807 B; SHA-256
 `2c36e2c8f331a5dd809e9439659b787cbd147c7599e6ded4e818ecc712b6abbb`,
 versionCode 53; libapp.so
+`3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
+same guest signer).
+
+## v54 dsh-termux 0.3.0-rc.2 backend
+
+v54 moves the bundled backend from `dsh-termux` 0.2.2-rc.5 to
+0.3.0-rc.2 (built from `@deepseek-ai/dsh` 0.3.0-rc.2 by
+`1069982559/dsh-termux`). The Flutter AOT is unchanged; only the provisioner,
+the seam and the artifact change. The 0.3 tarball already contains node-pty,
+koffi and the Android `node-addon-system` build, so the separate `addons.zip`
+and the third-party addon pins are gone.
+
+The seam is regenerated from the dsh-go `engine-030` port: the nine deletion
+patches are rebuilt for 0.3, attachment publication and JSONL publication fall
+back from `link(2)` to a synced rename, the config editor gains
+`dshGoAsyncChange`, `canWrite` and an awaited `change` with a fiber identity
+recheck, `tool-cordis` treats `cordisInspect` as optional, and the restricted
+bridge exposes inventory, occupancy, native UI/stream, plugin-config,
+session-deletion and workspace-write.
+
+`provision/install.bash` replaces an engine of a different version in place
+(backing it up as `.dsh-termux-old.$$` until publication succeeds). Runtime
+packages are `nodejs-lts util-linux` without an exact pin because the Termux
+repository moved from 24.23.0 to 24.24.0; the installer requires
+`v24.*:android:arm64:137` and the engine's `^24.22.3 || >=26.13.1` range. It also
+patches the five-argument tool-bash approval helper, both Android
+subprocess-local branches, and the JSONL `rename` import.
+
+Test1 upgraded v53 in place to `1.7.2 (54)`. After clearing stale
+`/data/local/tmp` artifacts the install reported `Success`; the first launch
+upgraded Node to 24.24.0 and exposed the exact-pin failure, which the relaxed
+pin fixes. The next launch ran repository -> package upgrade -> runtime
+packages -> artifacts -> android patches -> runtime check -> publish ->
+complete in about 36 s, reported `0.3.0-rc.2-termux.1`, removed the old engine
+backup and left the node process running. The drawer showed 本机 · 运行中,
+插件 listed Cordis and `@dsh-go/update-test` 0.0.2, and 模型 loaded MockPhone
+(OpenAI 兼容, available) and saved its edit form back to the detail page. The
+local seam smoke covers workspace write 200, stale 409, outside 403 and
+delete 200. See the [v54 receipt](tests/v54-dsh-030.txt).
+
+The rebuilt APK is `build/DSH-Geek-v54.apk`
+(size 403,024,483 B; SHA-256
+`302716c8d87560b2040a0db30cea43c458480068e914a57c6fca2b6c6a040de8`,
+versionCode 54; libapp.so
 `3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
 same guest signer).
 

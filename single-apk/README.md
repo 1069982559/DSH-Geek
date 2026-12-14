@@ -15,7 +15,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-v54.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v55.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -582,7 +582,38 @@ versionCode 53; libapp.so
 `3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
 same guest signer).
 
+## v55 dsh-termux 0.3.0-rc.2-termux.2
+
+v55 replaces the backend with `dsh-termux` 0.3.0-rc.2-termux.2, which fixes
+the JSONL session publication patch from termux.1: the Android branch calls
+`rename` but did not import it from `node:fs/promises`. `patch-dsh.mjs` now
+adds the import, `verify-package.mjs` asserts it, and native modules are
+unchanged from termux.1. `dsh-attachment-local` is unchanged, so the launcher's
+attachment preload hash stays the same.
+
+The Geek provisioner now pins `0.3.0-rc.2-termux.2`, checks the termux.2
+tarball digest and verifies the JSONL `rename` import (the sed workaround is
+gone). `ProvisionRuntime.EXPECTED_ENGINE` is updated and build.py is versionCode
+55 / `1.7.3+55`.
+
+Termux smoke on the Android 12 device passed (`smoke-termux.mjs`), and a direct
+`JsonlSessionPersistence.materializePosix` test published a session log on
+Android with `rename`; the termux.1 module fails at that call. Test1 upgraded
+v54 in place to `1.7.3 (55)`, completed provisioning in about 17 s, reported
+`dsh-termux:0.3.0-rc.2-termux.2`, left no old-engine backup, and showed
+新对话 · 本机 with a green running dot. See the
+[v55 receipt](tests/v55-dsh-030-termux2.txt).
+
+The rebuilt APK is `build/DSH-Geek-v55.apk`
+(size 403,024,483 B; SHA-256
+`4aaddc88c80741c8adae34dffbf5062c1802407bfabe9bcffefb045b2618a7ed`,
+versionCode 55; libapp.so
+`3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
+same guest signer).
+
 ## v54 dsh-termux 0.3.0-rc.2 backend
+
+This intermediate build bundled termux.1; v55 above supersedes it with termux.2.
 
 v54 moves the bundled backend from `dsh-termux` 0.2.2-rc.5 to
 0.3.0-rc.2 (built from `@deepseek-ai/dsh` 0.3.0-rc.2 by

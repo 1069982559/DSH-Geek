@@ -10,7 +10,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 internal object ProvisionRuntime {
-    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.1"
+    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.2"
 
     private fun repairSeam(context: Context, prefix: File, engine: File, spawn: (ProcessBuilder) -> Process) {
         val bridge = File(engine, "node_modules/dsh-go-bridge")

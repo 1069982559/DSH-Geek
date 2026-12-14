@@ -56,6 +56,7 @@ __pycache__/
 !/single-apk/tests/v52-community-updates.txt
 !/single-apk/tests/v53-official-harness-brand.txt
 !/single-apk/tests/v54-dsh-030.txt
+!/single-apk/tests/v55-dsh-030-termux2.txt
 !/single-apk/icons/
 !/single-apk/icons/*.png
 !/single-apk/tests/package-approval.test.mjs

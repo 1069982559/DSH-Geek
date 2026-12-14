@@ -4,7 +4,7 @@ umask 077
 [[ $(id -u) -ge 10000 && -d $HOME && -d $PREFIX && -d $TMPDIR ]]
 exec 3>&1 1>&2
 phase() { printf '%s\n' "$1" >&3; }
-v=0.3.0-rc.2-termux.1
+v=0.3.0-rc.2-termux.2
 dest=$PREFIX/lib/dsh-termux
 if [[ -e $dest || -L $dest ]]; then
     current=$(node -p 'try{require(process.argv[1]).name+":"+require(process.argv[1]).version}catch{""}' "$dest/package.json" 2>/dev/null || true)
@@ -67,7 +67,7 @@ if [[ -f $cache/dsh.tgz ]]; then
 else
     fetch "https://github.com/1069982559/dsh-termux/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
 fi
-check 6774caf7d9b1d88189a6282dd005c8c0cfd47ba5074bc5a713ba9d02c39f454b dsh.tgz
+check 99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5 dsh.tgz
 pkg=$stage/dsh
 mkdir "$pkg"
 tar -xzf dsh.tgz --no-same-owner --strip-components=1 -C "$pkg"
@@ -257,9 +257,8 @@ if [[ -n ${DSH_SEAM_TAR:-} ]]; then
     cat "$pkg/append.patch.yml" >> "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
     rm -f -- "$pkg/append.patch.yml"
     grep -q 'dsh-go-bridge' "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
-    # The 0.3 Termux package publishes JSONL with rename on Android but omits the import.
+    # JSONL session publication uses rename on Android; assert the import is present.
     jsonl=$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
-    sed -i 's/readFile, readdir, realpath, rm, stat, truncate } from "node:fs\/promises"/readFile, readdir, realpath, rename, rm, stat, truncate } from "node:fs\/promises"/' "$jsonl"
     grep -q 'realpath, rename, rm' "$jsonl"
 fi
 

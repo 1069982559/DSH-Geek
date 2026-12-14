@@ -112,6 +112,10 @@ single-apk/tests/v42-termux-delete-seam.txt
 single-apk/tests/v43-agent-team-files-plugins.txt
 single-apk/tests/v44-native-plugin-ui.txt
 single-apk/tests/v45-cordis-switch.txt
+single-apk/tests/v46-native-config-form.txt
+single-apk/tests/v47-offline-core.txt
+single-apk/tests/v48-p2.txt
+single-apk/tests/v51-no-custom-backup.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

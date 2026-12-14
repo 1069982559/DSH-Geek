@@ -95,6 +95,24 @@ dsh-session-query fce825b095ed9ad852484fcb3d7ec2814143036dc871303e1033db09901d6f
 PINS
 phase 'android patches'
 nm=$pkg/node_modules
+# pnpm view delegates to npm on this image; npm rejects --config.fetch-retries.
+plugin_manager=$nm/@deepseek-ai/dsh-plugin-manager/lib/index.js
+if [[ -f $plugin_manager ]]; then
+    sed -i 's/--config.fetch-retries=0/--fetch-retries=0/g' "$plugin_manager"
+    # npm view returns a one-element array; the manager expects the object.
+    python3 - "$plugin_manager" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+old = 'const answer = JSON.parse(printed || "null");'
+new = ('const parsedAnswer = JSON.parse(printed || "null");\n'
+       '\t\t\t\t\t\tconst answer = Array.isArray(parsedAnswer) && parsedAnswer.length === 1 ? parsedAnswer[0] : parsedAnswer;')
+if old not in text:
+    raise SystemExit("plugin-manager view parse layout changed")
+text = text.replace(old, new, 1)
+open(path, "w").write(text)
+PY
+fi
 preset=$nm/@deepseek-ai/dsh-web-app/presets/standard.patch.yml
 python3 - "$preset" <<'PY'
 import sys

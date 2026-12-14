@@ -8,9 +8,10 @@ import subprocess as sp
 import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
-from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 ROOT = Path(__file__).resolve().parent
+ARTIFACTS = ROOT / 'artifacts'
 OUT = ROOT / 'build'
 BASE = Path(os.environ.get('BASELINE', ROOT.parent.parent / 'DSH-Geek')) / 'full-android-build'
 APP = BASE / 'project/app/build/app'
@@ -36,7 +37,7 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '45')
+    root.set(NS+'versionCode', '51')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -127,7 +128,13 @@ def engine(w):
     private fun verify(''')
     text = text.replace('Termux helper did not connect; check allow-external-apps and the Termux installation',
                         'Local Termux helper did not connect; check the provisioned Node runtime')
-    text = text[:text.index('        // Flutter caches guestRoot')] + '        fun enabled(context: Context): Boolean = true\n    }\n}\n'
+    text = text[:text.index('        // Flutter caches guestRoot')] + '''        fun enabled(context: Context): Boolean {
+            java.io.File("/data/data/com.termux/files/home/.local/share/dsh-go").mkdirs()
+            return true
+        }
+    }
+}
+'''
     (w/'TermuxEngine.kt').write_text(text)
     compiler = os.pathsep.join(str(lib/j) for j in ('kotlin-compiler-embeddable-2.2.21.jar', stdlib.name,
         'kotlinx-coroutines-core-jvm-1.10.2.jar', 'kotlin-script-runtime-2.2.21.jar', 'kotlin-reflect-2.2.21.jar', 'annotations-24.0.1.jar'))
@@ -159,7 +166,9 @@ def build(w, host):
     # native libraries. zipalign rebuilds offsets after the surgical replacement.
     shutil.copyfile(GEEK, apk)
     sp.run(['zip', '-q', '-d', apk, 'AndroidManifest.xml', 'resources.arsc', 'classes2.dex',
-            'assets/termux-engine.js'], check=True)
+            'assets/termux-engine.js',
+            'assets/flutter_assets/assets/pets/*',
+            'assets/flutter_assets/assets/whale_island/*'], check=True)
     with ZipFile(GEEK) as g, ZipFile(host) as t, ZipFile(apk, 'a') as z:
         table = bytearray(g.read('resources.arsc'))
         off = 12 + struct.unpack_from('<I', table, 16)[0]
@@ -182,10 +191,37 @@ def build(w, host):
         if helper.count(old) != 1:
             raise ValueError('Unexpected attachment publication guard')
         helper = helper.replace(old, old + b" || target.startsWith(root + '/objects/')")
+        old = b"    const pty = require(prefix + '/lib/dsh-termux/node_modules/node-pty');"
+        if helper.count(old) != 1:
+            raise ValueError('Unexpected Termux helper launch point')
+        launch_env = b'''    const launchEnv = {};
+    try {
+      const envText = fs.readFileSync(cwd + '/launch.env', 'utf8');
+      if (envText.length <= 65536) {
+        const reserved = new Set(['HOME', 'PREFIX', 'PATH', 'SHELL', 'TMPDIR', 'TERM',
+          'DSH_HOME', 'DSH_AGENTS_HOME', 'DSH_TELEMETRY_DISABLED']);
+        for (const line of envText.split(/\\r?\\n/)) {
+          if (!line || line.startsWith('#')) continue;
+          const split = line.indexOf('=');
+          if (split <= 0) continue;
+          const key = line.slice(0, split).trim();
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || reserved.has(key)) continue;
+          launchEnv[key] = line.slice(split + 1);
+        }
+      }
+    } catch {}
+'''
+        helper = helper.replace(old, launch_env + old)
+        old = b"        DSH_HOME: data + '/engine', DSH_AGENTS_HOME: data + '/agents', DSH_TELEMETRY_DISABLED: '1' },"
+        if helper.count(old) != 1:
+            raise ValueError('Unexpected Termux helper environment')
+        helper = helper.replace(old, old[:-2] + b", ...launchEnv },")
         z.writestr('assets/termux-engine.js', helper, ZIP_DEFLATED)
         z.write(supervisor, 'lib/arm64-v8a/libdsh-provision.so', ZIP_DEFLATED)
         z.write(ROOT/'provision/install.bash', 'assets/single-apk/install.bash', ZIP_DEFLATED)
         z.write(ROOT/'seam.tar.gz', 'assets/single-apk/seam.tar.gz', ZIP_DEFLATED)
+        z.write(ARTIFACTS/'dsh.tgz', 'assets/single-apk/artifacts/dsh.tgz', ZIP_STORED)
+        z.write(ARTIFACTS/'addons.zip', 'assets/single-apk/artifacts/addons.zip', ZIP_DEFLATED)
     sp.run([ALIGN, '-f', '4', apk, aligned], check=True)
     key, password = OUT/'single-guest.p12', OUT/'single-guest.pass'
     sp.run(['apksigner', 'sign', '--ks', key, '--ks-key-alias', 'guest', '--ks-pass', 'file:'+str(password),
@@ -197,9 +233,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='45'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='51'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-single-v45-cordis-switch.apk'
+    dest = OUT/'DSH-Geek-single-v51-no-custom-backup.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -209,8 +245,11 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d')
-    check(MERGED, '4db8476ac44dc93e79451e29c40a29b2c513e05772aeff89a25cfdd04eb10a45')
+    check(GEEK, 'e6e63da978d1f381e6f891d668d83c8a73e6eb5962b9832a743cee3f844e7edc')
+    check(ROOT/'seam.tar.gz', '32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b')
+    check(ARTIFACTS/'dsh.tgz', 'c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107')
+    check(ARTIFACTS/'addons.zip', '00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c')
+    check(MERGED, '1717085e55518d57542e8f472d5c2545944765cfb754a46114231c35887e532c')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

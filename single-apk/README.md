@@ -15,7 +15,7 @@ build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
 and selected build tools; it uses the pinned upstream terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-v52.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v53.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
@@ -554,6 +554,33 @@ through model tool calls; and installing a bundle from a local registry worked.
 After the npm-view flag and one-element-array fixes, the local registry update
 moved a test bundle from 0.0.1 to 0.0.2 and reported applied. A public-registry
 update and a real model-driven teammate assignment remain open.
+
+## v53 official Harness mark and DSH Geek identity
+
+v53 replaces the in-app DSH Go blue whale with the official DeepSeek Harness
+whale on the drawer lockup, the settings footer, the About and licence tiles,
+the launch screen, share cards and the themed-icon preview. The four desktop
+icons keep the Go-style picker shape but now draw the official mark in light,
+night, frost and ink variants; the dark variant follows the active launcher
+alias. The About page is titled 关于 DSH Geek, drops the DSH Go author and
+personal-profile rows and the star row, and adds one 社区版 row linking to
+`https://github.com/1069982559/DSH-Geek`. The Go slogan is hidden; the native
+backend and offline UI are unchanged.
+
+Test1 installed v53 in place over v52 (`Success`) and reported `1.7.1 (53)`.
+The drawer showed the official mark with `DSH Geek`; Settings ended with the
+official mark; About showed only version, update controls, licences and the
+DSH Geek repository; Theme showed 官方/夜幕/霜白/墨 official tiles, and picking
+夜幕 changed both the preview and the launcher entry. Both launcher entries
+showed official marks. See the
+[v53 receipt](tests/v53-official-harness-brand.txt).
+
+The rebuilt APK is `build/DSH-Geek-v53.apk`
+(size 485,722,807 B; SHA-256
+`2c36e2c8f331a5dd809e9439659b787cbd147c7599e6ded4e818ecc712b6abbb`,
+versionCode 53; libapp.so
+`3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
+same guest signer).
 
 ## v52 community name, official icon and repository updates
 

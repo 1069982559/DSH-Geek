@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '52')
-    root.set(NS+'versionName', '1.7.0+52')
+    root.set(NS+'versionCode', '53')
+    root.set(NS+'versionName', '1.7.1+53')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -185,9 +185,10 @@ def build(w, host):
             icon_files[current_icon][match.group(1)] = match.group(2)
     replace_icons: dict[str, bytes] = {}
     for icon, files in icon_files.items():
+        variant = next((name for name in ('frost', 'night', 'ink') if f'_{name}' in icon), 'mist')
+        kind = 'foreground' if icon.endswith('_foreground') else 'legacy'
         for density, path in files.items():
-            source = 'foreground' if icon.endswith('_foreground') else 'legacy'
-            replace_icons[path] = (ROOT/'icons'/f'{source}-{density}.png').read_bytes()
+            replace_icons[path] = (ROOT/'icons'/f'{variant}-{kind}-{density}.png').read_bytes()
     if replace_icons:
         sp.run(['zip', '-q', '-d', apk, *replace_icons.keys()], check=True)
 
@@ -257,9 +258,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='52'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='53'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-v52.apk'
+    dest = OUT/'DSH-Geek-v53.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -269,7 +270,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, 'a5700d8e12abd8f0bb566e631fe482bbd3c927afbc3375d15c7414916e6fc17e')
+    check(GEEK, '458b33cc737aaa2d1a3b234ab74ae8808cc160a63cb7fc730ced695e94b1115f')
     check(ROOT/'seam.tar.gz', '32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b')
     check(ARTIFACTS/'dsh.tgz', 'c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107')
     check(ARTIFACTS/'addons.zip', '00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c')

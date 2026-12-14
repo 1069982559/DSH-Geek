@@ -82,6 +82,16 @@ single-apk/build.py
 single-apk/dsh-core-matrix.md
 single-apk/frontend-matrix.md
 single-apk/frontend-status.svg
+single-apk/icons/foreground-hdpi.png
+single-apk/icons/foreground-mdpi.png
+single-apk/icons/foreground-xhdpi.png
+single-apk/icons/foreground-xxhdpi.png
+single-apk/icons/foreground-xxxhdpi.png
+single-apk/icons/legacy-hdpi.png
+single-apk/icons/legacy-mdpi.png
+single-apk/icons/legacy-xhdpi.png
+single-apk/icons/legacy-xxhdpi.png
+single-apk/icons/legacy-xxxhdpi.png
 single-apk/provision/install.bash
 single-apk/provision/probe.cjs
 single-apk/provision/supervisor.c
@@ -116,6 +126,8 @@ single-apk/tests/v46-native-config-form.txt
 single-apk/tests/v47-offline-core.txt
 single-apk/tests/v48-p2.txt
 single-apk/tests/v51-no-custom-backup.txt
+single-apk/tests/v52-community-updates.txt
+single-apk/tests/v52-community-updates.txt
 single-apk/tools/ReplaceEngine.java
 toolchain/README.md
 toolchain/bin/dart

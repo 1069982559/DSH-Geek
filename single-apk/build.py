@@ -1,5 +1,6 @@
 """Build a guest-only com.termux APK. Never invokes adb, installs packages, or reads Termux HOME data."""
 import hashlib
+import re
 import os
 from pathlib import Path
 import shutil
@@ -37,11 +38,12 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '51')
+    root.set(NS+'versionCode', '52')
+    root.set(NS+'versionName', '1.7.0+52')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
-    app.set(NS+'label', 'DSH-Geek Single (Guest)')
+    app.set(NS+'label', 'DSH Geek')
     app.set(NS+'extractNativeLibs', 'true')  # The provisioning PIE must exist as an executable file.
     # Keep the original Flutter channel's component private. An activity alias is
     # also sufficient for PackageManager.getActivityInfo() in V17 MainActivity.
@@ -52,7 +54,7 @@ def manifest(w):
                                              NS+'exported': str(launcher).lower()})
         app.insert(list(app).index(old) + index, alias)
         if launcher:
-            alias.set(NS+'label', 'Termux Terminal (Guest)')
+            alias.set(NS+'label', 'DSH Geek Terminal')
             f = ET.SubElement(alias, 'intent-filter')
             ET.SubElement(f, 'action', {NS+'name': 'android.intent.action.MAIN'})
             ET.SubElement(f, 'category', {NS+'name': 'android.intent.category.LAUNCHER'})
@@ -169,6 +171,26 @@ def build(w, host):
             'assets/termux-engine.js',
             'assets/flutter_assets/assets/pets/*',
             'assets/flutter_assets/assets/whale_island/*'], check=True)
+    resource_dump = output('aapt2', 'dump', 'resources', str(GEEK))
+    icon_files: dict[str, dict[str, str]] = {}
+    current_icon: str | None = None
+    for line in resource_dump.splitlines():
+        match = re.match(r'\s*resource 0x[0-9a-f]+ mipmap/(ic_launcher\S*)', line)
+        if match:
+            current_icon = match.group(1)
+            icon_files.setdefault(current_icon, {})
+            continue
+        match = re.match(r'\s*\((mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)\) \(file\) (\S+) type=PNG', line)
+        if match and current_icon is not None:
+            icon_files[current_icon][match.group(1)] = match.group(2)
+    replace_icons: dict[str, bytes] = {}
+    for icon, files in icon_files.items():
+        for density, path in files.items():
+            source = 'foreground' if icon.endswith('_foreground') else 'legacy'
+            replace_icons[path] = (ROOT/'icons'/f'{source}-{density}.png').read_bytes()
+    if replace_icons:
+        sp.run(['zip', '-q', '-d', apk, *replace_icons.keys()], check=True)
+
     with ZipFile(GEEK) as g, ZipFile(host) as t, ZipFile(apk, 'a') as z:
         table = bytearray(g.read('resources.arsc'))
         off = 12 + struct.unpack_from('<I', table, 16)[0]
@@ -179,6 +201,8 @@ def build(w, host):
                                      ('classes2.dex', (w/'classes2.dex').read_bytes(), 0), ('classes7.dex', hostcode, 0),
                                      ('assets/single-apk/termux-LICENSE.md', (w/'LICENSE.md').read_bytes(), 8)]:
             z.writestr(ZipInfo(name), data, compress)
+        for path, data in replace_icons.items():
+            z.writestr(ZipInfo(path), data, ZIP_DEFLATED)
         for lib in ('libtermux.so', 'libtermux-bootstrap.so'):
             name = 'lib/arm64-v8a/'+lib
             z.writestr(ZipInfo(name), t.read(name), ZIP_DEFLATED, compresslevel=1)
@@ -233,9 +257,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='51'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='52'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-single-v51-no-custom-backup.apk'
+    dest = OUT/'DSH-Geek-v52.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -245,7 +269,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, 'e6e63da978d1f381e6f891d668d83c8a73e6eb5962b9832a743cee3f844e7edc')
+    check(GEEK, 'a5700d8e12abd8f0bb566e631fe482bbd3c927afbc3375d15c7414916e6fc17e')
     check(ROOT/'seam.tar.gz', '32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b')
     check(ARTIFACTS/'dsh.tgz', 'c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107')
     check(ARTIFACTS/'addons.zip', '00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c')

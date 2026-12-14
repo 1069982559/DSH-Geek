@@ -4,7 +4,7 @@
 
 [完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v53 官方 Harness 品牌与 DSH Geek 仓库](single-apk/tests/v53-official-harness-brand.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
 
-![DSH-Geek Single v53: verified UI paths, backend-only coverage, unconnected features, and pending tests](single-apk/frontend-status.svg)
+![DSH-Geek Single v53: verified UI paths, backend-only coverage, closed-by-design items, unconnected features, and pending tests](single-apk/frontend-status.svg)
 
 This repository contains integration sources and tests, not APKs, signing material, or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="568" viewBox="0 0 1040 568" role="img" aria-labelledby="title desc">
   <title id="title">DSH-Geek Single v53 frontend compatibility</title>
-  <desc id="desc">Evidence states: UI verified, backend only or partial, not connected, and not yet verified.</desc>
+  <desc id="desc">Evidence states: UI verified, backend or partial, closed by design in Geek, not connected, and not yet verified.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#273347" stroke-width="1"/></pattern>
   </defs>
@@ -9,30 +9,35 @@
   <g font-family="system-ui, sans-serif">
     <text x="40" y="44" fill="#9fb0c8" font-size="15" font-weight="700" letter-spacing="2">COMPATIBILITY SNAPSHOT</text>
     <text x="40" y="88" fill="#f5f8fc" font-size="36" font-weight="700">DSH-Geek Single v53</text>
-    <text x="40" y="121" fill="#b8c7da" font-size="17">DSH Go 1.7.0 frontend  /  same-UID Termux backend  /  Android 15 ARM64 guest</text>
-    <g font-size="17" fill="#dde6f2">
+    <text x="40" y="121" fill="#b8c7da" font-size="17">DSH 1.7.0 frontend  /  native Termux backend  /  Android 15 ARM64 guest</text>
+    <g font-size="16" fill="#dde6f2">
       <rect x="40" y="153" width="466" height="159" rx="11" fill="#192636" stroke="#538575"/>
       <text x="58" y="187" fill="#94e4c1" font-size="22" font-weight="700">&#10003;  UI verified / 26</text>
-      <text x="58" y="220">Clean setup, lifecycle, real reply (v19/v20)</text>
-      <text x="58" y="249">Model/skills/automation/share (v31-v34/v37)</text>
-      <text x="58" y="278">SSH host/tunnel, terminal, delete seam, Termux pin (v22/v36-v43)</text>
+      <text x="58" y="220">Clean setup, lifecycle, real reply</text>
+      <text x="58" y="249">Models, skills, automation, share, files</text>
+      <text x="58" y="278">SSH, terminal, delete seam, updates (v53)</text>
       <rect x="534" y="153" width="466" height="159" rx="11" fill="#192636" stroke="#4d7295"/>
-      <text x="552" y="187" fill="#a4ccff" font-size="22" font-weight="700">&#9651;  Backend / partial / 7</text>
-      <text x="552" y="220">Plugin market install; official dsh-media version mismatch</text>
-      <text x="552" y="249">Team switch + storage/package (v22/v30/v32/v43)</text>
-      <text x="552" y="278">Remote SSH Web + export/share (v33-v37)</text>
-      <rect x="40" y="330" width="466" height="159" rx="11" fill="#192636" stroke="#8d626e"/>
-      <text x="58" y="364" fill="#ffb9c4" font-size="22" font-weight="700">&#10007;  Not connected locally / 12</text>
-      <text x="58" y="397">DSH Remote/backup removed; Go bridge UI</text>
-      <text x="58" y="426">Android agent control and original safe mode</text>
-      <text x="58" y="455">Original Go app updater and PRoot path</text>
-      <rect x="534" y="330" width="466" height="159" rx="11" fill="#192636" stroke="#8b754e"/>
-      <text x="552" y="364" fill="#f3d392" font-size="22" font-weight="700">?  Not yet verified / 11</text>
-      <text x="552" y="397">Cordis approval; Termux PDF/media preview</text>
-      <text x="552" y="426">Streaming reconnect, Photo Picker, voice and Tavern</text>
-      <text x="552" y="455">Streaming reconnect, pets, plugin edits/updates</text>
+      <text x="552" y="187" fill="#a4ccff" font-size="22" font-weight="700">&#9651; Backend / &#9680; partial / 8</text>
+      <text x="552" y="220">Plugin market, shared workspace</text>
+      <text x="552" y="249">Team switch, storage/package</text>
+      <text x="552" y="278">Remote Web + export/share</text>
+      <rect x="40" y="330" width="301" height="159" rx="11" fill="#192636" stroke="#8b754e"/>
+      <text x="55" y="364" fill="#ffc46b" font-size="20" font-weight="700">&#8855;  Closed in Geek / 8</text>
+      <text x="55" y="397">PRoot, safe mode, Go bridge UI</text>
+      <text x="55" y="426">Phone control, Remote, pets</text>
+      <text x="55" y="455">Backup/share config, old updater</text>
+      <rect x="369" y="330" width="301" height="159" rx="11" fill="#192636" stroke="#8d626e"/>
+      <text x="384" y="364" fill="#ffb9c4" font-size="20" font-weight="700">&#10007;  Not connected / 4</text>
+      <text x="384" y="397">App diagnostics, OpenAI login</text>
+      <text x="384" y="426">workspace.upload.open</text>
+      <text x="384" y="455">Go bridge voice injection</text>
+      <rect x="698" y="330" width="301" height="159" rx="11" fill="#192636" stroke="#77837d"/>
+      <text x="713" y="364" fill="#f3d392" font-size="20" font-weight="700">?  Not yet verified / 10</text>
+      <text x="713" y="397">Tavern, DS Bot/community</text>
+      <text x="713" y="426">Notifications, full theme layout</text>
+      <text x="713" y="455">Photo Picker, tablet/landscape</text>
     </g>
     <path d="M40 514H1000" stroke="#485970"/>
-    <text x="40" y="542" fill="#b8c7da" font-size="15">Backend success is not a frontend pass. See frontend-matrix.md for the full checklist and evidence.</text>
+    <text x="40" y="542" fill="#b8c7da" font-size="15">&#8855; is an intentional Geek close/removal, not a pending gap. Backend success is not a frontend pass. See frontend-matrix.md.</text>
   </g>
 </svg>

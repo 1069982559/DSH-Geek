@@ -37,3 +37,9 @@ Observed:
 Next release feed: publish DSH-Geek-v53.apk, SHA256SUMS and update.json
 (version 1.7.1+53) on the DSH-Geek repository; in-app checks read
 https://github.com/1069982559/DSH-Geek/releases/latest/download/update.json.
+
+Acceptance table:
+- frontend-matrix now uses ⊗ for intentional Geek close/removal, separate
+  from ✗ for unconcluded local gaps: 26 ✓ / 3 △ / 5 ◐ / 8 ⊗ / 4 ✗ / 10 ?.
+- dsh-core-matrix defines ⊗ and marks the removed phone control/native shell
+  row as closed; the remaining ✗ rows are still real local gaps.

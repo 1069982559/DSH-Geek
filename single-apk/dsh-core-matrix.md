@@ -8,7 +8,8 @@
 | --- | --- |
 | ✓ | 已在这条单 APK 线上完成实际 Flutter/引擎操作并留下证据。 |
 | ◐ | 部分通过；已跑通的子项和未跑通的子项都写明。 |
-| ✗ | 当前版本明确不可用，或本机缺少必要后端。 |
+| ⊗ | Geek 主动屏蔽、替换或删除，属于收口项，不计入待修缺口。 |
+| ✗ | 未主动收口，但当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
 证据：[v53 官方 Harness 品牌与 DSH Geek 仓库](tests/v53-official-harness-brand.txt) · [v52 社区名称、官方图标与仓库更新](tests/v52-community-updates.txt) · [v51 清理与输入区元信息](tests/v51-no-custom-backup.txt) · [v48 P2 验收](tests/v48-p2.txt) · [v47 离线核心与首次启动](tests/v47-offline-core.txt) · [v46 原生插件配置表单](tests/v46-native-config-form.txt) · [v45 Cordis 动态插件本机开关](tests/v45-cordis-switch.txt) · [v43 Agent Team、文件编辑与插件更新](tests/v43-agent-team-files-plugins.txt) · [v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
@@ -71,7 +72,7 @@ v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话�
 | 官方 DSH Web 模式 | ✓ | v34 从原生抽屉 Switch to Web 打开 WebView；页面加载当前会话的官方 Web UI（Chat/Trajectory、历史、输入框），720x1280 手机布局正常。在 Web 端发送 `Reply only WEB-V33-OK`，2 秒内返回精确 `WEB-V33-OK`；会话成为 4 turns / 7 steps，模型 `deepseek-official / deepseek-flash / low`。控制台有两条非致命 TypeError，页面功能未受影响。回程用存储的 `ui.mode`，未点 App 内 Switch mode。v20 的空白/Preview 问题在该流程中未复现。 |
 | SSH 主机、Termux OpenSSH、远程 Web | ✓ | v38 密码登录和远程 Web 通过。v48：导入 Ed25519 私钥登录 `root@192.168.31.222`，首次信任 `ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg`，托管 DSH 启动并打开远端 Web；替换主机密钥后报告 Host fingerprint changed 和新指纹 `SHA256:Br0NnIQO37f8lJObF2p2oEt88tWH2AW70kW9JsFy9nA`；恢复原密钥可重连。阻断该地址显示 `192.168.31.222:22 isn't responding`，解除后重新打开主机恢复。按验收决定，手动重连即算通过；不要求自动 SSH 重连循环。 |
 | 导出对话日志、分享、备份/恢复 | ◐ | v33 `/export` + Save to Downloads 得到 23,328 字节 ZIP（`session.v4.jsonl` 83 行）；v37 分享卡 PNG 1,170x1,082、`.dshgo`、HTML、Markdown、30 天加密链接和回放/继续聊均通过。v48：30 天链接外部 WebView 接收端渲染回放/工具卡，Delete 后外部页面显示 expired or deleted；7 天链接显示 Dec 20 到期。v38 Geek Remote 页仍无会话备份/恢复和配置分享入口，因此本组保持 ◐。 |
-| 手机控制/Android shell | ✗ | 本机路径没有原版手机工具注入；不属于 PRoot 替代范围。 |
+| 手机控制/Android shell | ⊗ | v51 已移除 Geek 的手机操控/无障碍入口和原生服务，本机不注入原版手机工具；不属于 PRoot 替代范围。需要真机控制时使用可选社区插件，不计入本组。 |
 | android-control-mcp 手机控制插件 | ✓ | 可选插件 0.4.2：test1 覆盖无线 ADB 自动发现、Shizuku/rish（uid 0）和 ADBKeyboard 中文输入；真机 Xiaomi 22041216C/A15 用 root 后端完成 backend_status、info、ui_dump、tap、中文输入、screenshot、back 和打开 Termux。真机无线配对与真机 Shizuku 未重复。 |
 
 ## PRoot → Termux 对照
@@ -128,3 +129,6 @@ v52 只改 Geek 前端/发布链：应用名、官方 DSH harness 图标、本�
 
 
 v53 只改 Geek 前端品牌与关于页：应用内和桌面图标统一为官方 DeepSeek Harness 鲸鱼，关于页删除 DSH Go 作者/个人主页并链接本仓库；后端仍是原生 Termux 内的 DSH，没有 PRoot 或虚拟层。
+
+
+v53 给验收表增加 ⊗ 状态，表示 Geek 主动收口/删除；当前核心表只有手机控制/Android shell 一项为 ⊗，其余 ✗ 仍是未接通或缺少本机后端。

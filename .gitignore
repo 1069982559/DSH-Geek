@@ -5,6 +5,7 @@ __pycache__/
 # Baseline is deny-by-default. New files require an explicit path and review.
 *
 !.gitignore
+!/README.en.md
 !/single-apk/
 !/single-apk/README.md
 !/single-apk/dsh-core-matrix.md

@@ -21,6 +21,11 @@
   inject: []
   config:
     trustedHosts: []
+- id: sandbox
+  config:
+    runnerCommand: !!js "[process.env.DSH_HOME + '/profiles/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap']"
+    runnerFailureSignatures:
+      - 'abwrap: '
 - insert:
     - id: geek-native-rpc
       name: '@dsh-go/native-rpc'

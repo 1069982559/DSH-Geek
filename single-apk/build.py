@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '64')
-    root.set(NS+'versionName', '1.7.7+64')
+    root.set(NS+'versionCode', '65')
+    root.set(NS+'versionName', '1.7.8+65')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -220,6 +220,9 @@ def build(w, host):
             (ROOT/'native-rpc/profile/cordis.patch.yml', 'cordis.patch.yml'),
             (ROOT/'native-rpc/package.json', 'node_modules/@dsh-go/native-rpc/package.json'),
             (ROOT/'native-rpc/lib/index.js', 'node_modules/@dsh-go/native-rpc/lib/index.js'),
+            (ROOT/'native-rpc/bin/abwrap', 'node_modules/@dsh-go/native-rpc/bin/abwrap'),
+            (ROOT/'native-rpc/third_party/abwrap/LICENSE', 'node_modules/@dsh-go/native-rpc/third_party/abwrap/LICENSE'),
+            (ROOT/'native-rpc/third_party/abwrap/NOTICE.md', 'node_modules/@dsh-go/native-rpc/third_party/abwrap/NOTICE.md'),
         ]:
             z.write(source, 'assets/single-apk/geek-native/' + name, ZIP_DEFLATED)
     sp.run([ALIGN, '-f', '4', apk, aligned], check=True)
@@ -233,9 +236,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='64'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='65'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-v64.apk'
+    dest = OUT/'DSH-Geek-v65.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -245,7 +248,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '34b6d3adfb5cceaecea93a9fe6126228950a41fd545d328741c5ee386bb90f4e')
+    check(GEEK, '6f845b117082f55cd143ac891a0032979950c6d1d22416a41b2d7e727ea8ac10')
     check(ROOT/'seam.tar.gz', 'eb6feaf2b568a544dd3d05fcf2a7e93e1b19ac93f99e69e7f07029d62a515472')
     check(ARTIFACTS/'dsh.tgz', '99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5')
     check(MERGED, '1717085e55518d57542e8f472d5c2545944765cfb754a46114231c35887e532c')

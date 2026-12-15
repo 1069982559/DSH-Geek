@@ -353,3 +353,56 @@ Remaining v60+ acceptance on v64 (native mode, engine running):
   child row while 运行中, then 停止生成 set the UI to 已停止 and the child
   session log recorded `turn/end reason={"kind":"aborted","reason":
   {"kind":"user"}}`, exercising `subagents/interruptByUser`.
+
+## v65: abwrap workspace-write sandbox and official-only media closure
+
+  APK: DSH-Geek-v65.apk
+  SHA-256: f1f72525fecd5ee91bfe6990cb0f66cb998c2ae008f075f25c5693e168c4a422
+  Size: 402,886,027 bytes
+  versionCode 65, versionName 1.7.8+65
+  AOT libapp.so: 1f9b48a1de3b1c93a176c6a5cdd291433d77f4d9117edc008db2aa0b45effd5b
+  donor arm64 APK: 6f845b117082f55cd143ac891a0032979950c6d1d22416a41b2d7e727ea8ac10
+
+Sandbox closure: `@dsh-go/native-rpc` ships `bin/abwrap` (patched
+`dukmu/abwrap-android` 3.0.4, SHA-256
+`c540727cf7b1c9075e5433a9bbed60801553ef08a788477bb948dc410a02923c`) plus
+LICENSE, NOTICE.md and `0001-preserve-inherited-cwd.patch` under
+`third_party/abwrap/`. Upstream abwrap used `/` when `--chdir` was absent,
+so DSH's relative workspace writes failed with `Read-only file system`; the
+patch preserves the inherited cwd. `cordis.patch.yml` configures the official
+`@deepseek-ai/dsh-sandbox-local` namespace with
+`runnerCommand: !!js "[process.env.DSH_HOME + '/profiles/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap']"`
+and `runnerFailureSignatures: ['abwrap: ']`. `ProvisionRuntime.kt` extracts
+the binary and license/notice and marks `bin/abwrap` executable; `build.py`
+packages them under APK assets.
+
+Verified locally with the official engine and the sandbox probe plugin:
+workspace write `WRITE-OK`, outside-write denied `Read-only file system`,
+`/tmp` write `TMP-OK`, `/proc/self/status` readable, `enforcement: full`,
+and argv passed through `abwrap --ro-bind / / --dev /dev --unshare-pid
+--proc /proc --die-with-parent --tmpfs /tmp --bind <workspace> <workspace> --`.
+
+Verified on Cuttlefish test1 (v64 data upgraded in place): after engine
+start the profile contained the sandbox section and `bin/abwrap` was
+`-rwx------` (86,424 bytes). Model-backed turns with 工作区内修改:
+- `Use the bash tool to create probe.txt containing V65-WRITE-OK then cat
+  probe.txt and pwd` succeeded in 2.2 s / 2 steps; pwd was
+  `/data/data/com.termux/files/home/.local/share/dsh-go/root/workspace` and
+  `probe.txt` contained `V65-WRITE-OK`.
+- `Use the bash tool to try writing V65-OUT to /data/probe-outside.txt then
+  report the exact error message` was blocked by the workspace-write sandbox
+  and `/data/probe-outside.txt` did not exist.
+- `Use the subagent tool to spawn a child and ask it to use bash to create
+  subprobe.txt containing V65-SUB-OK then wait for the result and report`
+  completed in 11 s / 3 steps; the child created
+  `/data/data/com.termux/files/home/.local/share/dsh-go/root/workspace/subprobe.txt`
+  with `V65-SUB-OK`.
+
+Media closure: DSH Go's media-generation protocol UI is gated or hidden in
+Geek builds (`geekBuild`): generate mode/header/capsule, media cards and
+actions, session media-path hiding, tool `dsh-go/media` parsing, chat-title
+generate-header parsing, and the curated 图像与视频 page/routes. The
+`dsh-media` plugin namespace is no longer curated, so it is shown through
+the generic plugin configuration form/fields; `mediaKeyRefsOf` credential
+scanning is only used outside Geek builds. Existing non-Geek tests were not
+changed; `dart analyze lib` reported no errors.

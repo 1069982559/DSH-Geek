@@ -72,6 +72,10 @@ internal object ProvisionRuntime {
         put("single-apk/geek-native/cordis.patch.yml", File(profile, "cordis.patch.yml"))
         put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/package.json", File(plugin, "package.json"))
         put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
+        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"))
+        check(File(plugin, "bin/abwrap").setExecutable(true, true)) { "Embedded abwrap could not be made executable" }
+        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/third_party/abwrap/LICENSE", File(plugin, "third_party/abwrap/LICENSE"))
+        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/third_party/abwrap/NOTICE.md", File(plugin, "third_party/abwrap/NOTICE.md"))
         val root = File(profile, "cordis.yml")
         if (!root.isFile) root.writeText("# dsh profile root\n[]\n")
     }

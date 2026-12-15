@@ -935,3 +935,19 @@ skill invocation, ordinary subagent lineage, and automation create/run/edit/
 history; the experimental Agent Team board remains empty. Remaining work is
 plugins/Cordis (with npm/pnpm approval), DSH Remote relay/remote Web, workspace
 file editing/preview and backup/restore, and the glibc-only fallback decision.
+
+## v65 abwrap sandbox and official-only media
+
+v65 adds a user-space workspace-write sandbox without changing the engine:
+`@dsh-go/native-rpc` ships patched `abwrap` 3.0.4 and its license/notice, and
+the geek-native profile points the official sandbox-local plugin at it through
+`runnerCommand`. Workspace writes (including from subagent bash tools) work;
+writes outside the workspace are refused with a read-only filesystem error.
+The Geek build also hides DSH Go's custom media-generation UI and dedicated
+media settings in favor of official tools and the generic plugin configuration
+form for the `dsh-media` plugin. See the
+[v65 receipt](tests/v56-native-rpc-spike.txt). The rebuilt APK is
+`build/DSH-Geek-v65.apk` (SHA-256
+`f1f72525fecd5ee91bfe6990cb0f66cb998c2ae008f075f25c5693e168c4a422`,
+versionCode 65; `libapp.so`
+`1f9b48a1de3b1c93a176c6a5cdd291433d77f4d9117edc008db2aa0b45effd5b`).

@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-src = here.parent / 'dsh-go'
+src = (here.parent / 'dsh-go').resolve()
 rev = (here / 'upstream-revision').read_text().strip()
 paths = (here / 'upstream-files').read_text().splitlines()
 env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git('read-tree', rev)
     for name in paths:
         p = src / name
-        if not name.startswith(('app/', 'packages/dsh_client/', 'runtime/bridge/')) or p.resolve() != p or not p.is_file():
+        if not name.startswith(('app/', 'packages/dsh_client/', 'packages/dsh_remote/', 'runtime/bridge/')) or p.resolve() != p or not p.is_file():
             sys.exit(f'Review missing or unsafe source: {name}')
         data = p.read_bytes()
         if b'\0' in data:

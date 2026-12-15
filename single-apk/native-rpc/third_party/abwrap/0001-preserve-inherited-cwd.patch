@@ -1,0 +1,15 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -236,7 +236,11 @@
+         rc = abw_virtual_abspath("/", opt.chdir, vcwd);
+         if (rc != 0) abw_die("invalid --chdir: %s", strerror(-rc));
+     } else {
+-        strcpy(vcwd, "/");
++        char hostcwd[PATH_MAX];
++        if (getcwd(hostcwd, sizeof(hostcwd)) == NULL)
++            abw_die("getcwd: %s", strerror(errno));
++        rc = abw_virtual_abspath("/", hostcwd, vcwd);
++        if (rc != 0) abw_die("invalid cwd: %s", strerror(-rc));
+     }
+     abw_resolved_path_t cwd_res;
+     rc = abw_policy_resolve(&policy, vcwd, true, false, &cwd_res);

@@ -139,3 +139,5 @@ v59 在真机冒烟 0.3 的 schedule 收口（`schedule/create` 优先、active 
 
 
 v64 在 geek-native profile 加入官方 `@deepseek-ai/dsh-web-app`（覆盖 webserver/web-runtime/connection 到固定的 127.0.0.1:43177，关闭 stdout URL 打印和自动开浏览器），并由 native-rpc 从 `webserver/entry-url` 取每次进程的 launch token 写入 `$DSH_HOME/web-token.txt`、由 Android `TermuxEngine` 等待并上报，修复网页版 404/401；同时验证 DeepSeek 账号登录、账号模型回合、Termux 终端、子代理 `subagents/interruptByUser` 与 schedule 启用/停用/立即运行在 v64 下正常。
+
+v65 接入 `dukmu/abwrap-android` 3.0.4（修复无 `--chdir` 时 cwd 变为 `/` 的补丁）作为官方 `dsh-sandbox-local` 的 `runnerCommand`，APK 内嵌二进制、许可与修改说明并由 `ProvisionRuntime` 解出可执行文件；test1 真机验证工作区写入、工作区外写入被拒、以及子代理 bash 工作区写入。同时 Geek 构建按收口清单用 `geekBuild` 隐藏/隔离 DSH Go 媒体生成协议 UI 与专用设置页，`dsh-media` 走通用插件配置表单；未改动上游引擎源码。

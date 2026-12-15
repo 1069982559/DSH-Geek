@@ -1,8 +1,10 @@
 # DSH 核心功能验收与 Termux 原生适配
 
-本清单从 2026-12-10 起作为验收优先顺序：先验收 DSH 引擎/协议本身的会话、工作区、文件、工具、权限、模型、技能、子代理、自动化、插件、Web/远程；dsh-go 前端扩展（宠物、酒馆、社区、DS Bot、主题、语音、分享卡等）暂缓，不因界面存在而算通过。
+**上游基线：DSH 官方**（[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，官方 `@deepseek-ai/dsh` 0.3.0-rc.2）。本仓库 `export/upstream-revision` 固定的 `ccch1mneyyy/dsh-Go` 提交只是前端初始源码和补丁基线；DSH Go 是社区旁支，不是上游。DSH Go 独有功能不作为官方能力，Geek 已主动收口者标 ⊗。
 
-对象仍是 Android ARM64 单 APK + Termux 私有 prefix，不以 PRoot 为默认前提。前端兼容的完整历史清单见 [frontend-matrix.md](frontend-matrix.md)。
+本清单从 2026-12-10 起作为验收优先顺序：先验收官方 DSH 引擎/协议本身的会话、工作区、文件、工具、权限、模型、技能、子代理、自动化、插件、Web/远程；DSH Go 旁支前端扩展（宠物、酒馆、社区、DS Bot、主题、语音、分享卡等）暂缓，不因界面存在而算通过。
+
+对象仍是 Android ARM64 单 APK + Termux 私有 prefix，不以 PRoot 为默认前提。前端适配清单见 [frontend-matrix.md](frontend-matrix.md)。
 
 | 标记 | 判定标准 |
 | --- | --- |
@@ -12,7 +14,7 @@
 | ✗ | 未主动收口，但当前版本明确不可用，或本机缺少必要后端。 |
 | ? | 证据不足，不能算通过，也不能判死。 |
 
-证据：[v53 官方 Harness 品牌与 DSH Geek 仓库](tests/v53-official-harness-brand.txt) · [v52 社区名称、官方图标与仓库更新](tests/v52-community-updates.txt) · [v51 清理与输入区元信息](tests/v51-no-custom-backup.txt) · [v48 P2 验收](tests/v48-p2.txt) · [v47 离线核心与首次启动](tests/v47-offline-core.txt) · [v46 原生插件配置表单](tests/v46-native-config-form.txt) · [v45 Cordis 动态插件本机开关](tests/v45-cordis-switch.txt) · [v43 Agent Team、文件编辑与插件更新](tests/v43-agent-team-files-plugins.txt) · [v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
+证据：[v65 abwrap 沙箱与官方媒体收口](tests/v56-native-rpc-spike.txt) · [v55 dsh-termux 0.3.0-rc.2-termux.2](tests/v55-dsh-030-termux2.txt) · [v54 dsh-termux 0.3.0-rc.2 后端升级](tests/v54-dsh-030.txt) · [v53 官方 Harness 品牌与 DSH Geek 仓库](tests/v53-official-harness-brand.txt) · [v52 社区名称、官方图标与仓库更新](tests/v52-community-updates.txt) · [v51 清理与输入区元信息](tests/v51-no-custom-backup.txt) · [v48 P2 验收](tests/v48-p2.txt) · [v47 离线核心与首次启动](tests/v47-offline-core.txt) · [v46 原生插件配置表单](tests/v46-native-config-form.txt) · [v45 Cordis 动态插件本机开关](tests/v45-cordis-switch.txt) · [v43 Agent Team、文件编辑与插件更新](tests/v43-agent-team-files-plugins.txt) · [v42 本机 Termux 删除接缝](tests/v42-termux-delete-seam.txt) · [v41 归档后删除与 Termux 直接删除](tests/v41-archive-delete.txt) · [v40 Termux 分区、单 PTY 与结束会话](tests/v40-termux-sections.txt) · [v39 Termux 会话与 AI 会话并列](tests/v39-termux-sessions.txt) · [v38 Termux OpenSSH 远程主机](tests/v38-termux-ssh-host.txt) · [v36 官方 SSH 远程主机](tests/v36-ssh-host-guest.txt) · [v35 工作区文件下载与官方会话导出](tests/v35-local-files-guest.txt) · [v34 官方 DSH Web 与官方插件检查](tests/v34-official-web-guest.txt) · [v33 插件与 npm/pnpm 审批](tests/v33-plugins-pnpm-guest.txt) · [v32 技能、子代理/团队与自动化](tests/v32-skills-subagents-automation-guest.txt) · [v31 模型切换、思考深度与自定义渠道](tests/v31-model-guest.txt) · [v30 存储桥与包审批](tests/v30-storage-package-guest.txt) · [v22 Flutter 终端与存储验收](tests/v22-flutter-guest.txt) · [v20 Flutter 验收](tests/v20-flutter-guest.txt) · [v20 后端回归](tests/v20-backend-guest.txt) · [v19 干净安装](tests/v19-first-run-guest.txt)。
 
 v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话输入下的模型/工作权限胶囊、隐藏设置里的权限/手机操控/宠物/3D 鲸屿入口、移除手机无障碍与宠物悬浮服务、去掉宠物/鲸屿资产、默认关闭自动更新检查，并移除 DSH Go 自带的远程备份页和 Geek 的配置分享入口；不改变 DSH 引擎协议、Termux 后端或远端主机能力。单独记录以便区分核验收据与前端清理。
 
@@ -46,7 +48,7 @@ v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话�
 | --- | --- | --- |
 | read/write/bash 工具 | ✓ | 工作区 write/read 正常；bash 在无沙箱后端时 fail-closed，经 danger-full-access 审批后执行。 |
 | 权限预设与审批卡 | ✓ | v20 三档预设可见；Decline 记录 `rejected` 且目标不存在，Allow once 记录 `allowed-once` 且文件精确。 |
-| workspace-write 沙箱 | ✗ | Android 上 bwrap/Landlock 等后端不可用；引擎按设计 fail-closed 并请求升级，不把它当作已验收的沙箱。dsh-go 自己的 Android 设置也注明没有沙箱。 |
+| workspace-write 沙箱 | ✓ | v65 将 `dukmu/abwrap-android` 3.0.4 作为官方 `dsh-sandbox-local` 的 `runnerCommand`；test1 真机验证工作区写入、工作区外写入被拒（read-only filesystem）以及子代理 bash 的工作区写入。 |
 | 会话终端（持久 PTY） | ✓ | v22 在 Standard preset 挂载 `persistent-shell`（`pty` + `terminal-bash`），并给 `@deepseek-ai/dsh-subprocess-local` 增加 Android 视为 Linux 的进程检查补丁。v22 Flutter Terminal 页显示 bash 标签并实际执行工具链命令；v21 已先验证 `echo TERMINAL-OK-21`。v39 把 新对话 分流为 AI 对话 / Termux 会话，新会话从 Termux home 开始。v40 一个 Termux 会话只保留一个 PTY（无 tab/+），旧多 tab 在打开时收敛。v41 把 AI 活动列表的永久删除收进归档页，并把 Termux 改为长按「删除会话」或 `exit`：关闭全部 PTY、清标记、移除左栏行，不进入归档。v42 已给本机 Host 补上接缝，AI 归档页和 Termux 删除均可用。v43 增加文本编辑保存桥（精确版本 + 工作区边界）、Termux 私有路径的 PDF/媒体预览回退和 Termux 行置顶/文件夹。两处补丁均已写入 `provision/install.bash`。 |
 | 本地引擎运行时 | ✓ | 直接使用 Termux Node 24；没有 PRoot rootfs，启动和依赖更轻。 |
 | 工具链：node/curl/unzip | ✓ | app prefix 内可用。 |
@@ -58,11 +60,11 @@ v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话�
 | 功能 | 状态 | 现状 |
 | --- | --- | --- |
 | DeepSeek Key 输入、保存、引擎同步、清除 | ✓ | v20 完成输入/保存/同步/清除，结束时 App Not set、引擎 `refs: {}`。 |
-| 模型切换、思考强度、默认模型、自定义渠道 | ✓ | v31 用保留的临时 Key 实测。Models → New chat defaults 设 `V4 Pro / Max`，新聊天命中并记录 `deepseek-official / deepseek-v4-pro / max`；会话内切到 `V4.1 Flash / Low`，下一轮记录 `deepseek-official / deepseek-flash / low`（1.9 s）。新增 OpenAI 兼容渠道 `DeepSeekCustom`（`https://api.deepseek.com/v1`）发现 2 个模型，测试连接 `Connected · Listed 2 models`，实际回合记录 `custom-deepseekcustom / deepseek-flash / low`（3.3 s）。引擎重启和重新 provision 后 Key、渠道与最后选择保留。该引擎的“默认模型”是 last choice，不支持固定默认；删除渠道后旧最后选择会提示重新选择。 |
+| 模型切换、思考强度、默认模型、自定义渠道 | ✓ | v31 用保留的临时 Key 实测。Models → New chat defaults 设 `V4 Pro / Max`，新聊天命中并记录 `deepseek-official / deepseek-v4-pro / max`；会话内切到 `V4.1 Flash / Low`，下一轮记录 `deepseek-official / deepseek-flash / low`（1.9 s）。新增 OpenAI 兼容渠道 `DeepSeekCustom`（`https://api.deepseek.com/v1`）发现 2 个模型，测试连接 `Connected · Listed 2 models`，实际回合记录 `custom-deepseekcustom / deepseek-flash / low`（3.3 s）。引擎重启和重新 provision 后 Key、渠道与最后选择保留。按官方 DSH 默认模型语义仅保留 last-choice；Geek 前端已删除 DSH Go 的固定默认 UI 与 `rememberLastSelection` 处理；删除渠道后旧最后选择会提示重新选择。 |
 | 技能列表与调用 | ✓ | v32 在 `$DSH_HOME/skills/v32-test/SKILL.md` 写入测试技能；新会话的 Skills 页显示 `/v32-test`，点“Use in chat”把 `/v32-test ` 放进输入框，发送后模型精确回复 `V32-SKILL-OK`（1.4 s、1 step、10.2K tokens，会话 `session-6f66889b`）。已打开过的旧会话不会立刻看到新技能，需要新会话；且页面提示 `~/.dsh` 与实际 `$DSH_HOME/skills` 不一致。 |
 | 子代理/团队谱系、任务和消息 | ◐ | 普通子代理通过：模型用 `subagent` 派出 2 个，Chat details 显示 `Subagents 2`，两个子会话分别 `Completed`，标签、父会话和结果可查。Agent Team 未通过：要求“2 teammates + shared task”后只生成两个 continuable 子会话（`Team marker reply A/B`，均回复 `TEAM-V32-OK`），Lead 的 `agentTeam` 仍是 `tasks: []`，Agent Team 页仍是 `Members 0 / Tasks 0`。v43 页面在实验 bundle 缺失时改为直接开启内置 `agentTeams/setEnabled` 并刷新投影；模型实际派出 teammate/任务仍需新会话验证。 |
 | 自动化新建、定时、编辑、历史、授权 | ✓ | v32 用编辑器新建 `V32Automation`（`Reply with V32-AUTOMATION-OK`，Daily 09:00），详情显示 Active、Next Tomorrow 09:00；Run now 后 `schedule.json` 记录 delivery，链接会话第二轮返回 `V32-AUTOMATION-OK`；重新打开详情后 Run history 显示 Today 22:48；改名到 `V32AutomationEdited`、删除后 `tasks: {}`。创建由用户显式点击 Create 承担授权，未出现额外审批卡；模型创建的 RRULE 在编辑器显示为 Custom。 |
-| 插件列表、安装、启停、更新、卸载 | ◐ | v33 预装 pnpm 10.26.2 后，Plugin market 安装社区 `Skin care` 0.3.1 到本机 web profile，Enable 开关和 Uninstall 通过。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media` 0.3.1：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，详情页明确显示不兼容，未强制安装；原生页面没有版本豁免入口。社区 `Made for DSH Go` 插件暂缓。v43 更新改用引擎 `pluginManager/updateBundle`（先检查兼容性，HMR 失败恢复旧版本）；构建脚本审批仍走 replace 路径。`.tgz` 导入改为识别 Termux 的 `$HOME/.local/share/dsh-go/engine`。真实 registry 更新、.tgz 导入和 Cordis 动态面板仍未做设备验收。v44 恢复 `native-ui/native-stream` 并加默认关闭的原生界面总开关；Cordis 动态面板只保留 DSH Web 外链。v45 增加本机 Cordis 动态插件总开关，默认关闭时禁用 host/client runner、Web 面板与 preset inspect 工具；开启路径已验证写回空 patch 和引擎重启，真实动态面板仍未验收。v46 修复单 APK 的插件配置桥：v45 原地升级后本机插件详情页出现「设置」，手机控制 schema 表单可读且写入 profile patch。 |
+| 插件列表、安装、启停、更新、卸载 | ◐ | v33 预装 pnpm 10.26.2 后，Plugin market 安装社区 `Skin care` 0.3.1 到本机 web profile，Enable 开关和 Uninstall 通过。v34 检查唯一官方市场插件 `@ccch1mneyyy/dsh-media` 0.3.1：它要求 DSH 0.2.1-rc.4 || 0.2.2-rc.1，当前 0.2.2-rc.5，详情页明确显示不兼容，未强制安装；原生页面没有版本豁免入口。社区 `Made for DSH Go` 插件暂缓。v43 更新改用引擎 `pluginManager/updateBundle`（先检查兼容性，HMR 失败恢复旧版本）；构建脚本审批仍走 replace 路径。`.tgz` 导入改为识别 Termux 的 `$HOME/.local/share/dsh-go/engine`。真实 registry 更新、.tgz 导入和 Cordis 动态面板仍未做设备验收。v44 恢复 `native-ui/native-stream` 并加默认关闭的原生界面总开关；Cordis 动态面板只保留 DSH Web 外链。v45 增加本机 Cordis 动态插件总开关，默认关闭时禁用 host/client runner、Web 面板与 preset inspect 工具；开启路径已验证写回空 patch 和引擎重启，真实动态面板仍未验收。v46 修复单 APK 的插件配置桥：v45 原地升级后本机插件详情页出现「设置」，手机控制 schema 表单可读且写入 profile patch。v65 官方市场更新到 `@ccch1mneyyy/dsh-media` 0.3.3（官方，可安装），Geek 走通用插件配置表单，尚未在 test1 安装验收。 |
 | Cordis 动态面板 | ? | v33 打开页面显示空态“No dynamic plugins yet”；未加载或操作动态面板。v45 的本机总开关默认关闭，关闭时 DSH Web 侧栏不再出现 Cordis，且在引擎重启后保持；开启后仅验证了 patch 清空和引擎重启，真实动态插件面板仍未操作。 |
 
 ### Web、远程与导出
@@ -77,9 +79,9 @@ v51 只改本机 Geek 构建的 UI、安装清单和打包资产：所有会话�
 
 ## PRoot → Termux 对照
 
-dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux 工具。本项目的目标是用 Termux 私有 prefix 直接完成同样能力，避免 PRoot 的启动、rootfs、硬链接和兼容层成本。
+DSH Go 社区分支的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux 工具；DSH 官方上游本身不提供 Android 单 APK/PRoot 运行时。本项目以官方 DSH 0.3.0-rc.2 引擎/协议为基线，用 Termux 私有 prefix 直接完成同样能力，避免 PRoot 的启动、rootfs、硬链接和兼容层成本。
 
-| dsh-go / PRoot 用法 | Termux 原生方案 | 决策 | 说明 |
+| DSH Go 旁支 / PRoot 用法 | Termux 原生方案 | 决策 | 说明 |
 | --- | --- | --- | --- |
 | PRoot Ubuntu 24.04 + Node | Termux 私有 prefix + Node 24 | 采用 | 已运行；无需 rootfs。 |
 | PRoot/tawcroot 启动与回退 | 直接启动 Termux Node | 采用 | 单 APK 已有 DirectHost；不保留 PRoot 回退。 |
@@ -96,17 +98,17 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 ## 已收到决定
 
 1. **工具链**：git、python、ripgrep、jq、tmux 全部预装。v22 首次安装已实测版本和存在性检查。
-2. **沙箱**：保持 fail-closed + 逐次 danger-full-access 审批，不做路径白名单沙箱。
+2. **沙箱**：v65 已用 `abwrap-android` 3.0.4 接入官方 `dsh-sandbox-local` 的 `runnerCommand`，实测 workspace-write 与子代理写入通过、工作区外写入被拒；包安装等越权操作仍走 danger-full-access 审批，不另做路径白名单沙箱。
 3. **存储**：优先走正常授权后的 Termux storage 路径（自定义授权+symlink），SAF 只做导入导出。v26 已补齐权限页 native bridge 并验证开关、系统授权和 App 域写入。
 4. **终端**：采用给 Standard preset 挂载 persistent-shell 的方案；另补 subprocess-local 的 Android 平台检查。v22 已通过。
 5. **包安装**：v30 已在 bash 工具内实现独立的一次性审批；临时 Key 实测 `pkg install -y cowsay` 审批、安装和跨 provision 持久化均通过，会话保持 Workspace write。
-6. **模型与渠道**：v31 已完成切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的 UI 与真实回合验收；固定默认不支持。
+6. **模型与渠道**：v31 已完成切换、思考深度、last-choice 默认和自定义 OpenAI 兼容渠道的 UI 与真实回合验收；遵循官方 DSH 仅保留 last-choice，Geek 已删除固定默认 UI。
 7. **包管理器与插件**：v33 在 install.bash 中预装 pnpm 10.26.2（Termux env shebang，失败不阻塞基础引擎），bash 审批覆盖 npm/pnpm/yarn/npx；实测 npm 和 pnpm 安装均出现 Node 包审批卡并成功，插件市场安装/启停/卸载通过。插件更新、`.tgz` 导入和 Cordis 动态面板仍待验收。
-8. **官方优先**：先保证官方 DSH 插件和官方功能；社区 `Made for DSH Go` 适配暂缓。v34 发现唯一官方市场插件 `dsh-media` 与当前引擎 rc.5 的版本声明不匹配，未强制安装；官方 DSH Web 已在 WebView 内完成同会话真实回合。
+8. **官方优先**：以官方 DSH 为上游，先保证官方 DSH 插件和官方功能；社区 `Made for DSH Go` 适配暂缓。v34 发现市场插件 `dsh-media` 与当时引擎 rc.5 的版本声明不匹配，未强制安装；v65 市场显示 `dsh-media` 0.3.3（官方，可安装），尚未在 test1 安装验收。官方 DSH Web 已在 WebView 内完成同会话真实回合。
 
 ## 方案建议（回答沙箱、存储、libc、Web）
 
-- **沙箱性能/管理**：建议保持 fail-closed + 逐次 danger-full-access 审批。Android 上没有可用的 bwrap/Landlock，路径白名单执行器实现和误伤成本都高；Termux 用户日常命令范围宽，强行加沙箱在性能和可用性上都更差。只有在需要无人值守/多租户时再单独设计。
+- **沙箱性能/管理**：v65 已用 `abwrap` 作为官方 `dsh-sandbox-local` 的 `runnerCommand`，以用户态 workspace-write 满足工作区边界，越权操作仍 fail-closed 并逐次 danger-full-access 审批；不另做路径白名单沙箱，避免 Android 上 bwrap/Landlock 不可用及误伤成本。
 - **共享存储**：v26 已按“正常授权 + DirectHost 建映射”实现并验证 App 域 POSIX 写入；权限页开关通过 native bridge 弹出系统授权框，不再返回 `MissingPluginException`。`termux-setup-storage` 的 receiver 仍不存在，但不影响 App 自有 `~/storage` 映射。SAF 仍只用于单次导入/导出。
 - **libc**：Termux 本身就用 Bionic，当前方案已经是性能最佳；PRoot Ubuntu 是 glibc 兼容层，只应用于 Termux 没有的 glibc-only 二进制，不应作为默认运行时。OpenCode for Termux 使用的是 `glibc-repo`/`glibc` 兼容层而不是 PRoot，可作为 glibc-only 二进制的优先参考。
 - **Web 模式**：官方 DSH Web 是引擎自带的网页界面。移动端本地对话不需要它，但“手机作为常开 DSH 主机、从 PC/平板浏览器访问”、宽屏/平板布局、官方 UI/插件面板对照是有效场景；前端已有 WebView/“Open in DSH Web”承载。当前空白/Preview 是缺陷，不是取消该功能的理由，优先级可低于终端和工具链。
@@ -120,7 +122,7 @@ dsh-go 的 Android 本机引擎默认在 PRoot Ubuntu 里运行 Node 和 Linux �
 
 1. 工作区文件编辑/预览和配置分享（v38 已用 Termux OpenSSH 打开官方 DSH Web；v40 已把 Termux 会话做成独立分区、单 PTY 和结束即清理，v41 再改为 AI 归档后删除、Termux 直接删除，v42 给本机 dsh-termux 补上删除接缝；v37 分享与 v36 SSH 历史、v33 日志导出、v34 Web 本地模式已验）。DSH Remote 和 Remote 页备份入口已从 Geek 版移除。
 2. 工作区分组/移除、文件编辑/预览、自动制品下载的网络回退（文件下载已在 v35 修复）。
-3. 官方插件兼容性：跟踪 `dsh-media` 对 rc.5 的更新；必要时再评估显式版本豁免，不默认绕过。
+3. 官方插件兼容性：在 test1 从官方市场安装 `dsh-media` 0.3.3，验证通用插件配置表单、官方工具卡/图片/视频预览与任务；不默认绕过版本检查。
 4. 插件/Cordis 收尾：更新、导入 `.tgz`、动态面板和插件重启后行为；社区 `Made for DSH Go` 插件暂缓。
 5. 视需要再处理 Agent Team 实验能力、技能热加载和自动化历史刷新。
 
@@ -132,3 +134,14 @@ v53 只改 Geek 前端品牌与关于页：应用内和桌面图标统一为官�
 
 
 v53 给验收表增加 ⊗ 状态，表示 Geek 主动收口/删除；当前核心表只有手机控制/Android shell 一项为 ⊗，其余 ✗ 仍是未接通或缺少本机后端。
+
+v54 把后端从 dsh-termux 0.2.2-rc.5 升级到 0.3.0-rc.2，重建接缝、原地替换旧引擎并去掉 addons 归档；Flutter AOT 未变，仍没有 PRoot 或虚拟层。v55 换用 0.3.0-rc.2-termux.2，修复 JSONL 发布路径缺失 rename import 的上游打包缺陷。
+
+v59 在真机冒烟 0.3 的 schedule 收口（`schedule/create` 优先、active 切换、状态与目标显示），并保留端点缺口说明。v60 收口 schedule 编辑器/列表的错误文案，定位到 `new_once` 立即运行时 SDK server 与 SessionController 的写句柄冲突。v61 在 `@dsh-go/native-rpc` 前置 `schedule/resolve-agent` 监听，先解析 AgentRegistry 中已存在的 live Agent，再走 SDK server 恢复路径；真机验证 立即运行 可送达并写入 deliveryHistory。v62 修复全新安装时 `cordis.patch.yml` 写入前根目录缺失的 `PathNotFoundException`，全新数据目录启动引擎、自动 provision 与 run-now 均通过。v63 在 geek-native profile 增加 127.0.0.1:43177 的 `@deepseek-ai/dsh-host-webserver`，并让 native 引擎就绪地址使用该端口，DeepSeek 账号登录不再卡在“正在启动引擎”，能打开官方授权页。
+
+
+v64 在 geek-native profile 加入官方 `@deepseek-ai/dsh-web-app`（覆盖 webserver/web-runtime/connection 到固定的 127.0.0.1:43177，关闭 stdout URL 打印和自动开浏览器），并由 native-rpc 从 `webserver/entry-url` 取每次进程的 launch token 写入 `$DSH_HOME/web-token.txt`、由 Android `TermuxEngine` 等待并上报，修复网页版 404/401；同时验证 DeepSeek 账号登录、账号模型回合、Termux 终端、子代理 `subagents/interruptByUser` 与 schedule 启用/停用/立即运行在 v64 下正常。
+
+v65 接入 `dukmu/abwrap-android` 3.0.4（修复无 `--chdir` 时 cwd 变为 `/` 的补丁）作为官方 `dsh-sandbox-local` 的 `runnerCommand`，APK 内嵌二进制、许可与修改说明并由 `ProvisionRuntime` 解出可执行文件；test1 真机验证工作区写入、工作区外写入被拒、以及子代理 bash 工作区写入。同时 Geek 构建按收口清单用 `geekBuild` 隐藏/隔离 DSH Go 媒体生成协议 UI 与专用设置页，`dsh-media` 走通用插件配置表单；未改动上游引擎源码。
+
+v65 后源码收口：按官方 DSH 默认模型语义仅保留 last-choice，删除 DSH Go 固定默认 UI、`rememberLastSelection` 字段处理、模式切换与旧引擎提示；设置页模型卡只编辑当前主机的 last-choice 默认，不切换当前对话模型。

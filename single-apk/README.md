@@ -13,15 +13,15 @@ cannot receive official Termux APK updates.
 Run `python3 single-apk/build.py` in this worktree with the provisioned Geek
 build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
-and selected build tools; it uses the pinned upstream terminal source revision.
+and selected build tools; it uses the pinned upstream Termux terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-v53.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v65.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
 prototype remains at `single-apk/build/DSH-Geek-single-guest.apk`. Build inputs,
 signer and outputs stay local. Publish only as an unofficial community build,
-never as an official DSH Go or Termux release.
+never as an official DSH, DSH Go, or Termux release.
 
 ## Verified on the guest
 
@@ -58,9 +58,9 @@ v18 launches `$PREFIX/bin/node` as the application UID. There is no external
 command permission, exported command service or fallback to Bionic. The engine
 workspace is `$HOME/.local/share/dsh-go/root/workspace`. `provision/install.bash`
 is a manual guest fixture for a previously updated prefix, **not** an automatic
-first-run installer. It pins Node 24.23.0 and the Android DSH distribution
-0.2.2-rc.5-termux.1; two native addons are pinned binaries from a public issue
-attachment, not official Termux packages. The installer and probe currently
+first-run installer. From v54 it installs the Android DSH distribution
+0.3.0-rc.2-termux.1 with the repository's Node 24 ABI 137 build (no exact
+version pin) and no separate addons archive. The installer and probe currently
 guard against accidental use outside the test UID 10116. No production signer,
 provider credentials or user HOME were transferred.
 
@@ -270,7 +270,8 @@ re-entered through Account and kept in the guest at the user's request.
 - Engine restart and a prefix re-provision preserved the key, the custom
   channel, and the last-choice default. Deleting the custom channel returned
   to one ready provider; the stale last choice prompted a reselect.
-- This engine supports only a last-choice default, not a fixed default.
+- Following official DSH, this engine supports only a last-choice default;
+  the DSH Go fixed-default UI was later removed (no fixed default).
   npm/pnpm package-install approval was still missing at v31; v33 adds it.
 
 The APK remains `DSH-Geek-single-v30-package-approval.apk`. See the
@@ -582,6 +583,81 @@ versionCode 53; libapp.so
 `3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
 same guest signer).
 
+## v55 dsh-termux 0.3.0-rc.2-termux.2
+
+v55 replaces the backend with `dsh-termux` 0.3.0-rc.2-termux.2, which fixes
+the JSONL session publication patch from termux.1: the Android branch calls
+`rename` but did not import it from `node:fs/promises`. `patch-dsh.mjs` now
+adds the import, `verify-package.mjs` asserts it, and native modules are
+unchanged from termux.1. `dsh-attachment-local` is unchanged, so the launcher's
+attachment preload hash stays the same.
+
+The Geek provisioner now pins `0.3.0-rc.2-termux.2`, checks the termux.2
+tarball digest and verifies the JSONL `rename` import (the sed workaround is
+gone). `ProvisionRuntime.EXPECTED_ENGINE` is updated and build.py is versionCode
+55 / `1.7.3+55`.
+
+Termux smoke on the Android 12 device passed (`smoke-termux.mjs`), and a direct
+`JsonlSessionPersistence.materializePosix` test published a session log on
+Android with `rename`; the termux.1 module fails at that call. Test1 upgraded
+v54 in place to `1.7.3 (55)`, completed provisioning in about 17 s, reported
+`dsh-termux:0.3.0-rc.2-termux.2`, left no old-engine backup, and showed
+新对话 · 本机 with a green running dot. See the
+[v55 receipt](tests/v55-dsh-030-termux2.txt).
+
+The rebuilt APK is `build/DSH-Geek-v55.apk`
+(size 403,024,483 B; SHA-256
+`4aaddc88c80741c8adae34dffbf5062c1802407bfabe9bcffefb045b2618a7ed`,
+versionCode 55; libapp.so
+`3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
+same guest signer).
+
+## v54 dsh-termux 0.3.0-rc.2 backend
+
+This intermediate build bundled termux.1; v55 above supersedes it with termux.2.
+
+v54 moves the bundled backend from `dsh-termux` 0.2.2-rc.5 to
+0.3.0-rc.2 (built from `@deepseek-ai/dsh` 0.3.0-rc.2 by
+`1069982559/dsh-termux`). The Flutter AOT is unchanged; only the provisioner,
+the seam and the artifact change. The 0.3 tarball already contains node-pty,
+koffi and the Android `node-addon-system` build, so the separate `addons.zip`
+and the third-party addon pins are gone.
+
+The seam is regenerated from the dsh-go `engine-030` port: the nine deletion
+patches are rebuilt for 0.3, attachment publication and JSONL publication fall
+back from `link(2)` to a synced rename, the config editor gains
+`dshGoAsyncChange`, `canWrite` and an awaited `change` with a fiber identity
+recheck, `tool-cordis` treats `cordisInspect` as optional, and the restricted
+bridge exposes inventory, occupancy, native UI/stream, plugin-config,
+session-deletion and workspace-write.
+
+`provision/install.bash` replaces an engine of a different version in place
+(backing it up as `.dsh-termux-old.$$` until publication succeeds). Runtime
+packages are `nodejs-lts util-linux` without an exact pin because the Termux
+repository moved from 24.23.0 to 24.24.0; the installer requires
+`v24.*:android:arm64:137` and the engine's `^24.22.3 || >=26.13.1` range. It also
+patches the five-argument tool-bash approval helper, both Android
+subprocess-local branches, and the JSONL `rename` import.
+
+Test1 upgraded v53 in place to `1.7.2 (54)`. After clearing stale
+`/data/local/tmp` artifacts the install reported `Success`; the first launch
+upgraded Node to 24.24.0 and exposed the exact-pin failure, which the relaxed
+pin fixes. The next launch ran repository -> package upgrade -> runtime
+packages -> artifacts -> android patches -> runtime check -> publish ->
+complete in about 36 s, reported `0.3.0-rc.2-termux.1`, removed the old engine
+backup and left the node process running. The drawer showed 本机 · 运行中,
+插件 listed Cordis and `@dsh-go/update-test` 0.0.2, and 模型 loaded MockPhone
+(OpenAI 兼容, available) and saved its edit form back to the detail page. The
+local seam smoke covers workspace write 200, stale 409, outside 403 and
+delete 200. See the [v54 receipt](tests/v54-dsh-030.txt).
+
+The rebuilt APK is `build/DSH-Geek-v54.apk`
+(size 403,024,483 B; SHA-256
+`302716c8d87560b2040a0db30cea43c458480068e914a57c6fca2b6c6a040de8`,
+versionCode 54; libapp.so
+`3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b`;
+same guest signer).
+
 ## v52 community name, official icon and repository updates
 
 v52 keeps the v50/v51 cleanup: removes the settings entry points for AI permissions, phone control, the pet
@@ -642,7 +718,7 @@ versionCode 48; same guest signer as v47).
 
 v46 fixes the v44/v45 plugin configuration form on the single APK. The v45
 `seam.tar.gz` shipped `plugin-config.js` without its `config-source.js` sibling,
-and the upstream `dsh-config-editor` had neither the bridge's async `edit`
+and the official `dsh-config-editor` had neither the bridge's async `edit`
 contract nor its `dshGoAsyncChange` gate. As a result, the bridge listed the
 phone-control entry but every read returned `host-unavailable`, and even a
 served form would have been read-only.
@@ -828,7 +904,7 @@ no archive/share/permanent-delete entry. The blank Host Session is archived
 internally so the unsupported Host deletion seam is never faked; without the
 marker it stays out of both the drawer and archive list.
 
-AI rows keep the upstream DSH actions, including archive and permanent delete.
+AI rows keep the official DSH actions, including archive and permanent delete.
 Permanent delete remains disabled on this Termux Host because
 `/dsh-go/v1/sessions/deletion` is not installed; archive stays available.
 
@@ -845,18 +921,48 @@ libapp.so `946a5cfc77edc4e121bf0ecd017433f7e080944fff1ee8423ee8aab70c131c79`).
 
 ## DSH core priority and Termux-native mapping
 
-From 2026-12-10 acceptance priority is the DSH engine/protocol itself rather
-than dsh-go frontend extras. [dsh-core-matrix.md](dsh-core-matrix.md) records the
-core chat, session, workspace, files, tool/approval, model, skills, subagents,
-automation, plugin, Web/remote checklist and the PRoot-to-Termux mapping. The
-single APK already replaces the PRoot Ubuntu runtime with the Termux prefix and
-Node, and replaces PRoot hard-link emulation with the v20 copy/no-clobber
-publication. v22 preinstalls and verifies git, Python, ripgrep, jq and tmux,
-mounts the session terminal, and exposes phone storage through normal app
-permissions plus `~/storage` links. The sandbox remains fail-closed with
-per-command danger-full-access approval. v31 closed model switching, thinking
-depth, last-choice defaults, and custom OpenAI-compatible channels. v32 closed
-skill invocation, ordinary subagent lineage, and automation create/run/edit/
-history; the experimental Agent Team board remains empty. Remaining work is
-plugins/Cordis (with npm/pnpm approval), DSH Remote relay/remote Web, workspace
-file editing/preview and backup/restore, and the glibc-only fallback decision.
+From 2026-12-10 acceptance priority is the official DSH engine/protocol itself
+rather than DSH Go branch frontend extras. **Official DSH**
+(`deepseek-ai/deepseek-harness`, `@deepseek-ai/dsh` 0.3.0-rc.2) is the upstream
+baseline; the pinned `ccch1mneyyy/dsh-Go` checkout is the community frontend
+source and side branch, not upstream. [dsh-core-matrix.md](dsh-core-matrix.md)
+records the core chat, session, workspace, files, tool/approval, model, skills,
+subagents, automation, plugin, Web/remote checklist and the PRoot-to-Termux
+mapping. The single APK already replaces the PRoot Ubuntu runtime with the
+Termux prefix and Node, and replaces PRoot hard-link emulation with the v20
+copy/no-clobber publication. v22 preinstalls and verifies git, Python, ripgrep,
+jq and tmux, mounts the session terminal, and exposes phone storage through
+normal app permissions plus `~/storage` links. v65 wraps the official
+`dsh-sandbox-local` plugin with the abwrap runner for workspace-write sandboxing
+and keeps danger-full-access approval for operations outside the workspace.
+v31 closed model switching, thinking depth, last-choice defaults, and custom
+OpenAI-compatible channels. v32 closed skill invocation, ordinary subagent
+lineage, and automation create/run/edit/history; the experimental Agent Team
+board remains empty. Remaining work is plugins/Cordis (with npm/pnpm approval),
+official-plugin on-device acceptance, workspace file editing/preview and
+backup/restore, and the glibc-only fallback decision.
+
+## v65 abwrap sandbox and official-only media
+
+v65 adds a user-space workspace-write sandbox without changing the engine:
+`@dsh-go/native-rpc` ships patched `abwrap` 3.0.4 and its license/notice, and
+the geek-native profile points the official sandbox-local plugin at it through
+`runnerCommand`. Workspace writes (including from subagent bash tools) work;
+writes outside the workspace are refused with a read-only filesystem error.
+The Geek build also hides DSH Go's custom media-generation UI and dedicated
+media settings in favor of official tools and the generic plugin configuration
+form for the `dsh-media` plugin. See the
+[v65 receipt](tests/v56-native-rpc-spike.txt). The rebuilt APK is
+`build/DSH-Geek-v65.apk` (SHA-256
+`f1f72525fecd5ee91bfe6990cb0f66cb998c2ae008f075f25c5693e168c4a422`,
+versionCode 65; `libapp.so`
+`1f9b48a1de3b1c93a176c6a5cdd291433d77f4d9117edc008db2aa0b45effd5b`).
+
+## Post-v65 source alignment: official last-choice defaults
+
+The Geek source patch now removes the DSH Go fixed-default UI and its
+`rememberLastSelection` field handling, following official DSH: switching a
+chat's model or thinking effort is saved by the host as the last-choice default
+for new chats. The Settings model card edits only that last-choice default and
+never switches the current chat's model. No separate APK has been built for
+this source-only change yet.

@@ -4,8 +4,12 @@ umask 077
 [[ $(id -u) -ge 10000 && -d $HOME && -d $PREFIX && -d $TMPDIR ]]
 exec 3>&1 1>&2
 phase() { printf '%s\n' "$1" >&3; }
+v=0.3.0-rc.2-termux.2
 dest=$PREFIX/lib/dsh-termux
-[[ ! -e $dest && ! -L $dest ]] || exit 0
+if [[ -e $dest || -L $dest ]]; then
+    current=$(node -p 'try{require(process.argv[1]).name+":"+require(process.argv[1]).version}catch{""}' "$dest/package.json" 2>/dev/null || true)
+    [[ $current == "dsh-termux:$v" ]] && exit 0
+fi
 stage=$(mktemp -d "$TMPDIR/dsh-provision.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 trap 'exit 143' TERM
@@ -43,56 +47,36 @@ fi
 phase 'package upgrade'
 "${apt[@]}" dist-upgrade
 phase 'runtime packages'
-"${apt[@]}" install nodejs-lts=24.23.0 util-linux=2.42.4 curl unzip git python ripgrep jq tmux openssh
+"${apt[@]}" install nodejs-lts util-linux curl unzip git python ripgrep jq tmux openssh
 audit=$(dpkg --audit)
 [[ -z $audit ]]
-[[ $(node -p 'process.version+":"+process.platform+":"+process.arch+":"+process.versions.modules') == v24.23.0:android:arm64:137 ]]
+runtime=$(node -p 'process.version+":"+process.platform+":"+process.arch+":"+process.versions.modules')
+[[ $runtime == v24.*:android:arm64:137 ]]
+# The engine's own range is ^24.22.3 || >=26.13.1; hold native addons to Node 24 ABI 137 for now.
+node -e 'const v=process.versions.node.split(".").map(Number);const ok=(v[0]===24&&(v[1]>22||(v[1]===22&&v[2]>=3)))||v[0]>26||(v[0]===26&&(v[1]>13||(v[1]===13&&v[2]>=1)));if(!ok)process.exit(1)'
 for tool in git python3 rg jq tmux; do command -v "$tool" >/dev/null; done
 setpriv --pdeathsig KILL "$PREFIX/bin/true"
 
 phase artifacts
-v=0.2.2-rc.5-termux.1
-# sunflower2333/dsh-android tag commit d232c973769c18b80bf6d99b4d4b249bd31cc3b0.
-fetch() { curl -qfLsS --proto '=https' --proto-redir '=https' --max-time 180 "$1" -o "$2"; }
+# Built by 1069982559/dsh-termux from @deepseek-ai/dsh 0.3.0-rc.2.
+fetch() { curl -qfLsS --proto '=https' --proto-redir '=https' --max-time 300 "$1" -o "$2"; }
 check() { printf '%s  %s\n' "$1" "$2" | sha256sum -c -; }
 cache=$TMPDIR/local-artifacts
-if [[ -f $cache/dsh.tgz && -f $cache/addons.zip ]]; then
+if [[ -f $cache/dsh.tgz ]]; then
     cp "$cache/dsh.tgz" dsh.tgz
-    cp "$cache/addons.zip" addons.zip
 else
-    fetch "https://github.com/sunflower2333/dsh-android/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
-    # Public issue 2 attachment. Use just the two binaries, not its scripts.
-    fetch https://github.com/user-attachments/files/35988105/dsh-termux-android-arm64-addons.zip addons.zip
+    fetch "https://github.com/1069982559/dsh-termux/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
 fi
-check c8adea8c9f1f766d6b03be88ab0319d104eba62a0d01039e36293b3cff77a107 dsh.tgz
-check 00a2a6fff966c3e19a83760a76c2fad2a92c513c78b5a71b3547f90b0b38ed1c addons.zip
+check 99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5 dsh.tgz
 pkg=$stage/dsh
 mkdir "$pkg"
 tar -xzf dsh.tgz --no-same-owner --strip-components=1 -C "$pkg"
 nm=$pkg/node_modules
-check 39926441af20a1f9612e580f55b502c6f431abe91d7f157bc4b0318b7953bc1a "$nm/node-pty/prebuilds/android-arm64/pty.node"
-narb=$nm/node-addon-require-builtin/build/napi/napi-v9-android-arm64
-flock=$nm/@deepseek-ai/node-addon-system-android-arm64
-mkdir -p "$narb" "$flock/bin"
-unzip -p addons.zip '*/require_builtin.node' > "$narb/require_builtin.node"
-unzip -p addons.zip '*/system.node' > "$flock/bin/system.node"
-check 2106120c2f25ec2575080388b14227d2f7c44474d63dbde333336c15a8fa72b6 "$narb/require_builtin.node"
-check 23088d7c148231572547c8ff39494a16b31a258d4d233499443b20c569d2ee86 "$flock/bin/system.node"
-printf '%s\n' '{"name":"@deepseek-ai/node-addon-system-android-arm64","version":"0.1.2","main":"bin/system.node"}' > "$flock/package.json"
-js=$nm/@deepseek-ai/node-addon-system/lib/flock.js
-check e42af00c298d56322c073bf7cc66485096028318ab645a2e69dc2aa7481ba646 "$js"
-sed -i "s/platform !== 'darwin')/platform !== 'darwin' \&\& platform !== 'android')/" "$js"
-check 9cc36e878b1371a0211fb3364afcc3404c9c213fe39fce0363e2e4fbcfde0762 "$js"
-while read -r name sha; do
-    fetch "https://registry.npmjs.org/@deepseek-ai/$name/-/$name-0.2.2-rc.5.tgz" "$name.tgz"
-    printf '%s  %s.tgz\n' "$sha" "$name" | sha512sum -c -
-    mkdir "$nm/@deepseek-ai/$name"
-    tar xzf "$name.tgz" --no-same-owner --strip-components=1 -C "$nm/@deepseek-ai/$name"
-done <<'PINS'
-dsh-llm-deepseek 0e46e4b3128624f5406a4e25503054f188f79ab804036c0e7921162b2169fe1a77c3242375b82796db752cc7d5d0f0983cc91833e8c6281c7684296fc4c06586
-dsh-bash-local 0582f3a72b324e7cedefd2d591a1ebf4a0908e2cff328bb48276cc445c03746b17816a2eee883e522da9c1d12a180c7ccc5491355d0357b7c37eab271daafe53
-dsh-session-query fce825b095ed9ad852484fcb3d7ec2814143036dc871303e1033db09901d6ff946e7f0b170ae00cf58da2fc4844885950b7bfaa39449806a55c70046f1cf7e16
-PINS
+test -f "$nm/node-pty/prebuilds/android-arm64/pty.node"
+test -f "$nm/koffi/build/koffi/android_arm64/koffi.node"
+test -f "$nm/@deepseek-ai/node-addon-system/lib/flock.js"
+grep -q "platform !== 'android'" "$nm/@deepseek-ai/node-addon-system/lib/flock.js"
+test -f "$nm/@deepseek-ai/dsh-bash-local/package.json"
 phase 'android patches'
 nm=$pkg/node_modules
 # pnpm view delegates to npm on this image; npm rejects --config.fetch-retries.
@@ -216,7 +200,7 @@ if 'geekApprovePackageInstall' not in text:
 		return "danger-full-access";
 	};
 '''
-    needle = '\tconst approveBashEscalation = (mode, justification, exec, standingPolicy) => {'
+    needle = '\tconst approveBashEscalation = (mode, justification, exec, standingPolicy, host) => {'
     if needle not in text:
         raise SystemExit("tool-bash approval helper layout changed")
     text = text.replace(needle, helper + needle, 1)
@@ -230,8 +214,23 @@ PY
 grep -q 'geekApprovePackageInstall' "$tool_bash"
 inspects=("$nm"/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-*.js)
 [[ ${#inspects[@]} -eq 1 && -f ${inspects[0]} ]]
-sed -i 's/if (platform === "linux") return new LinuxProcessInspector/if (platform === "linux" || platform === "android") return new LinuxProcessInspector/' "${inspects[0]}"
-grep -q 'platform === "linux" || platform === "android"' "${inspects[0]}"
+python3 - "${inspects[0]}" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+old = 'if (platform === "linux") return new LinuxProcessInspector(arch, internals);'
+new = 'if (platform === "linux" || platform === "android") return new LinuxProcessInspector(arch, internals);'
+if old not in text:
+    raise SystemExit("subprocess-local inspector layout changed")
+text = text.replace(old, new, 1)
+old = 'if (directSettled && platform === "linux") {'
+new = 'if (directSettled && (platform === "linux" || platform === "android")) {'
+if old not in text:
+    raise SystemExit("subprocess-local group liveness layout changed")
+text = text.replace(old, new, 1)
+open(path, "w").write(text)
+PY
+[[ $(grep -c 'platform === "android"' "${inspects[0]}") -eq 2 ]]
 
 # The plugin manager runs pnpm in the web profile. npm's global install writes
 # scripts with /usr/bin/env, which Android does not have, so point pnpm's entry
@@ -258,13 +257,27 @@ if [[ -n ${DSH_SEAM_TAR:-} ]]; then
     cat "$pkg/append.patch.yml" >> "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
     rm -f -- "$pkg/append.patch.yml"
     grep -q 'dsh-go-bridge' "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
+    # JSONL session publication uses rename on Android; assert the import is present.
+    jsonl=$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
+    grep -q 'realpath, rename, rm' "$jsonl"
 fi
 
 phase 'runtime check'
 [[ $(node -p 'require(process.argv[1]).name+":"+require(process.argv[1]).version' "$pkg/package.json") == "dsh-termux:$v" ]]
+test -f "$pkg/node_modules/dsh-go-bridge/lib/index.js"
+test -f "$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs"
 mkdir "$stage/check-home"
 HOME="$stage/check-home" DSH_TELEMETRY_DISABLED=1 node "$pkg/lib/bin.js" --version
 phase publish
-mv --no-copy -nT -- "$pkg" "$dest"
+backup=
+if [[ -e $dest || -L $dest ]]; then
+    backup=$PREFIX/lib/.dsh-termux-old.$$
+    mv --no-copy -T -- "$dest" "$backup"
+fi
+if ! mv --no-copy -nT -- "$pkg" "$dest"; then
+    [[ -n $backup && ! -e $dest ]] && mv --no-copy -T -- "$backup" "$dest"
+    exit 1
+fi
 [[ ! -e $pkg ]]
+[[ -z $backup ]] || rm -rf -- "$backup"
 phase complete

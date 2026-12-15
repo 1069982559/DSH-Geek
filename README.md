@@ -1,12 +1,14 @@
 # DSH-Geek
 
-`main` tracks **Single v53** (latest build: **v53**), an experimental ARM64 Android community build combining the DSH Go 1.7.0 frontend, a native Termux terminal, and a same-UID DSH backend. The DSH backend runs natively inside Termux: there is no PRoot, VM or Linux virtual layer. It intentionally uses `com.termux` so it can stand in for official Termux and use the official Termux package repositories; it is not an official Termux or DSH Go release, and it cannot share a device with the official Termux app.
+`release/v18-single-apk` tracks **Single v65** (latest build: **v65**), an experimental ARM64 Android community build. **Official DSH** ([`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness), with official `@deepseek-ai/dsh` 0.3.0-rc.2 as the engine/protocol/plugin baseline) is the upstream reference. The frontend starts from the pinned DSH Go 1.7.0 community branch (`ccch1mneyyy/dsh-Go`) and is adapted for Geek; DSH Go is a side branch built on DSH, not upstream. The backend is `dsh-termux` 0.3.0-rc.2-termux.2 running natively inside Termux: there is no PRoot, VM or Linux virtual layer. It intentionally uses `com.termux` so it can stand in for official Termux and use the official Termux package repositories; it is not an official Termux, DSH official, or DSH Go release, and it cannot share a device with the official Termux app.
 
-[完整前端适配清单](single-apk/frontend-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v53 官方 Harness 品牌与 DSH Geek 仓库](single-apk/tests/v53-official-harness-brand.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
+**Upstream terminology:** compatibility, protocol and feature decisions follow official DSH. `export/upstream-revision` pins the DSH Go community-branch commit used as the patch-generation frontend base; it does not make DSH Go upstream.
 
-![DSH-Geek Single v53: verified UI paths, backend-only coverage, closed-by-design items, unconnected features, and pending tests](single-apk/frontend-status.svg)
+[完整前端适配清单](single-apk/frontend-matrix.md) · [DSH 核心适配表（以官方 DSH 为上游）](single-apk/dsh-core-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v65 abwrap 沙箱与官方媒体收口](single-apk/tests/v56-native-rpc-spike.txt) · [v53 官方 Harness 品牌与 DSH Geek 仓库](single-apk/tests/v53-official-harness-brand.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
 
-This repository contains integration sources and tests, not APKs, signing material, or a copy of the upstream repository. `export/root-files` lists every tracked path. `export/upstream-files` lists the upstream paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
+![DSH-Geek Single v65: verified UI paths, backend-only coverage, closed-by-design items, unconnected features, and pending tests](single-apk/frontend-status.svg)
+
+This repository contains integration sources and tests, not APKs, signing material, or a copy of official DSH or the pinned DSH Go source checkout. `export/root-files` lists every tracked path. `export/upstream-files` lists the pinned-source (DSH Go frontend branch) paths covered by the single Git patch (including new Dart, Kotlin, XML, frontend tools and offline UI tests).
 
 ## Recreate the source tree
 
@@ -17,7 +19,7 @@ bash export/make-export.sh
 git -C dsh-go status --short
 ```
 
-The script needs Bash and Git. It fetches just the pinned commit of `ccch1mneyyy/dsh-Go`, checks its ID, then applies the patch to a new detached checkout and its index. The staged changes shown by the last command are expected. It refuses to use an existing `dsh-go` directory. For offline setup, set `UPSTREAM_SOURCE` to an absolute path to a local Git repository containing `export/upstream-revision`'s commit. Upstream's license and third-party notices remain in that checkout.
+The script needs Bash and Git. It fetches just the pinned DSH Go community-branch commit of `ccch1mneyyy/dsh-Go`, checks its ID, then applies the patch to a new detached checkout and its index. The staged changes shown by the last command are expected. It refuses to use an existing `dsh-go` directory. For offline setup, set `UPSTREAM_SOURCE` to an absolute path to a local Git repository containing `export/upstream-revision`'s commit. The pinned checkout's license and third-party notices remain there.
 
 ## Inputs Not Included
 
@@ -56,7 +58,7 @@ optional Geek bridge endpoints. A failed launch does not fall back to Bionic.
 
 v17 adapts chat file staging for the pinned Termux attachment store, only in the
 engine launched by this app. Staging returns an attachment receipt, not a file in
-the workspace. An unknown module digest keeps upstream behavior. The standalone
+the workspace. An unknown module digest keeps official DSH behavior. The standalone
 tests `local-api-test/termux-upload-wire.py` and `local-api-test/native-approval.cjs`
 exercise synthetic attachment bytes and explicit write decisions in disposable
 homes, without a paid model or user credentials.

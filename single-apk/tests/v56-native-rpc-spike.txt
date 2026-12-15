@@ -1,0 +1,408 @@
+# DSH Geek v56 native RPC spike
+
+Date: 2026-12-15
+Host: Android 15/aarch64 Termux, Node v24.23.0
+Engine: /data/data/com.termux/files/usr/tmp/opencode/dsh03/test2/pkg
+Engine version: 0.3.0-rc.2-termux.2
+Profile: geek-native (dsh-base + dsh-sdk-app + dsh-sdk-preset)
+Plugin: @dsh-go/native-rpc 0.1.0
+
+Command:
+  DSH_ENGINE=/data/data/com.termux/files/usr/tmp/opencode/dsh03/test2/pkg \
+    node single-apk/native-rpc/bin/probe.mjs
+
+Result: PASS
+
+initialize
+{"serverInfo":{"name":"deepseek-harness-sdk-runtime","version":"0.0.1"}}
+
+geek/ping
+{"ok":true,"pid":24623,"cwd":".../dsh/root/workspace",
+ "engine":{"name":"dsh-termux","version":"0.3.0-rc.2-termux.2"},
+ "node":"v24.23.0","platform":"android","arch":"arm64",
+ "profile":"geek-native","dshHome":".../dsh"}
+
+geek/doctor/status
+services: llm, sessionPersistence, agents, approval, userQuestions, commands
+
+geek/sessions/list
+{"sessions":[]}
+
+geek/agents/list
+{"agents":[]}
+
+geek/models/list
+{"providers":[
+  {"id":"deepseek-official","name":"DeepSeek API","models":[]},
+  {"id":"deepseek-account","name":"DeepSeek Account","models":[]}
+]}
+
+Notifications: none
+stdout: JSON-RPC frames only
+shutdown: clean exit
+
+Notes:
+- The official SDK server is disabled in the profile; geek-native-rpc wraps
+  HarnessSdkJsonRpcServer/JsonRpcLineTransport and adds geek/* dispatch.
+- No WebView, Web server, HTTP bridge, proof/peer handshake, or listening port
+  is used by this spike.
+- Prompt/event/approval with a real model is not exercised in this receipt.
+
+## Profile install in the guest APK (intermediate)
+
+The current v55 manifest plus the new APK assets was built locally in a
+throwaway tree (not released, versionCode 55):
+
+  APK: DSH-Geek-v55.apk
+  SHA-256: 0f27fbd7d1a88d73bcf8733b082a8524f84df13fec78326419d47f9663227857
+  Size: 403,028,999 bytes
+  Embedded assets:
+    assets/single-apk/geek-native/package.json
+    assets/single-apk/geek-native/cordis.patch.yml
+    assets/single-apk/geek-native/node_modules/@dsh-go/native-rpc/package.json
+    assets/single-apk/geek-native/node_modules/@dsh-go/native-rpc/lib/index.js
+
+Installed over v55 on Cuttlefish test1 with `pm install -r`: Success.
+Opened io.github.ccch1mneyyy.dsh_app.MainActivity. ProvisionRuntime wrote
+$DSH_HOME/profiles/geek-native from the APK assets:
+
+  package.json
+  cordis.yml
+  cordis.patch.yml
+  node_modules/@dsh-go/native-rpc/package.json
+  node_modules/@dsh-go/native-rpc/lib/index.js
+
+The existing web profile still launched: two Node processes were running.
+No native prompt was sent in this intermediate build.
+
+## On-device v56 (installed, verified)
+
+  APK: DSH-Geek-v56.apk
+  SHA-256: 2068afa3502107c46a3ea2f68493a3a4ec138a05e56d512f21b00e9ca7bfa947
+  Size: 403,069,959 bytes
+  versionCode: 56, versionName: 1.7.4+56
+
+Build inputs:
+- Flutter AOT rebuilt from current dsh-go source on 2026-12-15:
+  kernel app.dill sha256 43b942b6e5aace2ad3aa7faba9daf931b26f265156d17113e13e7283817d4c91
+  libapp.so sha256 bee58f191d9673ededd08a8dc8b4db5994c05f6fdd9ee73e3e3aff9fb3f5a227
+- Donor arm64 APK rebuilt from the new libapp.so:
+  sha256 a9576c70bf96d28f7eab1ecd7c2292d36d8e7cdba03dfd643f1f13ef65da82d4
+- Engine dex (classes7.dex, 32800 bytes) compiled from the new Kotlin
+  NativeHostProcess/NativeBridge/TermuxEngine + DirectHost/ProvisionRuntime.
+
+On Cuttlefish test1 (Android 15, arm64):
+- Installed with `adb install -r`: Success.
+- Launched `com.termux/io.github.ccch1mneyyy.dsh_app.MainActivity`:
+  DshLaunch first frame ~600ms, ready ~1.1s; Flutter home screen rendered.
+- Single engine child process observed:
+  pid 31842 (ppid = app), cmdline:
+  `/data/data/com.termux/files/usr/bin/node /data/data/com.termux/files/usr/lib/dsh-termux/lib/bin.js --profile geek-native`
+  stdin/stdout/stderr are pipes (fd 0/1/2), no WebView/web server.
+- Model picker (`DshClient.listModels` -> `session/modelCatalog`):
+  without compatibility alias it showed "模型列表加载失败";
+  geek-native-rpc now maps `session/modelCatalog` -> `models/catalog`
+  (and `session/initializeDefaultModel` -> `models/initializeDefaultModel`),
+  and the picker renders "暂无可用模型" (empty catalog because no DeepSeek key).
+- Sent a chat message ("hello"):
+  session created and titled "hell", `session/follow` stream delivered the
+  user message and assistant error event "还没有 DeepSeek API Key", with the
+  "去设置" action. This exercises initialize -> session/create ->
+  session/prompt -> session.event over the native stdio RPC carrier.
+- Drawer history loaded ("AI 会话" contains "hell"; old "Termux 1/2" sessions
+  also listed), confirming `session/list`.
+- `am force-stop` terminated both app and node; relaunch started one new node
+  and restored the session history.
+
+Known 0.2.2 -> 0.3.0 endpoint gaps still to adapt (not exercised in v56 smoke):
+- terminal/write and terminal/resize are gone (0.3 uses terminal/attach,
+  terminal/watch, terminal/retain, terminal/handBack).
+- schedule/update and schedule/delete are gone (0.3 has schedule/edit,
+  schedule/view, schedule/deleteInactive).
+- subagents/interruptByParent is gone (0.3 has subagents/interruptByUser).
+- appAuth/* bridge endpoints are gone (0.3 exposes account/* + watch).
+
+## v57: native ephemeral Termux sessions (engine independent)
+
+  APK: DSH-Geek-v57.apk
+  SHA-256: 54f8ac5ae4c2d2e0839a694401591c03efae9ffde621c94ac27caa9a67a78774
+  Size: 403,119,111 bytes
+  versionCode 57, versionName 1.7.5+57
+
+Build inputs:
+- app.dill sha256 b376bdb9... (rebuilt from staged dsh-go worktree)
+- libapp.so sha256 17a182d06bea7886e0476cee9cbf460126d9ec5526f862c38b9a337a2e14b0fa
+- donor arm64 APK sha256 2abda781c5cd157792e70feccb5d3f8893a0cb797f1a3a8febb121ac87cbe967
+- engine dex (classes7.dex) 49,800 bytes with NativeTerminal/PtyJni plus the
+  existing native RPC bridge.
+
+On Cuttlefish test1, with the engine stopped (home shows 引擎未运行, no node):
+- New session -> 「Termux 会话」 creates a local session and opens the
+  Flutter terminal page; `ps` shows only `-bash` (no `node`).
+- Typing `echo HI from native` and Enter returns `HI from native` in the page.
+- Drawer shows 「Termux 终端」 with the native session while 本机 is 已停止.
+- Long-press -> 重命名 / 删除会话 works; 删除 ends `-bash` and removes the row.
+- Starting the engine afterwards starts `node` normally; the native Termux
+  session keeps running and remains listed beside the Host sessions.
+
+Implementation:
+- Kotlin `NativeTerminal` / `PtyJni` start a raw PTY through the existing
+  Termux JNI (`JNI.createSubprocess`) and bridge output/input over
+  `dsh/runtime` + `dsh/native-terminal/events`; no engine and no Host Session.
+- Dart `NativeTermuxSessionsController` keeps the ephemeral ids in memory only
+  (`termux-local-*`), `NativeTermuxBackend` implements the existing terminal
+  page seam, and the drawer composes native rows with Host-backed rows.
+- Delete/rename of native rows bypasses Host session deletion entirely.
+
+## v58: real model round-trip + tool approval; Termux delete fix
+
+  APK: DSH-Geek-v58.apk
+  SHA-256: 03e6ddaad5e162017b4f6933bcca4b7dff19ba777bebb7c12fcdbcc35af67847
+  Size: 403,119,111 bytes
+  versionCode 58, versionName 1.7.6+58
+  AOT libapp.so: d43070d02aca141a3756056d1895d684b34b477fe84a23a1e6b637c5d77e8eda
+  donor arm64 APK: c4ddcbd6e82b332fd3d77ad1dc78eccacc3e3637b988efe752bb88e9daa9e931
+
+On Cuttlefish test1, with a temporary DeepSeek API key configured through
+the in-app channel UI (key not written to the repository):
+- Model catalog reached api.deepseek.com and listed DeepSeek V4.1 Flash and
+  V4 Pro; model picker then rendered both models and effort choices.
+- Prompt "Reply with exactly: RPC_OK" returned RPC_OK with reasoning text
+  through the native RPC carrier (2.3s).
+- Prompt asking to run `echo TOOL_OK` raised a live approval request
+  ("允许运行这条命令?" / 允许本次 / 本对话都允许). Approving ran the tool and
+  returned TOOL_OK in the reply. The host reported no sandbox backend and
+  retried with unconfined access after approval.
+- TerminalPage delete of a native Termux session no longer throws the
+  Riverpod "Using ref after unmount" error; the bash process ends and the
+  row is removed cleanly.
+
+## v59: 0.3 收口与 schedule/create 真机冒烟
+
+  APK: DSH-Geek-v59.apk
+  SHA-256: 8ee0254eef1b26a26a3e543e9ab1189c17786d0a4edc590e2a43d57dfb699008
+  Size: 403,049,479 bytes
+  versionCode 59, versionName 1.7.7+59
+  AOT libapp.so: d6e52d9c266b1a87d1328b156a97c4be49f67ebbc90c2e805ea6f593dfe9677a
+
+On Cuttlefish test1:
+- 全部功能 → 自动化任务 page opens and shows existing tasks.
+- New daily 09:00 Asia/Shanghai task with target 新对话: `schedule/create`
+  is accepted through the app; the row is active and later "立即运行" also
+  reaches the engine (fails on activation, see v60).
+- adb input only delivered garbled title characters in this session; the
+  on-device schedule record still proves the request path.
+
+## v60: schedule 端点收口与 run-now 缺陷定位
+
+  APK: DSH-Geek-v60.apk
+  SHA-256: 7df5973630275da413fb27c2d4caf6ec5d597163c28a0f666613fab6da4dfd70
+  Size: 403,049,479 bytes
+  versionCode 60, versionName 1.7.7+60
+  AOT libapp.so: c21fcf9eb3ef1a71920c1231d01058d6e14dabdb1696943c21b0fad7773b0489
+  donor arm64 APK: 7bed2cee7aeb830d198fecbbb790bc83e953c4d2c733d2e4904fb3919b98bd61
+
+Changes carried from v59: schedule editor uses `schedule/create` first and
+`schedule/edit(active:)` for toggles; paused/ended/target display and
+`deleteInactiveSchedules` are wired; `schedules_page` and `header_schedule`
+now surface the engine error through `featureErrorText`.
+
+Defect: tapping 立即运行 on a `new_once` task failed with
+`DshRemoteException(gateway/internal): session ... is already owned by an
+active write handle`. Root cause: the session is created by SessionController
+(`controller.create`), but `geek-native` disables `sdk-jsonrpc-server` and
+`@dsh-go/native-rpc` runs its own `HarnessSdkJsonRpcServer`. The SDK server's
+`schedule/resolve-agent` listener only checks its own session map, falls
+through to `openSession(..., write)`, and hits the live write handle owned by
+the SessionController agent (`JsonlBackendTracker.claimWrite`). Reproduced in
+the standalone engine sandbox; the reserved-session-resume path (when the
+session file already exists) still delivered correctly.
+
+## v61: native-rpc activation-order fix
+
+  APK: DSH-Geek-v61.apk
+  SHA-256: 5cc42cc0f8aea6f46508c941a8d2630a23011c694edb266f9563a6652b7b89d4
+  Size: 403,049,479 bytes
+  versionCode 61, versionName 1.7.7+61
+  AOT libapp.so: same as v60 (c21fcf9e...)
+
+Fix: `single-apk/native-rpc/lib/index.js` prepends a `schedule/resolve-agent`
+waterfall listener that returns the live Agent from `ctx.get('agents')`
+when present, before the SDK server's resume handler tries to open a second
+write handle.
+
+Verified on Cuttlefish test1: a fresh `new_once` task (V61RunNow) tapped
+立即运行 delivered immediately; `schedule.json` records
+`lastDelivery`/`deliveryHistory` with message id, target changed from
+`new_once` to `session`, and the session directory is written.
+
+## v62: fresh-install `cordis.patch.yml` write fix
+
+  APK: DSH-Geek-v62.apk
+  SHA-256: cd625bf169f25334d211d8e5f4bb091506881ea6f85b1cc26b68fa51c67a1b22
+  Size: 403,049,479 bytes
+  versionCode 62, versionName 1.7.7+62
+  AOT libapp.so: 35f5ea94dd353167ebb295174da4713aad0da412d4219214beab6af952676b5d
+  donor arm64 APK: 34b6d3adfb5cceaecea93a9fe6126228950a41fd545d328741c5ee386bb90f4e
+
+After `pm clear` / fresh uninstall, `LocalRuntimeController.start` called
+`writeCordisPatch` before native provisioning had created
+`.../files/home/.local/share/dsh-go`, so the first start threw
+`PathNotFoundException` on the `.tmp` path. Fix: `cordis_patch.dart` creates
+the root directory (recursive) before writing the overlay.
+
+Verified on Cuttlefish test1 with a completely cleared data directory:
+launch → API-key onboarding → engine auto-start provisioned Termux and
+started `node` with no manual directory work. A second fresh task (V62RunNow)
+run through `schedule/run` delivered with the same delivery record shape as
+v61.
+
+## v63: DeepSeek account OAuth callback server for geek-native
+
+  APK: DSH-Geek-v63.apk
+  SHA-256: 7dbec14e0f158f0c140b7afea407c0c7f7f72b8e46b8c7d1b73a8742ecda7b78
+  Size: 403,049,479 bytes
+  versionCode 63, versionName 1.7.7+63
+  AOT libapp.so: same as v62 (35f5ea94...)
+
+Bug: the engine was running (`phase: running`) but 账号 → DeepSeek 账号
+showed “引擎还没准备好 / 引擎正在启动，稍后再试” and never opened the
+login page. Geek native RPC reported `ready(0, "native")`, so
+`RuntimeStatus.baseUrl` was `http://127.0.0.1:0`; `loopbackCallbackOrigin`
+rejected port 0 and `accountApiProvider` stayed null. The geek-native profile
+also had no `webServer` service, while `@deepseek-ai/dsh-deepseek-account`
+requires `ctx.get('webServer')` to receive `/oauth/callback`.
+
+Fix:
+- `native-rpc/profile/cordis.patch.yml` inserts
+  `@deepseek-ai/dsh-host-webserver` on `127.0.0.1:43177`.
+- `native-rpc/android/TermuxEngine.kt` reports `ACCOUNT_CALLBACK_PORT = 43177`
+  in the ready callback, so the existing `loopbackCallbackOrigin` path yields
+  `http://127.0.0.1:43177`.
+
+Verified on Cuttlefish test1 (v62 data kept): 设置 → 账号 shows the signed-out
+account page without engine-start errors; tapping 用 DeepSeek 账号登录 opens
+the DeepSeek Harness authorization page
+(`https://platform.deepseek.com/dsh/authorize?...`) in the system WebView.
+The actual account credential exchange was not completed here (no test
+account credentials were entered).
+
+
+## v64: official web surface + account login acceptance
+
+  APK: DSH-Geek-v64.apk
+  SHA-256: 00ad95e7dc739facd13eec1540e5bac50e484866f234d8f910e5c24e27fb8333
+  Size: 403,049,479 bytes
+  versionCode 64, versionName 1.7.7+64
+  AOT libapp.so: same as v62/v63 (35f5ea94...)
+  donor arm64 APK: same as v62 (34b6d3ad...)
+
+Account login completed on Cuttlefish test1 after v63: 设置 → 账号 shows
+“感觉不如感觉 / 131******88 / 充值余额 ¥15.00 / 赠送余额 ¥0.77” (balance
+¥15.78), and the 用 DeepSeek 账号登录 button no longer blocks on the engine.
+On v64 the model picker offers DeepSeek API and DeepSeek Account; selecting
+DeepSeek Account and sending “Reply with exactly: V64-ACCOUNT-OK” returned
+exact V64-ACCOUNT-OK in 2.6s (1 step, 10.4K tokens) using deepseek-account.
+
+Web mode bug found in v64: 设置 → 界面 → 网页 (or All Features 网页版) opened
+the WebView at `http://127.0.0.1:43177/?token=native`, which failed with
+`net::ERR_HTTP_RESPONSE_CODE_FAILURE` (root `/` returned 404; even with a
+served page the auth token is per-process, not the literal “native”).
+Cause: geek-native composed only dsh-base + dsh-sdk-app + dsh-sdk-preset, so
+it had no `@deepseek-ai/dsh-web-app` frontend-static/browser roster, and the
+app still reported the literal token “native”.
+
+Fix (all in single-apk):
+- `profile/package.json` adds `@deepseek-ai/dsh-web-app`.
+- `profile/cordis.patch.yml` overrides `webserver` (host 127.0.0.1, port
+  43177), `web-runtime` (openBrowser false, printUrl false, surfaceContext
+  true) and `connection` (trustedHosts []) with `inject: []`, and removes the
+  duplicate `account-webserver` row (the official webserver replaces it).
+- `lib/index.js` listens for `webserver/entry-url`, extracts the
+  authentication-token launch token, and writes `$DSH_HOME/web-token.txt`.
+- `android/NativeHostProcess.kt` deletes a stale token file before spawning;
+  `android/TermuxEngine.kt` waits up to 15s for the file and reports that
+  token to the runtime (fallback “native”), so `localWebUri` now carries the
+  real browser token.
+
+Verified on Cuttlefish test1 (v63 data kept): after install/reopen the app
+was in web mode (from the earlier failed switch), engine start created the
+43-byte token file, and the WebView loaded the official DSH Web: Preview
+Notice → Continue → “DeepSeek Harness / Into the Unknown” home with composer,
+Choose workspace and Open sidebar. The handle sheet 切回原生界面 returned to
+the native home with the same process; no stdout protocol pollution.
+(Standalone sandbox check at 43178 got 303 + Set-Cookie for `/?token=...` and
+HTTP 200 HTML with the cookie.)
+
+Remaining v60+ acceptance on v64 (native mode, engine running):
+- Native Termux terminal: 新对话 → Termux 会话 opened `-bash` (pid 21916);
+  `touch .../term-v64.txt` typed in the terminal created the file; cleaned up.
+- Schedule: V62RunNow remained active after the v64 profile change; 立即运行
+  delivered again (`lastDelivery.deliveredAt` 2026-12-15T12:34:58.661Z,
+  messageId 9e3cb05a-1da6-4e04-88da-4e9bb94c127a, target session
+  session-4d395473-914b-43c7-8c5f-a93a9c47c9ad), 停止 set status paused,
+  启用 set status active. v63 additionally verified edit (prompt became
+  “reply V62_RUNNOW V63EDIT”, persisted) and create/delete of V63DeleteMe
+  (removed from schedule.json; list stayed 1 active).
+- Cordis/插件 page shows the expected default-off hints (Cordis 动态插件
+  默认关闭，切换重启本机引擎; 插件原生界面 默认关闭) and 在网页版打开.
+- Subagents: prompted the model to spawn continuable children with the
+  subagent tool. `Sleep then report` ran wait_agent 120s (child bash was
+  refused by the missing workspace-write sandbox backend) and completed
+  SLEEP-DONE; `Wait then reply WAITED` was opened from 全部功能 → 子代理 →
+  child row while 运行中, then 停止生成 set the UI to 已停止 and the child
+  session log recorded `turn/end reason={"kind":"aborted","reason":
+  {"kind":"user"}}`, exercising `subagents/interruptByUser`.
+
+## v65: abwrap workspace-write sandbox and official-only media closure
+
+  APK: DSH-Geek-v65.apk
+  SHA-256: f1f72525fecd5ee91bfe6990cb0f66cb998c2ae008f075f25c5693e168c4a422
+  Size: 402,886,027 bytes
+  versionCode 65, versionName 1.7.8+65
+  AOT libapp.so: 1f9b48a1de3b1c93a176c6a5cdd291433d77f4d9117edc008db2aa0b45effd5b
+  donor arm64 APK: 6f845b117082f55cd143ac891a0032979950c6d1d22416a41b2d7e727ea8ac10
+
+Sandbox closure: `@dsh-go/native-rpc` ships `bin/abwrap` (patched
+`dukmu/abwrap-android` 3.0.4, SHA-256
+`c540727cf7b1c9075e5433a9bbed60801553ef08a788477bb948dc410a02923c`) plus
+LICENSE, NOTICE.md and `0001-preserve-inherited-cwd.patch` under
+`third_party/abwrap/`. Upstream abwrap used `/` when `--chdir` was absent,
+so DSH's relative workspace writes failed with `Read-only file system`; the
+patch preserves the inherited cwd. `cordis.patch.yml` configures the official
+`@deepseek-ai/dsh-sandbox-local` namespace with
+`runnerCommand: !!js "[process.env.DSH_HOME + '/profiles/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap']"`
+and `runnerFailureSignatures: ['abwrap: ']`. `ProvisionRuntime.kt` extracts
+the binary and license/notice and marks `bin/abwrap` executable; `build.py`
+packages them under APK assets.
+
+Verified locally with the official engine and the sandbox probe plugin:
+workspace write `WRITE-OK`, outside-write denied `Read-only file system`,
+`/tmp` write `TMP-OK`, `/proc/self/status` readable, `enforcement: full`,
+and argv passed through `abwrap --ro-bind / / --dev /dev --unshare-pid
+--proc /proc --die-with-parent --tmpfs /tmp --bind <workspace> <workspace> --`.
+
+Verified on Cuttlefish test1 (v64 data upgraded in place): after engine
+start the profile contained the sandbox section and `bin/abwrap` was
+`-rwx------` (86,424 bytes). Model-backed turns with 工作区内修改:
+- `Use the bash tool to create probe.txt containing V65-WRITE-OK then cat
+  probe.txt and pwd` succeeded in 2.2 s / 2 steps; pwd was
+  `/data/data/com.termux/files/home/.local/share/dsh-go/root/workspace` and
+  `probe.txt` contained `V65-WRITE-OK`.
+- `Use the bash tool to try writing V65-OUT to /data/probe-outside.txt then
+  report the exact error message` was blocked by the workspace-write sandbox
+  and `/data/probe-outside.txt` did not exist.
+- `Use the subagent tool to spawn a child and ask it to use bash to create
+  subprobe.txt containing V65-SUB-OK then wait for the result and report`
+  completed in 11 s / 3 steps; the child created
+  `/data/data/com.termux/files/home/.local/share/dsh-go/root/workspace/subprobe.txt`
+  with `V65-SUB-OK`.
+
+Media closure: DSH Go's media-generation protocol UI is gated or hidden in
+Geek builds (`geekBuild`): generate mode/header/capsule, media cards and
+actions, session media-path hiding, tool `dsh-go/media` parsing, chat-title
+generate-header parsing, and the curated 图像与视频 page/routes. The
+`dsh-media` plugin namespace is no longer curated, so it is shown through
+the generic plugin configuration form/fields; `mediaKeyRefsOf` credential
+scanning is only used outside Geek builds. Existing non-Geek tests were not
+changed; `dart analyze lib` reported no errors.

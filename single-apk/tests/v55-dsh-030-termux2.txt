@@ -1,0 +1,44 @@
+DSH Geek v55 - dsh-termux 0.3.0-rc.2-termux.2 (JSONL rename import fix)
+
+- APK: single-apk/build/DSH-Geek-v55.apk
+- Size: 403,024,483 bytes
+- SHA-256: 4aaddc88c80741c8adae34dffbf5062c1802407bfabe9bcffefb045b2618a7ed
+- versionCode: 55; versionName: 1.7.3+55; label: DSH Geek
+- libapp.so: 3f597ffc5ed1a5f63af00a18ca1342811ed1c0d5bbb6d3c6b8cd3fc476c0482b
+  (unchanged from v53/v54; backend and provisioner only)
+- Geek donor: 458b33cc737aaa2d1a3b234ab74ae8808cc160a63cb7fc730ced695e94b1115f
+
+Backend: dsh-termux 0.3.0-rc.2-termux.2.
+- artifacts/dsh.tgz: 106,218,973 B, SHA-256
+  99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5
+- seam.tar.gz unchanged: 231,316 B, SHA-256
+  eb6feaf2b568a544dd3d05fcf2a7e93e1b19ac93f99e69e7f07029d62a515472
+- Release: https://github.com/1069982559/dsh-termux/releases/tag/v0.3.0-rc.2-termux.2
+
+What changed in termux.2: the termux.1 JSONL publication patch replaced the
+Android hard-link call with `rename` but did not import `rename` from
+`node:fs/promises`. patch-dsh.mjs now adds the import and verify-package.mjs
+asserts it. Native modules are carried over unchanged from termux.1. The
+dsh-attachment-local index.js hash is unchanged (8eae0130...08fa9).
+
+dsh-termux tests on the Termux phone (Node 24.23.0, Android 12, aarch64):
+- extracted termux.2 package, `node lib/bin.js --version` -> 0.3.0-rc.2
+- smoke-termux.mjs -> PASS (require-builtin, koffi 3.1.1, node-pty,
+  sharp, flock, node:sqlite)
+- JsonlSessionPersistence.materializePosix with a disposable root publishes
+  the session log and leaves only that file -> ANDROID_JSONL_PUBLISH_OK; the
+  same test against termux.1 index.js fails at the rename call.
+
+Geek changes: install.bash v=0.3.0-rc.2-termux.2, dsh.tgz digest above, and
+the JSONL sed workaround was replaced by a grep assertion on the seam/package
+import. ProvisionRuntime.EXPECTED_ENGINE is 0.3.0-rc.2-termux.2; build.py is
+versionCode 55 / 1.7.3+55 with the termux.2 helper pin and artifact digest.
+
+Test1 (Cuttlefish Android 15 / API 35 / arm64, 127.0.0.1:6521) upgraded v54
+in place (`install -r` Success). Provisioning ran repository 00:36:03.830 ->
+package upgrade -> runtime packages -> artifacts 00:36:07.085 -> android
+patches 00:36:14.190 -> runtime check 00:36:16.992 -> publish 00:36:18.006 ->
+complete 00:36:21.184 (about 17 s). The installed engine reports
+dsh-termux:0.3.0-rc.2-termux.2, no .dsh-termux-old backup remains, the JSONL
+index.js import includes rename, and the app home shows 新对话 · 本机 with a
+green running dot (2 node processes). Screenshot: v55.png on the test host.

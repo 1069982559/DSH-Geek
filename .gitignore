@@ -25,6 +25,8 @@ __pycache__/
 !/single-apk/provision/
 !/single-apk/provision/install.bash
 !/single-apk/provision/probe.cjs
+!/single-apk/native-rpc/
+!/single-apk/native-rpc/**
 !/single-apk/tests/v18-direct-guest.txt
 !/single-apk/tests/provision-smoke.bash
 !/single-apk/tests/v19-first-run-guest.txt
@@ -57,6 +59,7 @@ __pycache__/
 !/single-apk/tests/v53-official-harness-brand.txt
 !/single-apk/tests/v54-dsh-030.txt
 !/single-apk/tests/v55-dsh-030-termux2.txt
+!/single-apk/tests/v56-native-rpc-spike.txt
 !/single-apk/icons/
 !/single-apk/icons/*.png
 !/single-apk/tests/package-approval.test.mjs

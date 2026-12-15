@@ -134,3 +134,8 @@ v53 只改 Geek 前端品牌与关于页：应用内和桌面图标统一为官�
 v53 给验收表增加 ⊗ 状态，表示 Geek 主动收口/删除；当前核心表只有手机控制/Android shell 一项为 ⊗，其余 ✗ 仍是未接通或缺少本机后端。
 
 v54 把后端从 dsh-termux 0.2.2-rc.5 升级到 0.3.0-rc.2，重建接缝、原地替换旧引擎并去掉 addons 归档；Flutter AOT 未变，仍没有 PRoot 或虚拟层。v55 换用 0.3.0-rc.2-termux.2，修复 JSONL 发布路径缺失 rename import 的上游打包缺陷。
+
+v59 在真机冒烟 0.3 的 schedule 收口（`schedule/create` 优先、active 切换、状态与目标显示），并保留端点缺口说明。v60 收口 schedule 编辑器/列表的错误文案，定位到 `new_once` 立即运行时 SDK server 与 SessionController 的写句柄冲突。v61 在 `@dsh-go/native-rpc` 前置 `schedule/resolve-agent` 监听，先解析 AgentRegistry 中已存在的 live Agent，再走 SDK server 恢复路径；真机验证 立即运行 可送达并写入 deliveryHistory。v62 修复全新安装时 `cordis.patch.yml` 写入前根目录缺失的 `PathNotFoundException`，全新数据目录启动引擎、自动 provision 与 run-now 均通过。v63 在 geek-native profile 增加 127.0.0.1:43177 的 `@deepseek-ai/dsh-host-webserver`，并让 native 引擎就绪地址使用该端口，DeepSeek 账号登录不再卡在“正在启动引擎”，能打开官方授权页。
+
+
+v64 在 geek-native profile 加入官方 `@deepseek-ai/dsh-web-app`（覆盖 webserver/web-runtime/connection 到固定的 127.0.0.1:43177，关闭 stdout URL 打印和自动开浏览器），并由 native-rpc 从 `webserver/entry-url` 取每次进程的 launch token 写入 `$DSH_HOME/web-token.txt`、由 Android `TermuxEngine` 等待并上报，修复网页版 404/401；同时验证 DeepSeek 账号登录、账号模型回合、Termux 终端、子代理 `subagents/interruptByUser` 与 schedule 启用/停用/立即运行在 v64 下正常。

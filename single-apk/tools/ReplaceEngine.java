@@ -3,10 +3,12 @@ import java.io.File;
 import org.jf.dexlib2.*;
 import org.jf.dexlib2.builder.MutableMethodImplementation;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction10t;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction10x;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction11x;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction21c;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction21t;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction22c;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction22x;
 import org.jf.dexlib2.builder.instruction.BuilderInstruction35c;
 import org.jf.dexlib2.iface.*;
 import org.jf.dexlib2.immutable.*;
@@ -135,6 +137,23 @@ class ReplaceEngine {
                             // The GEEK switch cases compare against the method string in v4.
                             impl.addInstruction(at++, new BuilderInstruction22c(Opcode.IGET_OBJECT, 4, 1, field));
                         }
+                        // Prepend the native stdio JSON-RPC channel. The donor keeps all
+                        // existing runtime and storage methods; only native* requests
+                        // are consumed by NativeBridge before the original dispatch.
+                        var methodsField = new ImmutableFieldReference(ns + "RuntimePlugin;", "methods", "Lio/flutter/plugin/common/MethodChannel;");
+                        var dispatch = new ImmutableMethodReference(ns + "NativeBridge;", "dispatch",
+                            List.of("Lio/flutter/plugin/common/MethodChannel;", "Lio/flutter/plugin/common/MethodCall;",
+                                    "Lio/flutter/plugin/common/MethodChannel$Result;"), "Z");
+                        var original = impl.newLabelForIndex(0);
+                        int at0 = 0;
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 27));
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 2, 28));
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 3, 29));
+                        impl.addInstruction(at0++, new BuilderInstruction22c(Opcode.IGET_OBJECT, 0, 1, methodsField));
+                        impl.addInstruction(at0++, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 2, 3, 0, 0, dispatch));
+                        impl.addInstruction(at0++, new BuilderInstruction11x(Opcode.MOVE_RESULT, 0));
+                        impl.addInstruction(at0++, new BuilderInstruction21t(Opcode.IF_EQZ, 0, original));
+                        impl.addInstruction(at0++, new BuilderInstruction10x(Opcode.RETURN_VOID));
                         m = new ImmutableMethod(c.getType(), m.getName(), m.getParameters(), m.getReturnType(), m.getAccessFlags(),
                             m.getAnnotations(), m.getHiddenApiRestrictions(), impl);
                     }

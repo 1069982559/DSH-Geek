@@ -52,8 +52,33 @@ internal object ProvisionRuntime {
         }
     }
 
+    private fun installNativeProfile(context: Context, files: File) {
+        val dshHome = File(files, "home/.local/share/dsh-go/engine")
+        val profile = File(dshHome, "profiles/geek-native")
+        val plugin = File(profile, "node_modules/@dsh-go/native-rpc")
+        fun put(asset: String, target: File) {
+            val parent = target.parentFile ?: throw TermuxEngine.Failure("Native profile path is invalid")
+            parent.mkdirs()
+            val partial = File(parent, ".${target.name}.part")
+            partial.delete()
+            context.assets.open(asset).use { input ->
+                partial.outputStream().use { output -> input.copyTo(output) }
+            }
+            check(partial.isFile && partial.length() > 0) { "Embedded $asset is empty" }
+            target.delete()
+            check(partial.renameTo(target)) { "Embedded $asset could not be published" }
+        }
+        put("single-apk/geek-native/package.json", File(profile, "package.json"))
+        put("single-apk/geek-native/cordis.patch.yml", File(profile, "cordis.patch.yml"))
+        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/package.json", File(plugin, "package.json"))
+        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
+        val root = File(profile, "cordis.yml")
+        if (!root.isFile) root.writeText("# dsh profile root\n[]\n")
+    }
+
     fun prepare(context: Context, spawn: (ProcessBuilder) -> Process) {
         val files = DirectHost.storage(context)
+        installNativeProfile(context, files)
         val prefix = File(files, "usr")
         // Do not upgrade or replace an existing engine, including the v18 guest install.
         val engine = File(prefix, "lib/dsh-termux")

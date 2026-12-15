@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '55')
-    root.set(NS+'versionName', '1.7.3+55')
+    root.set(NS+'versionCode', '64')
+    root.set(NS+'versionName', '1.7.7+64')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -94,58 +94,19 @@ def dex(w):
 def engine(w):
     lib = BASE/'gradle-9.3.1/lib'
     stdlib = lib/'kotlin-stdlib-2.2.21.jar'
-    src = BASE/'project/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/TermuxEngine.kt'
-    check(src, 'f106940db7be34764443097674a35a1562f303c7a9ca5f519cfab4f3e20ab526')
-    text = src.read_text()
-    # Keep the entire peer/proof handshake and verify(port, token) from the pinned
-    # source. Substitute only host selection, launch, and local child ownership.
-    a = text.index('        if (context.checkSelfPermission')
-    b = text.index('        val script', a)
-    text = text[:a] + '''        ProvisionRuntime.prepare(context) { builder ->
-            synchronized(this) {
-                if (closed) throw Failure("Termux setup cancelled")
-                builder.start().also { owned = it }
-            }
-        }
-        if (closed) return
-''' + text[b:]
-    a = text.index('            val command = Intent(')
-    b = text.index('            val until', a)
-    text = text[:a] + '''            val child = synchronized(this) {
-                if (closed) return
-                DirectHost.start(context, script, server.localPort, peer, proof).also { owned = it }
-            }
-            try {
-''' + text[b:]
-    text = text.replace('    private var listener:', '    private var owned: Process? = null\n    private var listener:')
-    text = text.replace('        closed = true', '        closed = true\n        owned?.destroy()')
-    text = text.replace('            }\n        }\n    }\n\n    private fun verify(', '''            }
-            } finally {
-                close()
-                DirectHost.reap(child)
-            }
-        }
-    }
-
-    private fun verify(''')
-    text = text.replace('Termux helper did not connect; check allow-external-apps and the Termux installation',
-                        'Local Termux helper did not connect; check the provisioned Node runtime')
-    text = text[:text.index('        // Flutter caches guestRoot')] + '''        fun enabled(context: Context): Boolean {
-            java.io.File("/data/data/com.termux/files/home/.local/share/dsh-go").mkdirs()
-            return true
-        }
-    }
-}
-'''
-    (w/'TermuxEngine.kt').write_text(text)
+    flutter = BASE/'flutter/bin/cache/artifacts/engine/android-arm64/flutter.jar'
+    if not flutter.is_file():
+        raise ValueError('Flutter embedding jar is unavailable for the native RPC bridge')
     compiler = os.pathsep.join(str(lib/j) for j in ('kotlin-compiler-embeddable-2.2.21.jar', stdlib.name,
         'kotlinx-coroutines-core-jvm-1.10.2.jar', 'kotlin-script-runtime-2.2.21.jar', 'kotlin-reflect-2.2.21.jar', 'annotations-24.0.1.jar'))
     sp.run(['java', '-Xmx512m', '-cp', compiler, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
-             '-jvm-target', '1.8', '-classpath', f'{SDK}:{stdlib}:{w / "term.jar"}', '-d', w/'engine.jar', w/'TermuxEngine.kt',
-             ROOT/'DirectHost.kt', ROOT/'ProvisionRuntime.kt'], check=True)
+             '-jvm-target', '1.8', '-classpath', f'{SDK}:{stdlib}:{flutter}:{w / "term.jar"}', '-d', w/'engine.jar',
+             ROOT/'native-rpc/android/TermuxEngine.kt', ROOT/'native-rpc/android/NativeHostProcess.kt',
+             ROOT/'native-rpc/android/NativeBridge.kt', ROOT/'native-rpc/android/NativeTerminal.kt',
+             ROOT/'native-rpc/android/PtyJni.kt', ROOT/'DirectHost.kt', ROOT/'ProvisionRuntime.kt'], check=True)
     folder = w/'engine'; folder.mkdir()
-    sp.run(['d8', '--release', '--min-api', '29', '--lib', SDK, '--classpath', stdlib, '--classpath', w/'term.jar',
-            '--output', folder, w/'engine.jar'], check=True)
+    sp.run(['d8', '--release', '--min-api', '29', '--lib', SDK, '--classpath', stdlib, '--classpath', flutter,
+            '--classpath', w/'term.jar', '--output', folder, w/'engine.jar'], check=True)
     dexlib = OUT/'dexlib2-2.5.2.jar'
     if not dexlib.exists():
         sp.run(['curl', '-q', '-fLsS', '--proto', '=https', '--proto-redir', '=https', '-o', dexlib,
@@ -156,7 +117,6 @@ def engine(w):
         (w/'donor.dex').write_bytes(g.read('classes2.dex'))
     sp.run(['java', '-Xmx768m', '-cp', cp, ROOT/'tools/ReplaceEngine.java', w/'donor.dex', w/'classes2.dex'], check=True)
     return (folder/'classes.dex').read_bytes()
-
 
 def build(w, host):
     xml, code, hostcode = manifest(w), dex(w), engine(w)
@@ -255,6 +215,13 @@ def build(w, host):
         z.write(ROOT/'provision/install.bash', 'assets/single-apk/install.bash', ZIP_DEFLATED)
         z.write(ROOT/'seam.tar.gz', 'assets/single-apk/seam.tar.gz', ZIP_DEFLATED)
         z.write(ARTIFACTS/'dsh.tgz', 'assets/single-apk/artifacts/dsh.tgz', ZIP_STORED)
+        for source, name in [
+            (ROOT/'native-rpc/profile/package.json', 'package.json'),
+            (ROOT/'native-rpc/profile/cordis.patch.yml', 'cordis.patch.yml'),
+            (ROOT/'native-rpc/package.json', 'node_modules/@dsh-go/native-rpc/package.json'),
+            (ROOT/'native-rpc/lib/index.js', 'node_modules/@dsh-go/native-rpc/lib/index.js'),
+        ]:
+            z.write(source, 'assets/single-apk/geek-native/' + name, ZIP_DEFLATED)
     sp.run([ALIGN, '-f', '4', apk, aligned], check=True)
     key, password = OUT/'single-guest.p12', OUT/'single-guest.pass'
     sp.run(['apksigner', 'sign', '--ks', key, '--ks-key-alias', 'guest', '--ks-pass', 'file:'+str(password),
@@ -266,9 +233,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='55'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='64'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-v55.apk'
+    dest = OUT/'DSH-Geek-v64.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -278,7 +245,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '458b33cc737aaa2d1a3b234ab74ae8808cc160a63cb7fc730ced695e94b1115f')
+    check(GEEK, '34b6d3adfb5cceaecea93a9fe6126228950a41fd545d328741c5ee386bb90f4e')
     check(ROOT/'seam.tar.gz', 'eb6feaf2b568a544dd3d05fcf2a7e93e1b19ac93f99e69e7f07029d62a515472')
     check(ARTIFACTS/'dsh.tgz', '99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5')
     check(MERGED, '1717085e55518d57542e8f472d5c2545944765cfb754a46114231c35887e532c')

@@ -1,0 +1,14 @@
+{
+  "name": "dsh-profile-geek-native",
+  "private": true,
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-sdk-app",
+        "@deepseek-ai/dsh-sdk-preset",
+        "@deepseek-ai/dsh-web-app"
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+- id: sdk-jsonrpc-server
+  disabled: true
+- id: sdk-app-startup
+  config:
+    profile: geek-native
+- id: webserver
+  inject: []
+  config:
+    host: 127.0.0.1
+    port: 43177
+    compression: gzip
+    compressionLevel: 1
+    compressionThresholdBytes: 1024
+- id: web-runtime
+  inject: []
+  config:
+    openBrowser: false
+    printUrl: false
+    surfaceContext: true
+- id: connection
+  inject: []
+  config:
+    trustedHosts: []
+- insert:
+    - id: geek-native-rpc
+      name: '@dsh-go/native-rpc'
+      inject: [sdkAppStartup, loader]
+      config:
+        maxTokensAsSuccess: true
+        startupWaitMs: 5000
+    - id: api-remotes
+      name: '@deepseek-ai/dsh-api-remotes'
+    - id: plugin-inventory
+      name: '@deepseek-ai/dsh-host-plugin-inventory'
+    - id: session-controller
+      name: '@deepseek-ai/dsh-api-session-controller'
+    - id: job-controller
+      name: '@deepseek-ai/dsh-api-job-controller'
+    - id: terminal-controller
+      name: '@deepseek-ai/dsh-api-terminal-controller'
+    - id: workspace-files
+      name: '@deepseek-ai/dsh-api-workspace-files'
+    - id: settings-controller
+      name: '@deepseek-ai/dsh-api-settings-controller'
+    - id: workspace-controller
+      name: '@deepseek-ai/dsh-api-workspace-controller'
+    - id: session-stats
+      name: '@deepseek-ai/dsh-session-stats'
+    - id: session-turn-outline
+      name: '@deepseek-ai/dsh-session-turn-outline'
+    - id: session-reference
+      name: '@deepseek-ai/dsh-session-reference'

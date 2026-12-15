@@ -13,15 +13,15 @@ cannot receive official Termux APK updates.
 Run `python3 single-apk/build.py` in this worktree with the provisioned Geek
 build tree alongside it (or set `BASELINE` to that tree). The script verifies
 the exact v17 APK and manifest, installed official v0.118.0 donor APK,
-and selected build tools; it uses the pinned upstream terminal source revision.
+and selected build tools; it uses the pinned upstream Termux terminal source revision.
 `TERMUX_APK` can point to an existing copy of the same official APK. Output:
-`single-apk/build/DSH-Geek-v55.apk`. An in-place upgrade requires
+`single-apk/build/DSH-Geek-v65.apk`. An in-place upgrade requires
 the existing local guest signer under `single-apk/build/`; the builder checks
 its certificate and does not mint a replacement. The provisioning supervisor
 is compiled with Android ARM64 Clang (API 29). The earlier terminal-only
 prototype remains at `single-apk/build/DSH-Geek-single-guest.apk`. Build inputs,
 signer and outputs stay local. Publish only as an unofficial community build,
-never as an official DSH Go or Termux release.
+never as an official DSH, DSH Go, or Termux release.
 
 ## Verified on the guest
 
@@ -270,7 +270,8 @@ re-entered through Account and kept in the guest at the user's request.
 - Engine restart and a prefix re-provision preserved the key, the custom
   channel, and the last-choice default. Deleting the custom channel returned
   to one ready provider; the stale last choice prompted a reselect.
-- This engine supports only a last-choice default, not a fixed default.
+- Following official DSH, this engine supports only a last-choice default;
+  the DSH Go fixed-default UI was later removed (no fixed default).
   npm/pnpm package-install approval was still missing at v31; v33 adds it.
 
 The APK remains `DSH-Geek-single-v30-package-approval.apk`. See the
@@ -717,7 +718,7 @@ versionCode 48; same guest signer as v47).
 
 v46 fixes the v44/v45 plugin configuration form on the single APK. The v45
 `seam.tar.gz` shipped `plugin-config.js` without its `config-source.js` sibling,
-and the upstream `dsh-config-editor` had neither the bridge's async `edit`
+and the official `dsh-config-editor` had neither the bridge's async `edit`
 contract nor its `dshGoAsyncChange` gate. As a result, the bridge listed the
 phone-control entry but every read returned `host-unavailable`, and even a
 served form would have been read-only.
@@ -903,7 +904,7 @@ no archive/share/permanent-delete entry. The blank Host Session is archived
 internally so the unsupported Host deletion seam is never faked; without the
 marker it stays out of both the drawer and archive list.
 
-AI rows keep the upstream DSH actions, including archive and permanent delete.
+AI rows keep the official DSH actions, including archive and permanent delete.
 Permanent delete remains disabled on this Termux Host because
 `/dsh-go/v1/sessions/deletion` is not installed; archive stays available.
 
@@ -920,21 +921,26 @@ libapp.so `946a5cfc77edc4e121bf0ecd017433f7e080944fff1ee8423ee8aab70c131c79`).
 
 ## DSH core priority and Termux-native mapping
 
-From 2026-12-10 acceptance priority is the DSH engine/protocol itself rather
-than dsh-go frontend extras. [dsh-core-matrix.md](dsh-core-matrix.md) records the
-core chat, session, workspace, files, tool/approval, model, skills, subagents,
-automation, plugin, Web/remote checklist and the PRoot-to-Termux mapping. The
-single APK already replaces the PRoot Ubuntu runtime with the Termux prefix and
-Node, and replaces PRoot hard-link emulation with the v20 copy/no-clobber
-publication. v22 preinstalls and verifies git, Python, ripgrep, jq and tmux,
-mounts the session terminal, and exposes phone storage through normal app
-permissions plus `~/storage` links. The sandbox remains fail-closed with
-per-command danger-full-access approval. v31 closed model switching, thinking
-depth, last-choice defaults, and custom OpenAI-compatible channels. v32 closed
-skill invocation, ordinary subagent lineage, and automation create/run/edit/
-history; the experimental Agent Team board remains empty. Remaining work is
-plugins/Cordis (with npm/pnpm approval), DSH Remote relay/remote Web, workspace
-file editing/preview and backup/restore, and the glibc-only fallback decision.
+From 2026-12-10 acceptance priority is the official DSH engine/protocol itself
+rather than DSH Go branch frontend extras. **Official DSH**
+(`deepseek-ai/deepseek-harness`, `@deepseek-ai/dsh` 0.3.0-rc.2) is the upstream
+baseline; the pinned `ccch1mneyyy/dsh-Go` checkout is the community frontend
+source and side branch, not upstream. [dsh-core-matrix.md](dsh-core-matrix.md)
+records the core chat, session, workspace, files, tool/approval, model, skills,
+subagents, automation, plugin, Web/remote checklist and the PRoot-to-Termux
+mapping. The single APK already replaces the PRoot Ubuntu runtime with the
+Termux prefix and Node, and replaces PRoot hard-link emulation with the v20
+copy/no-clobber publication. v22 preinstalls and verifies git, Python, ripgrep,
+jq and tmux, mounts the session terminal, and exposes phone storage through
+normal app permissions plus `~/storage` links. v65 wraps the official
+`dsh-sandbox-local` plugin with the abwrap runner for workspace-write sandboxing
+and keeps danger-full-access approval for operations outside the workspace.
+v31 closed model switching, thinking depth, last-choice defaults, and custom
+OpenAI-compatible channels. v32 closed skill invocation, ordinary subagent
+lineage, and automation create/run/edit/history; the experimental Agent Team
+board remains empty. Remaining work is plugins/Cordis (with npm/pnpm approval),
+official-plugin on-device acceptance, workspace file editing/preview and
+backup/restore, and the glibc-only fallback decision.
 
 ## v65 abwrap sandbox and official-only media
 
@@ -951,3 +957,12 @@ form for the `dsh-media` plugin. See the
 `f1f72525fecd5ee91bfe6990cb0f66cb998c2ae008f075f25c5693e168c4a422`,
 versionCode 65; `libapp.so`
 `1f9b48a1de3b1c93a176c6a5cdd291433d77f4d9117edc008db2aa0b45effd5b`).
+
+## Post-v65 source alignment: official last-choice defaults
+
+The Geek source patch now removes the DSH Go fixed-default UI and its
+`rememberLastSelection` field handling, following official DSH: switching a
+chat's model or thinking effort is saved by the host as the last-choice default
+for new chats. The Settings model card edits only that last-choice default and
+never switches the current chat's model. No separate APK has been built for
+this source-only change yet.

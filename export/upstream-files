@@ -169,3 +169,13 @@ packages/dsh_client/test/agents_api_test.dart
 packages/dsh_remote/lib/src/carrier/tunnel_carrier.dart
 runtime/bridge/dsh-go-bridge/lib/index.js
 runtime/bridge/dsh-go-bridge/lib/plugin-config.js
+app/assets/skills/dsh-go-guide/en-02-models.md
+app/assets/skills/dsh-go-guide/zh-02-models.md
+app/lib/l10n/parts/engine_en.arb
+app/lib/l10n/parts/engine_zh.arb
+app/lib/state/model_defaults_state.dart
+app/lib/ui/providers/new_chat_defaults_card.dart
+app/test/engine_settings/new_chat_defaults_test.dart
+app/test/providers/providers_golden_test.dart
+docs/guide/en/02-models.md
+docs/guide/zh/02-models.md

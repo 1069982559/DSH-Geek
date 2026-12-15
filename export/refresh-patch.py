@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git('read-tree', rev)
     for name in paths:
         p = src / name
-        if not name.startswith(('app/', 'packages/dsh_client/', 'packages/dsh_remote/', 'runtime/bridge/')) or p.resolve() != p or not p.is_file():
+        if not name.startswith(('app/', 'docs/guide/', 'packages/dsh_client/', 'packages/dsh_remote/', 'runtime/bridge/')) or p.resolve() != p or not p.is_file():
             sys.exit(f'Review missing or unsafe source: {name}')
         data = p.read_bytes()
         if b'\0' in data:

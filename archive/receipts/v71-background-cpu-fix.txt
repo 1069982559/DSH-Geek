@@ -34,7 +34,7 @@ Build:
 - phone-aot libapp.so e790ddc20ecd8feebc8266d5866d66f06f84202c479febfa9a2b6e0657bab97e.
 - frontend APK app-arm64-release.apk 327c34c9b639e85df6a353da5a216ca19e05543e2a6564e8fd80ec46b97930ba
   (274,208,326 B).
-- single APK single-apk/build/dsh-geek-0.1.1-arm64.apk (402,812,299 B):
+- single APK single-apk/build/dsh-geek-0.1.1-arm64.apk (402,812,309 B):
   68d26da16ff5551aee2065e35f0bb30d469bd52151d02676be59203844f67e7f
   (versionCode 71, versionName 0.1.1, minSdk 29, targetSdk 28).
 

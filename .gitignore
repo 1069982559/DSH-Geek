@@ -9,6 +9,8 @@ __pycache__/
 !/BUILDING.md
 !/archive/
 !/archive/**
+!/docs/
+!/docs/**
 !/README.en.md
 !/single-apk/
 !/single-apk/build.py

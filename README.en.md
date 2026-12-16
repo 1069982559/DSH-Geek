@@ -46,48 +46,19 @@ The trade-off is that DSH Geek must own this package name exclusively, so the wa
 
 ## DSH architecture
 
-DSH is a layered agent platform:
+DSH is a layered agent platform: clients connect to the engine over HTTP + WebSocket; the Cordis-based engine owns sessions, workspaces, tools, model routing, approvals and the official Web UI; tools and terminals execute in the host runtime. DSH Geek runs `dsh-termux` directly on a private Termux prefix with Bionic Node — no PRoot, VM or compatibility layer.
 
-```text
-Client (native Flutter / official DSH Web)
-        │  HTTP + WebSocket (DshClient / official Web protocol)
-        ▼
-DSH engine (Node.js / TypeScript)
-  ├─ sessions, workspaces, files, terminals, jobs and automation
-  ├─ model/provider routing, account and API keys
-  ├─ tool calls, approval policy and sandbox boundary
-  ├─ Cordis plugin kernel and bundle/plugin management
-  └─ official host-webserver + web-app
-        │  tools / child processes / PTYs
-        ▼
-Host runtime (Termux prefix + filesystem + shared storage)
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-en-dark.svg">
+    <img src="docs/architecture-en-light.svg" alt="DSH Geek architecture: Flutter UI and Kotlin host inside the Android app, connecting over loopback and NativeRPC to the DSH engine inside the Termux prefix" width="100%">
+  </picture>
+</p>
 
 - **Engine**: official `@deepseek-ai/dsh` implements the agent loop, session persistence (JSONL), workspaces, model routing, tools, approvals and plugin lifecycle on Cordis services.
-- **Protocol**: Flutter uses the pure-Dart `dsh_client` over local loopback HTTP/WebSocket; the same protocol connects to remote hosts. The official Web UI is served by the engine's `host-webserver` / `web-app`.
-- **Plugins**: model providers, tools, media, UI extensions, skills and subagents are mounted as Cordis plugins/bundles. DSH Geek adds only host-integration adaptations.
-
-DSH Geek's single-APK structure:
-
-```text
-┌──────────────────── Android app (com.termux · arm64) ─────────────────────┐
-│ Flutter UI (Dart / Riverpod)          │ Kotlin native host                │
-│  chat / sessions / files / settings    │  DirectHost, ProvisionRuntime,     │
-│  WebView                               │  Termux PTY/JNI, storage, installer│
-└───────────────┬────────────────────────┴───────────────┬───────────────────┘
-                │ local loopback HTTP/WebSocket          │ NativeRPC / PTY
-                ▼                                        ▼
-┌──────────────── Termux private prefix and HOME (com.termux) ──────────────┐
-│ Bash / Node 24 / pkg / git / Python / rg / jq / tmux / …                  │
-│ DSH engine (dsh-termux, geek-native profile)                              │
-│   ├─ official DSH services and Cordis plugins                             │
-│   ├─ @dsh-geek/native-rpc (host bridge)                                   │
-│   ├─ abwrap workspace-write sandbox                                       │
-│   └─ official DSH Web (127.0.0.1:43177)                                   │
-└───────────────────────────────────────────────────────────────────────────┘
-```
-
-Flutter renders the UI; Kotlin handles Android lifecycle, Termux prefix provisioning, PTYs, storage mapping and installers. The DSH engine runs as the app UID directly on Node inside the Termux prefix, without PRoot. Tools and Bash run inside the workspace boundary by default and need approval to escape it; after Android storage permission is granted, shared storage is exposed through `~/storage` symlinks.
+- **Protocol**: Flutter uses the pure-Dart `dsh_client` over local loopback HTTP/WebSocket; the same protocol connects to SSH remote hosts. The official Web UI is served by the engine's `host-webserver` / `web-app`.
+- **Plugins**: model providers, tools, media, UI extensions, skills and subagents are mounted as Cordis plugins/bundles; DSH Geek adds only host-integration adaptations (`@dsh-geek/native-rpc` and the abwrap sandbox).
+- **Single-APK host**: Flutter renders the UI; Kotlin handles Android lifecycle, Termux prefix provisioning, PTYs, storage mapping and installers. The engine runs as the app UID directly on Node inside the Termux prefix; tools and Bash stay inside the workspace boundary by default and need approval to escape it; after storage permission is granted, shared storage is exposed through `~/storage` symlinks.
 
 ## Download and install
 

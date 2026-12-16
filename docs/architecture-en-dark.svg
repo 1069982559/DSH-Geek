@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" role="img" aria-label="DSH Geek architecture diagram">
+<defs>
+<marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L9,4.5 L0,9 Z" fill="#88a2c9"/></marker>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.28"/></filter>
+</defs>
+<rect width="1000" height="660" rx="24" fill="#0b1220"/>
+<text x="40" y="42" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="20" font-weight="700" fill="#eaf0fb">DSH Geek · Architecture</text>
+<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#9fb1ce">Android ARM64 · v0.1.0</text>
+<rect x="30" y="64" width="940" height="170" rx="18" fill="#121c31" stroke="#2b3d5e" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="52" y="94" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#86a7ff">Android App · com.termux</text>
+<text x="948" y="94" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">Independently signed · cannot coexist with official Termux</text>
+<rect x="50" y="112" width="430" height="102" rx="14" fill="#1a2b4f" stroke="#2e4368" stroke-width="1"/>
+<text x="70" y="139" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#eaf0fb">Flutter UI</text>
+<text x="184" y="139" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">Dart / Riverpod</text>
+<text x="70" y="168" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#eaf0fb">Chat · Sessions · Workspace · Files · Settings · WebView</text>
+<text x="70" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#9fb1ce">MethodChannel · EventChannel</text>
+<rect x="520" y="112" width="430" height="102" rx="14" fill="#112e2d" stroke="#2e4368" stroke-width="1"/>
+<text x="540" y="139" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="15" font-weight="700" fill="#eaf0fb">Kotlin Native Host</text>
+<text x="694" y="139" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">DirectHost · ProvisionRuntime</text>
+<text x="540" y="168" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#eaf0fb">PTY/JNI · storage · installer · lifecycle</text>
+<text x="540" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#9fb1ce">DirectHost · ProvisionRuntime</text>
+<line x1="255" y1="238" x2="255" y2="268" stroke="#88a2c9" stroke-width="2.5" marker-end="url(#arr)"/>
+<line x1="745" y1="238" x2="745" y2="268" stroke="#88a2c9" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="270" y="257" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">Loopback HTTP + WebSocket · DshClient</text>
+<text x="760" y="257" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">NativeRPC · PTY</text>
+<rect x="30" y="276" width="940" height="354" rx="18" fill="#121c31" stroke="#2b3d5e" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="52" y="308" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#5eead4">Termux private prefix · $PREFIX / $HOME</text>
+<text x="948" y="308" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" fill="#9fb1ce">Bash · Node 24 · pkg / apt · Git · Python · rg · jq · tmux · OpenSSH</text>
+<rect x="50" y="326" width="900" height="222" rx="16" fill="#101b30" stroke="#2e4368" stroke-width="1.2"/>
+<text x="72" y="358" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="16" font-weight="700" fill="#eaf0fb">DSH Engine · dsh-termux</text>
+<text x="928" y="358" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" fill="#9fb1ce">official @deepseek-ai/dsh 0.3.0-rc.2 · Cordis · geek-native profile</text>
+<rect x="68" y="378" width="196" height="112" rx="12" fill="#16233d" stroke="#86a7ff" stroke-opacity="0.55" stroke-width="1.2"/>
+<rect x="68" y="378" width="196" height="4" rx="2" fill="#86a7ff"/>
+<text x="80" y="406" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#eaf0fb">Official DSH services</text>
+<text x="80" y="430" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">Sessions · Workspaces · Tools</text>
+<text x="80" y="450" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">Models · Skills · Subagents</text>
+<rect x="282" y="378" width="196" height="112" rx="12" fill="#16233d" stroke="#5eead4" stroke-opacity="0.55" stroke-width="1.2"/>
+<rect x="282" y="378" width="196" height="4" rx="2" fill="#5eead4"/>
+<text x="294" y="406" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#eaf0fb">@dsh-geek/native-rpc</text>
+<text x="294" y="430" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">Host bridge</text>
+<text x="294" y="450" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">NativeRPC / events</text>
+<rect x="496" y="378" width="196" height="112" rx="12" fill="#16233d" stroke="#fbbf5c" stroke-opacity="0.55" stroke-width="1.2"/>
+<rect x="496" y="378" width="196" height="4" rx="2" fill="#fbbf5c"/>
+<text x="508" y="406" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#eaf0fb">abwrap sandbox</text>
+<text x="508" y="430" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">workspace-write</text>
+<text x="508" y="450" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">approval to escape</text>
+<rect x="710" y="378" width="196" height="112" rx="12" fill="#16233d" stroke="#86a7ff" stroke-opacity="0.55" stroke-width="1.2"/>
+<rect x="710" y="378" width="196" height="4" rx="2" fill="#86a7ff"/>
+<text x="722" y="406" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#eaf0fb">@deepseek-ai/dsh-web-app</text>
+<text x="722" y="430" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">Official DSH Web UI</text>
+<text x="722" y="450" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="10.5" fill="#9fb1ce">127.0.0.1:43177</text>
+<text x="500" y="520" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">Native Bionic runtime · no PRoot · no VM · no compatibility layer</text>
+<rect x="50" y="566" width="900" height="42" rx="12" fill="#14223c" stroke="#2b3d5e" stroke-width="1"/>
+<text x="500" y="592" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12.5" fill="#eaf0fb">External: model APIs · OpenSSH remote hosts · shared storage /sdcard ↔ ~/storage</text>
+</svg>

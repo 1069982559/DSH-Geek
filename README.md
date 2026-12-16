@@ -46,48 +46,19 @@ Android 通过包名隔离应用数据和权限。Termux 的 bootstrap、`$PREFI
 
 ## DSH 总体架构
 
-DSH 本身是一个分层的 Agent 平台：
+DSH 是一个分层的 Agent 平台：客户端通过 HTTP + WebSocket 连接引擎；引擎基于 Cordis 插件内核，负责会话、工作区、工具、模型路由、审批和官方 Web 界面；工具与终端在宿主运行时中执行。DSH Geek 直接使用 Termux 私有 prefix 和 Bionic Node 运行 `dsh-termux`，不引入 PRoot、虚拟机或兼容层。
 
-```text
-客户端（原生 Flutter / 官方 DSH Web）
-        │  HTTP + WebSocket（DshClient / 官方 Web 协议）
-        ▼
-DSH 引擎（Node.js / TypeScript）
-  ├─ 会话、工作区、文件、终端、任务与自动化
-  ├─ 模型与 Provider 路由、账号/API Key
-  ├─ 工具调用、权限审批、沙箱边界
-  ├─ Cordis 插件内核与 Bundle/插件管理
-  └─ 官方 host-webserver + web-app
-        │  工具/子进程/PTY
-        ▼
-宿主运行时（Termux prefix + 文件系统 + 外部存储）
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-zh-dark.svg">
+    <img src="docs/architecture-zh-light.svg" alt="DSH Geek 架构图：Android 应用内的 Flutter UI 与 Kotlin 宿主，通过回环协议和 NativeRPC 连接 Termux prefix 内的 DSH 引擎" width="100%">
+  </picture>
+</p>
 
-- **引擎层**：官方 `@deepseek-ai/dsh` 负责任务循环、会话持久化（JSONL）、工作区、模型路由、工具系统、审批和插件生命周期；基于 Cordis 提供服务与插件装配。
-- **协议层**：Flutter 使用纯 Dart 的 `dsh_client` 通过本机回环 HTTP/WebSocket 连接引擎；同一套协议也可连接远程主机。官方 Web UI 由引擎自带的 `host-webserver` / `web-app` 提供。
-- **插件层**：模型渠道、工具、媒体能力、界面扩展、技能和子代理等以 Cordis 插件/Bundle 形式挂载；DSH Geek 只增加与宿主集成相关的适配插件。
-
-DSH Geek 的单 APK 结构：
-
-```text
-┌──────────────────── Android 应用（com.termux · arm64）────────────────────┐
-│ Flutter UI（Dart / Riverpod）          │ Kotlin 原生宿主                  │
-│  聊天 / 会话 / 文件 / 设置 / WebView    │  DirectHost、ProvisionRuntime、    │
-│                                        │  Termux PTY/JNI、存储、安装器      │
-└───────────────┬────────────────────────┴───────────────┬──────────────────┘
-                │ 本机回环 HTTP/WebSocket                │ NativeRPC / PTY
-                ▼                                        ▼
-┌──────────────── Termux 私有 prefix 与 HOME（com.termux）──────────────────┐
-│ Bash / Node 24 / pkg / git / Python / rg / jq / tmux / …                  │
-│ DSH 引擎（dsh-termux，geek-native profile）                                │
-│   ├─ 官方 DSH 核心服务与 Cordis 插件                                       │
-│   ├─ @dsh-geek/native-rpc（宿主桥接）                                      │
-│   ├─ abwrap workspace-write 沙箱                                          │
-│   └─ 官方 DSH Web（127.0.0.1:43177）                                       │
-└───────────────────────────────────────────────────────────────────────────┘
-```
-
-Flutter 负责交互界面，Kotlin 负责 Android 生命周期、Termux prefix 准备、PTY、存储映射和安装；DSH 引擎以应用自身 UID 在 Termux prefix 中直接运行 Node，不经过 PRoot。工具和 Bash 默认在工作区边界内执行，越权操作走审批；手机共享存储在获得系统授权后通过 `~/storage` 符号链接暴露给终端和引擎。
+- **引擎层**：官方 `@deepseek-ai/dsh` 负责任务循环、会话持久化（JSONL）、工作区、模型路由、工具系统、审批和插件生命周期，基于 Cordis 服务与插件装配。
+- **协议层**：Flutter 使用纯 Dart 的 `dsh_client` 通过本机回环 HTTP/WebSocket 连接引擎；同一套协议也可连接 SSH 远程主机。官方 Web UI 由引擎自带的 `host-webserver` / `web-app` 提供。
+- **插件层**：模型渠道、工具、媒体、界面扩展、技能和子代理以 Cordis 插件/Bundle 形式挂载；DSH Geek 只增加宿主集成适配（`@dsh-geek/native-rpc` 与 abwrap 沙箱）。
+- **单 APK 宿主**：Flutter 负责交互，Kotlin 负责 Android 生命周期、Termux prefix 准备、PTY、存储映射和安装。DSH 引擎以应用自身 UID 在 Termux prefix 中直接运行 Node；工具和 Bash 默认受工作区边界约束，越权操作走审批；授权后共享存储通过 `~/storage` 符号链接暴露给终端和引擎。
 
 ## 下载与安装
 

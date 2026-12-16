@@ -75,6 +75,10 @@ archive/receipts/v67-dsh-geek-cleanup.txt
 archive/receipts/v68-dsh-geek-rename.txt
 archive/receipts/v69-brand-removal.txt
 archive/single-apk-README.md
+docs/architecture-en-dark.svg
+docs/architecture-en-light.svg
+docs/architecture-zh-dark.svg
+docs/architecture-zh-light.svg
 export/geek.patch
 export/make-export.sh
 export/refresh-patch.py

@@ -1,0 +1,47 @@
+DSH Geek 0.1.1 — background idle CPU and native stream leak fix
+==============================================================
+
+Root cause:
+- Engine `account/watch` emits typed frames `{type, state}`; the app passed
+  the outer frame to `AccountView.fromJson`, throwing DshProtocolException on
+  every subscription. AccountController._recover then called
+  account/getState + account/getProfile (Platform users/current fetch) and
+  resubscribed with backoff clamped at 30 s forever.
+- Clearing _profileIdentityGeneration on each snapshot made read-list
+  identity flip null -> non-null every cycle, refetching listBundles,
+  workspace/follow (x2), session/list and session/modelCatalog and triggering
+  a Flutter GC burst every ~30 s.
+- @dsh-geek/native-rpc registered only transport.onRequest, so app
+  notifications geek/stream/cancel|end|send were dropped; engine streams
+  Map grew monotonically (248 entries, +3 per 30 s).
+
+Changes:
+- app/lib/state/account_api.dart: unwrap `{type, state}` in
+  DshAccountApi.watch (accept legacy raw state too).
+- app/lib/state/account_state.dart: keep _profileIdentityGeneration on
+  same-generation signed-in snapshots with a retained profile.
+- single-apk/native-rpc/lib/index.js: dispatch geek/* notifications through
+  transport.onNotification to geekRequest.
+- Version bump to 0.1.1+71 (versionCode 71): pubspec, build.gradle.kts,
+  rk-compile.sh, single-apk/build.py, READMEs, architecture SVGs, release
+  notes/update.json/SHA256SUMS.
+- export/upstream-files + export/geek.patch refreshed with the two new
+  changed Dart files (2629 entries).
+
+Build:
+- RK kernel (DSH_APP_VERSION=0.1.1+71): app.dill
+  d6a6b6e7dcb56dd422f02bdfd22a3c4ae361ff844965f0ed625626ea43d369ab.
+- phone-aot libapp.so e790ddc20ecd8feebc8266d5866d66f06f84202c479febfa9a2b6e0657bab97e.
+- frontend APK app-arm64-release.apk 327c34c9b639e85df6a353da5a216ca19e05543e2a6564e8fd80ec46b97930ba
+  (274,208,326 B).
+- single APK single-apk/build/dsh-geek-0.1.1-arm64.apk (402,812,299 B):
+  68d26da16ff5551aee2065e35f0bb30d469bd52151d02676be59203844f67e7f
+  (versionCode 71, versionName 0.1.1, minSdk 29, targetSdk 28).
+
+test1 verification (Android 15 arm64, in-place upgrade 0.1.0 -> 0.1.1):
+- Installed over previous build; versionCode=71 versionName=0.1.1; embedded
+  AppInfo version string `0.1.1+71`; sign-in credentials preserved.
+- 60-120 s idle CPU: 43 ticks / 61.95 s (~0.69% single core), down from
+  973 ticks (~15.8%) on 0.1.0; Node PSS 177,804 kB (was ~200 MB), node
+  threads 11 / fds 20, app threads 67 / fds 217 (was 94 / 317).
+- No 30 s fetch/GC/RPC burst; engine stream count no longer grows.

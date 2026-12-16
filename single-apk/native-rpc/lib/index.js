@@ -649,6 +649,12 @@ function apply(ctx, config) {
     if (method === 'shutdown') setImmediate(disposeAndExit)
     return result
   })
+  transport.onNotification((method, params) => {
+    if (typeof method !== 'string' || !method.startsWith('geek/')) return
+    void Promise.resolve()
+      .then(() => geekRequest(method, params))
+      .catch(() => {})
+  })
   ctx.effect(() => {
     transport.start()
     return async () => {

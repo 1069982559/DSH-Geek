@@ -5,7 +5,7 @@
 </defs>
 <rect width="1000" height="660" rx="24" fill="#0b1220"/>
 <text x="40" y="42" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="20" font-weight="700" fill="#eaf0fb">DSH Geek · Architecture</text>
-<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#9fb1ce">Android ARM64 · v0.1.0</text>
+<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#9fb1ce">Android ARM64 · v0.1.1</text>
 <rect x="30" y="64" width="940" height="170" rx="18" fill="#121c31" stroke="#2b3d5e" stroke-width="1.5" filter="url(#shadow)"/>
 <text x="52" y="94" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#86a7ff">Android App · com.termux</text>
 <text x="948" y="94" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#9fb1ce">Independently signed · cannot coexist with official Termux</text>

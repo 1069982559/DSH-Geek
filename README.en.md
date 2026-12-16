@@ -6,7 +6,7 @@
 
 DSH Geek is a **DSH (DeepSeek Harness) application built for Android**. It is not just an Android agent client — it can also be used directly as **Termux**, with a built-in terminal, Bash, Node, and the full Termux package ecosystem.
 
-Current public mainline version: **0.1.0** (ARM64 · Android 10+).
+Current public mainline version: **0.1.1** (ARM64 · Android 10+).
 
 [Download latest](https://github.com/1069982559/DSH-Geek/releases/latest) · [Adaptation status](ADAPTATION.md) · [Build from source](BUILDING.md)
 
@@ -62,9 +62,9 @@ DSH is a layered agent platform: clients connect to the engine over HTTP + WebSo
 
 ## Download and install
 
-- Current version: **0.1.0**
+- Current version: **0.1.1**
 - Platform: **Android 10+ (API 29+)**, **arm64-v8a**
-- Release assets: `dsh-geek-0.1.0-arm64.apk`, `SHA256SUMS`, `update.json`
+- Release assets: `dsh-geek-0.1.1-arm64.apk`, `SHA256SUMS`, `update.json`
 - Internet access is required on first launch to provision the Termux packages and runtime.
 - Again: **back up and uninstall official Termux before installing**; DSH Geek and official Termux cannot coexist.
 

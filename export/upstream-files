@@ -2627,3 +2627,5 @@ tooling/whale-island/src/main.js
 tooling/whale-island/src/materials.js
 tooling/whale-island/src/plaque_relief.js
 tooling/whale-island/src/whale_and_props.js
+app/lib/state/account_api.dart
+app/lib/state/account_state.dart

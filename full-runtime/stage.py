@@ -10,9 +10,9 @@ import tempfile
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parent / 'dsh-go'
+REPO = HERE.parent / 'dsh-geek'
 SRC = Path(os.environ['PREFIX']) / 'lib/dsh-termux'
-BRIDGE = REPO / 'runtime/bridge/dsh-go-bridge'
+BRIDGE = REPO / 'runtime/bridge/dsh-geek-bridge'
 APK = HERE.parent / 'g1/build/DSH-Geek-G1-com.dshtermux.apk'
 BUILD = HERE / 'build'
 NATIVE = '''libandroid-support.so libc++_shared.so libcares.so libcrypto.3.so libdshbash.so
@@ -30,8 +30,8 @@ SKIP = {'test', 'tests', '__tests__', 'fixture', 'fixtures', 'coverage', 'exampl
         'bench', 'benchmark', 'docs', '__mocks__', '__snapshots__', 'prebuilds'}
 SEAM_PATCH = HERE / 'session-deletion-rc5.diff'
 SEAM_PINS = HERE / 'session-deletion-rc5-pins.json'
-SEAM_COMPANION = HERE / 'dsh-go-deletion.mjs'
-SEAM_PACKAGE = 'node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs'
+SEAM_COMPANION = HERE / 'dsh-geek-deletion.mjs'
+SEAM_PACKAGE = 'node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-geek-deletion.mjs'
 
 
 def digest(path):
@@ -106,8 +106,8 @@ def restricted_bridge():
     cut('const CAPABILITIES', 'const ORIGINAL', 'const CAPABILITIES = ["inventory", "occupancy", "native-ui", "native-stream", "plugin-config", "session-deletion", "workspace-write"];\n')
     cut('  // Native plugin protocol:', '  ctx.inject(["webServer"]', '''  // Native plugin protocol: only the service and usage the app's UI needs.
   const native = new NativeCore(ctx, effectiveLimits(options.native), VERSION);
-  ctx.effect(() => () => native.dispose(), "dsh-go-bridge: native core");
-  ctx.provide("dshGo", native.service);
+  ctx.effect(() => () => native.dispose(), "dsh-geek-bridge: native core");
+  ctx.provide("dshGeek", native.service);
   const usage = createUsage();
   ctx.on('session/event', (session, event) => usage.observe(event));
   ctx.on("internal/plugin", () => native.markDirty());
@@ -118,8 +118,8 @@ def restricted_bridge():
     cut('    const getSpeechRoutes', '    const handler = async', '''    webCtx.effect(() => () => {
       webDisposed = true;
       pluginConfig = undefined;
-    }, "dsh-go-bridge: plugin config");
-    webCtx.effect(() => () => nativeRoutes.dispose(), "dsh-go-bridge: native routes");
+    }, "dsh-geek-bridge: plugin config");
+    webCtx.effect(() => () => nativeRoutes.dispose(), "dsh-geek-bridge: native routes");
     webCtx.effect(() => webCtx.webServer.registerUpgrade({
       path: STREAM_PATH,
       handler: (req, socket, head) => {
@@ -130,7 +130,7 @@ def restricted_bridge():
         }
         nativeRoutes.upgrade(req, socket, head);
       },
-    }), "dsh-go-bridge: native stream");
+    }), "dsh-geek-bridge: native stream");
 
 ''')
     cut('      if (path === `${PREFIX}/v1/usage', '      if (path === `${SESSIONS_ROOT}')
@@ -197,7 +197,7 @@ def stage(tmp):
             if name == 'package.json':
                 # The web profile resolves bare plugin names from declared installation dependencies.
                 manifest = json.loads(data)
-                manifest['dependencies']['dsh-go-bridge'] = json.loads((BRIDGE / 'package.json').read_bytes())['version']
+                manifest['dependencies']['dsh-geek-bridge'] = json.loads((BRIDGE / 'package.json').read_bytes())['version']
                 data = json.dumps(manifest).encode()
             if name == GUARD:
                 data = guard
@@ -217,10 +217,10 @@ def stage(tmp):
                 manifest['dsh'].pop('bundle')
                 manifest['exports'].pop('./companion/full-context')
                 data = json.dumps(manifest).encode()
-            put('node_modules/dsh-go-bridge/' + name, data)
+            put('node_modules/dsh-geek-bridge/' + name, data)
         for p in sorted((BRIDGE / 'lib/native').glob('*.js')):
-            put('node_modules/dsh-go-bridge/lib/native/' + p.name, p.read_bytes())
-        put('node_modules/dsh-go-bridge/lib/usage.js', (BRIDGE / 'lib/usage.js').read_bytes())
+            put('node_modules/dsh-geek-bridge/lib/native/' + p.name, p.read_bytes())
+        put('node_modules/dsh-geek-bridge/lib/usage.js', (BRIDGE / 'lib/usage.js').read_bytes())
         put(SEAM_PACKAGE, overlay[SEAM_PACKAGE])
         for n in ['owner.cjs', 'workbench.yml']:
             put(n, (HERE / n).read_bytes())

@@ -9,7 +9,7 @@ if (home === '' || home === '/' || !existsSync(join(home, 'profiles'))) {
   throw new Error('usage: node install-profile.mjs <DSH_HOME> (with profiles/)')
 }
 const profile = join(home, 'profiles', 'geek-native')
-const packageDir = join(profile, 'node_modules', '@dsh-go', 'native-rpc')
+const packageDir = join(profile, 'node_modules', '@dsh-geek', 'native-rpc')
 mkdirSync(dirname(packageDir), { recursive: true })
 mkdirSync(profile, { recursive: true })
 if (existsSync(packageDir)) rmSync(packageDir, { recursive: true, force: true })

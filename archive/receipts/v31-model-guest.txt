@@ -1,0 +1,136 @@
+# v31 model selection, thinking effort and custom channel
+
+Date: 2026-12-10
+Guest: Cuttlefish test1, Android 15/API 35, arm64, primary user 0, SELinux enforcing.
+APK: DSH-Geek-single-v30-package-approval.apk
+SHA-256: 034afa55f82b066a016d3a5d5e97baa77d0e61345620b0193bf5a182096cd3c7
+Frontend: the existing v30 Flutter AOT. No APK was rebuilt for v31.
+
+The temporary DeepSeek key was entered through Account → DeepSeek API Key and
+left in place at the user's request for follow-up tests. Its value is not
+recorded in this receipt or in the repository.
+
+## Provider catalog and UI
+
+`GET https://api.deepseek.com/models` returned two routes:
+
+- `deepseek-flash` (DeepSeek-V4.1-Flash): 1,048,576 context, efforts
+  `low`/`high`/`max`, default `high`.
+- `deepseek-v4-pro` (DeepSeek-V4-Pro): 1,048,576 context, efforts
+  `low`/`high`/`max`, default `high`.
+
+After saving the key, Models reported `1 provider · 1 ready`. The model sheet
+offered `V4.1 Flash` and `V4 Pro`; the effort bar offered Off/Low/High/Max.
+The API model list itself does not list `off` or `medium`; only Low was used
+for the live turns below.
+
+## Last-choice default, model switch and effort
+
+1. Opened **Models → New chat defaults**, selected **V4 Pro + Max**, and saved.
+   The card displayed `DeepSeek-V4-Pro · Max`.
+2. **New chat** inherited the choice; the composer chip read
+   `Model: V4 Pro, Thinking effort Max`.
+3. Sent one real turn. UI: 9.8 sec, 1 step, 10K tokens, 90 tokens/sec.
+   The session file recorded:
+
+   ```
+   "modelSelection": {
+     "lastUsed": {
+       "provider": "deepseek-official",
+       "model": "deepseek-v4-pro",
+       "reasoningEffort": "max"
+     },
+     "pending": null
+   }
+   ```
+
+   Session `session-279bfe6d-16f0-4099-9d6b-124d6e062d5c`, turn 1:
+   9,779 input / 251 output tokens, 8,946 ms LLM, 6,154 ms TTFT.
+4. Opened the in-chat model sheet, switched to **V4.1 Flash + Low** and sent a
+   second turn. UI: 1.9 sec, 1 step, 11.3K tokens, 208 tokens/sec.
+   The same session recorded `deepseek-official / deepseek-flash / low` and
+   turn 2 used 11,221 input / 128 output tokens in 1,665 ms LLM.
+5. Returned to Models: the default card now showed
+   `DeepSeek-V4.1-Flash · Low`. A new chat inherited `V4.1 Flash / Low`.
+
+This engine only supports a **last-choice** default. The card explicitly says
+fixed defaults are not supported, and the engine does not confirm a save on
+switch. That is the engine's current model-default behavior, not an untested
+Flutter path.
+
+## Custom OpenAI-compatible channel
+
+Added a custom provider through **Models → Add provider**:
+
+- Name: `DeepSeekCustom`
+- Protocol: OpenAI
+- Base URL: `https://api.deepseek.com/v1`
+- API Key: the same retained test key
+- **Fetch models** discovered 2 routes; both were added.
+- **Save** returned to Models with `2 providers · 2 ready`.
+
+The detail page showed `Ready · api.deepseek.com` and
+`Test connection → Connected · Listed 2 models`.
+
+A new chat selected the custom channel **DeepSeekCustom → V4.1 Flash → Low**.
+The real turn completed in 3.3 sec, 1 step, 9.8K tokens, 367 tokens/sec. Its
+session `session-f75ee9cd-680b-4a00-9180-de50d1d064c6` recorded:
+
+```
+"modelSelection": {
+  "lastUsed": {
+    "provider": "custom-deepseekcustom",
+    "model": "deepseek-flash",
+    "reasoningEffort": "low"
+  },
+  "pending": null
+}
+```
+
+The turn used 9,700 input / 77 output tokens in 2,562 ms LLM and 2,352 ms
+TTFT. This is an actual request through the custom route, not only a health
+check.
+
+Residual UI behavior: discovery gave the custom models the generic
+`text + image` input and `off/low/medium/high` effort defaults. Only `low` was
+exercised; custom V4 Pro vision and the `off`/`medium` values were not tested.
+The API catalog lists `low/high/max` for both DeepSeek models.
+
+## Restart and re-provision persistence
+
+- **Engine Restart** brought the engine back as
+  `Running · 127.0.0.1:40251` with new Node PIDs. Models still reported
+  `2 providers · 2 ready`, the masked key was present, and the last choice was
+  still `DeepSeek-V4.1-Flash · Low`.
+- Removed `$PREFIX/lib/dsh-termux`, stopped the engine, force-stopped and
+  reopened the app, and tapped **Start engine**. The prefix and both Node
+  processes were recreated. The key remained in
+  `~/.local/share/dsh-geek/engine/.credentials.yaml` (`refs: DEEPSEEK_API_KEY`),
+  Models reported `1 provider · 1 ready` after the custom channel had been
+  deleted, and a new chat still inherited `V4.1 Flash / Low`.
+- The re-provisioned tree still contained the v30 patches:
+  `standard.patch.yml` line 117 `persistent-shell`,
+  `dsh-tool-bash/lib/index.js` line 401 `geekApprovePackageInstall`, and the
+  package-approval `approvedMode` branch at line 727. The full installation
+  phase log was not retained after the app restarted; the recreated prefix and
+  the patched files were verified directly.
+
+## Deleting the custom channel
+
+Opened `DeepSeekCustom → Delete provider` and confirmed. Models returned to
+`1 provider · 1 ready`; the custom route was gone from the model sheet. The
+last-choice default still pointed at the deleted
+`custom-deepseekcustom / deepseek-flash` and showed:
+
+`This model or thinking effort is no longer available. Choose again.`
+
+Selecting the official `V4.1 Flash / Low` and saving restored the default. The
+delete dialog warns that chats using the provider will need another model.
+
+## Not covered
+
+- Fixed default models (the engine supports last choice only).
+- `off` and `medium` custom efforts, custom V4 Pro vision input.
+- npm/pnpm package installation approval (the v30 gate covers system package
+  managers only); this remains a prerequisite for the plugin round.
+- A dedicated Flutter model/approval card or any other APK rebuild.

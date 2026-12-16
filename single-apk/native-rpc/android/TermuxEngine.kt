@@ -36,7 +36,7 @@ internal class TermuxEngine {
         // origin and the browser launch URL; the geek-native profile binds its
         // loopback webserver there and publishes its authenticated launch token
         // to web-token.txt once the web surface has settled.
-        val tokenFile = File(File(DirectHost.storage(context), "home/.local/share/dsh-go/engine"), "web-token.txt")
+        val tokenFile = File(File(DirectHost.storage(context), "home/.local/share/dsh-geek/engine"), "web-token.txt")
         var token = "native"
         val deadline = System.currentTimeMillis() + 15_000
         while (!closed && System.currentTimeMillis() < deadline) {

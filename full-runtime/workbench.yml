@@ -19,5 +19,5 @@
       read-only: { sandbox: read-only, approval: ask }
       workspace-write: { sandbox: workspace-write, approval: ask }
 - insert:
-    - id: dsh-go-bridge
-      name: dsh-go-bridge
+    - id: dsh-geek-bridge
+      name: dsh-geek-bridge

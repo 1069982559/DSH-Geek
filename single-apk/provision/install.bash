@@ -256,7 +256,7 @@ if [[ -n ${DSH_SEAM_TAR:-} ]]; then
     tar -xzf "$DSH_SEAM_TAR" -C "$pkg"
     cat "$pkg/append.patch.yml" >> "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
     rm -f -- "$pkg/append.patch.yml"
-    grep -q 'dsh-go-bridge' "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
+    grep -q 'dsh-geek-bridge' "$pkg/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml"
     # JSONL session publication uses rename on Android; assert the import is present.
     jsonl=$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
     grep -q 'realpath, rename, rm' "$jsonl"
@@ -264,8 +264,8 @@ fi
 
 phase 'runtime check'
 [[ $(node -p 'require(process.argv[1]).name+":"+require(process.argv[1]).version' "$pkg/package.json") == "dsh-termux:$v" ]]
-test -f "$pkg/node_modules/dsh-go-bridge/lib/index.js"
-test -f "$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs"
+test -f "$pkg/node_modules/dsh-geek-bridge/lib/index.js"
+test -f "$pkg/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/dsh-geek-deletion.mjs"
 mkdir "$stage/check-home"
 HOME="$stage/check-home" DSH_TELEMETRY_DISABLED=1 node "$pkg/lib/bin.js" --version
 phase publish

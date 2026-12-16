@@ -23,12 +23,12 @@
     trustedHosts: []
 - id: sandbox
   config:
-    runnerCommand: !!js "[process.env.DSH_HOME + '/profiles/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap']"
+    runnerCommand: !!js "[process.env.DSH_HOME + '/profiles/geek-native/node_modules/@dsh-geek/native-rpc/bin/abwrap']"
     runnerFailureSignatures:
       - 'abwrap: '
 - insert:
     - id: geek-native-rpc
-      name: '@dsh-go/native-rpc'
+      name: '@dsh-geek/native-rpc'
       inject: [sdkAppStartup, loader]
       config:
         maxTokensAsSuccess: true

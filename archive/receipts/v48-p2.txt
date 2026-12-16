@@ -1,0 +1,118 @@
+v48 P2 acceptance — 2026-12-13
+
+Build
+- APK: single-apk/build/DSH-Geek-single-v48-launch-env.apk
+- Size: 489,315,020 bytes
+- SHA-256: ce11b65e3c52217bbd0dc4ccbf58da58c29d8f432f003e6d9a0f347ac6a32cd2
+- VersionCode 48; same guest signer as v47; upgraded in place on test1.
+- Change: assets/termux-engine.js reads <workspace>/launch.env at engine start.
+  Comments and malformed lines are ignored; HOME, PREFIX, PATH, SHELL, TMPDIR,
+  TERM, DSH_HOME, DSH_AGENTS_HOME and DSH_TELEMETRY_DISABLED cannot be overridden.
+
+P2-1 Conversation commands and message actions
+- Slash palette: typing `/` in a session listed New chat, Model, Compact,
+  Permission, Plan, Goal; `/new` executed and returned to a new empty AI chat.
+- @ reference: in a session, `@` listed Folder docs/, File mention-test.txt and
+  chats. Picking mention-test.txt inserted a chip; the sent user bubble showed
+  "File: mention-test.txt REF".
+- Queue: while SLOWSTREAM was generating, sending QUEUED-TWO produced a queued
+  row with "Steer · Next step", "Send now" and "Undo".
+- Withdraw: tapping Undo removed the queued row and put QUEUED-TWO back in the
+  composer while the original stream was still generating.
+- Steer: sending STEER-ONE during generation inserted it as a user message
+  without ending the running turn.
+- Interrupt and send: long-pressing Send opened the send-mode sheet with Steer,
+  Interrupt and send, Queue. Choosing Interrupt and send stopped the VERYLONG
+  turn at 51 s; its row shows "Interrupted", and INTERRUPT-THREE started a new
+  turn.
+- Regenerate and versions: Regenerate produced version 2/2; Previous reply
+  version switched to 1/2 and Next reply version back to 2/2.
+- Edit and resend: long-press a user bubble > Edit and resend filled the
+  composer, "Editing. Send to save a new version."; changing it to
+  STEER-ONE-EDITED and sending produced version 3/3.
+- Draft: DRAFT-KEEP survived switching to another chat, switching back, and an
+  app force-stop/relaunch.
+- Quote: long-press > Quote put "Quote: SLOW-A SLOW-B SLOW-C SLOW-D" and a
+  Remove quote control above the composer.
+- Stop: covered by the P1 receipt; current Stop control remains.
+
+P2-2 Markdown, tables, tool cards and trajectory
+- MARKDOWN-TEST rendered a heading, bold/italic/inline code, link, bullets,
+  numbered list, blockquote, dart code block, a Name/Value table and a math
+  formula.
+- TOOLTEST showed "Completed · 1 tool call"; expanding it showed
+  "Read mention-test.txt". The turn trajectory sheet showed Model, Tools,
+  Thinking, the Read step, input/cache/output and first-token time.
+
+P2-3 File media preview
+- Files > preview: preview-test.png opened with Save to Photos/Share/More;
+  preview-test.pdf rendered Page 1 ("P2 PDF PREVIEW"), 1 page; preview-test.wav
+  opened a player at 0:02; preview-test.mp4 opened a video player at 0:02 with
+  Open in another app.
+
+P2-4 Workspace grouping and removal
+- Added ~/workspace, opened Manage workspaces, created group P2Group and
+  assigned the workspace to it.
+- Remove workspace confirmed "Folder and chats stay"; the manage list became
+  "No workspaces yet" while the workspace directory and its files remained on
+  disk.
+
+P2-5 Share link lifecycle
+- Created a 30-day link: go.chimneys.ai/c/QWYs5es1OA, "Expires Jan 12, 2027".
+  A 7-day link: go.chimneys.ai/c/2wKgJdksUn, "Expires Dec 20".
+- External receiver: the full link was loaded in org.chromium.webview_shell;
+  the page rendered the replay, model/turn metadata, TOOLTEST, tool card and
+  P2-TOOL-CARD-OK.
+- Delete: My shared links > Delete stopped the link immediately in the app.
+  Reloading the same external URL then showed "This link has expired or was
+  deleted".
+- Wall-clock 7-day expiry was not waited; the deleted-link receiver path and
+  the expiry labels/options were verified. The worker maps both expired and
+  deleted ciphertext to the same missing-content state.
+
+P2-6 SSH private key, host key and network recovery
+- Added p2-ssh (root@192.168.31.222) with an Ed25519 private key imported from
+  /sdcard/Download/ssh-test-key.txt; first trust showed
+  ED25519 SHA256:wHPk3Dk2VgTEbvZ4VX9C89bYTWeQXv0LAfdXTjwq0Mg.
+- The key authenticated, managed DSH started on the host and the remote official
+  DSH Web loaded.
+- Host-key change: replaced the host ed25519 key; the app reported
+  "Host fingerprint changed. Disconnected." with
+  SHA256:Br0NnIQO37f8lJObF2p2oEt88tWH2AW70kW9JsFy9nA. Restoring the original
+  key and reopening loaded the remote page again.
+- Network: blocking 192.168.31.222 produced "192.168.31.222:22 isn't
+  responding"; unblocking and tapping the host again reconnected and loaded
+  the remote page. Manual reconnect is accepted as the intended behavior for this build.
+
+P2-7 Auto-start, notifications, OEM keep-alive and launch environment
+- Auto-start was off by default on this low-tier device; enabling "Start when
+  DSH Geek opens" survived a force-stop/relaunch and showed "Starting" then the
+  running engine.
+- After granting POST_NOTIFICATIONS, the ongoing Local DSH engine notification
+  appeared. A background SLOWSTREAM turn posted "[DSH] Mock title — Completed ·
+  SLOW-A ... SLOW-H" in the notification shade.
+- Background running page lists silent-audio and coarse-location protection,
+  the "Engine running" notification, lock-in-recents, and OEM guidance for
+  vivo/iQOO, Xiaomi/Redmi, Huawei/Honor, OPPO/OnePlus/realme and Samsung.
+- Custom env: workspace/launch.env containing P2_LAUNCH_ENV=READY-48 was read at
+  engine start; /proc/<engine>/environ contained P2_LAUNCH_ENV=READY-48, HOME
+  stayed /data/data/com.termux/files/home, and malformed/reserved entries were
+  ignored. Users can create/edit this file from Files.
+
+P2-8 Phone control real-device regression
+- Real phone: Xiaomi 22041216C (xaga), Android 15 / SDK 35, 1080x2460.
+- android-control-mcp 0.4.2 with DSH_PHONE_BACKEND=root:
+  phone_backend_status = root true, adbKeyboard true; phone_info = expected
+  model/device/screen; phone_ui_dump listed Settings nodes; phone_tap opened
+  the Settings search field; phone_text sent 中文输入测试 via adbkeyboard and
+  the EditText read back exactly 中文输入测试; phone_screenshot wrote a PNG;
+  phone_key back and phone_open_app returned to Termux.
+- test1 (Cuttlefish) continues to cover wireless ADB auto-discovery, Shizuku
+  rish (uid 0) and the same ADBKeyboard path. A real-device Shizuku run and a
+  real-device wireless-ADB pairing run were not repeated in this round.
+
+Open follow-ups
+- Add an in-app editor/link for workspace/launch.env (currently edited from
+  Files).
+- Real-device wireless pairing and Shizuku regression when a second phone is
+  available.

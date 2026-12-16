@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '65')
-    root.set(NS+'versionName', '1.7.8+65')
+    root.set(NS+'versionCode', '70')
+    root.set(NS+'versionName', '0.1.0')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -168,7 +168,7 @@ def build(w, host):
             name = 'lib/arm64-v8a/'+lib
             z.writestr(ZipInfo(name), t.read(name), ZIP_DEFLATED, compresslevel=1)
         helper = g.read('assets/termux-engine.js')
-        if hashlib.sha256(helper).hexdigest() != '3a518f96aedd3402848d970ad3852d5e167c1c5fd578e44035a425a69e1f6365':
+        if hashlib.sha256(helper).hexdigest() != '931424fdd1f55b2f49f7b9ea2881064329b319fa491ce07a30e634504d271add':
             raise ValueError('Unexpected V17 Termux helper')
         # The pinned image store uses objects/, not file-objects/. Keep the same
         # private-root, no-clobber publication and stock digest verification.
@@ -218,11 +218,11 @@ def build(w, host):
         for source, name in [
             (ROOT/'native-rpc/profile/package.json', 'package.json'),
             (ROOT/'native-rpc/profile/cordis.patch.yml', 'cordis.patch.yml'),
-            (ROOT/'native-rpc/package.json', 'node_modules/@dsh-go/native-rpc/package.json'),
-            (ROOT/'native-rpc/lib/index.js', 'node_modules/@dsh-go/native-rpc/lib/index.js'),
-            (ROOT/'native-rpc/bin/abwrap', 'node_modules/@dsh-go/native-rpc/bin/abwrap'),
-            (ROOT/'native-rpc/third_party/abwrap/LICENSE', 'node_modules/@dsh-go/native-rpc/third_party/abwrap/LICENSE'),
-            (ROOT/'native-rpc/third_party/abwrap/NOTICE.md', 'node_modules/@dsh-go/native-rpc/third_party/abwrap/NOTICE.md'),
+            (ROOT/'native-rpc/package.json', 'node_modules/@dsh-geek/native-rpc/package.json'),
+            (ROOT/'native-rpc/lib/index.js', 'node_modules/@dsh-geek/native-rpc/lib/index.js'),
+            (ROOT/'native-rpc/bin/abwrap', 'node_modules/@dsh-geek/native-rpc/bin/abwrap'),
+            (ROOT/'native-rpc/third_party/abwrap/LICENSE', 'node_modules/@dsh-geek/native-rpc/third_party/abwrap/LICENSE'),
+            (ROOT/'native-rpc/third_party/abwrap/NOTICE.md', 'node_modules/@dsh-geek/native-rpc/third_party/abwrap/NOTICE.md'),
         ]:
             z.write(source, 'assets/single-apk/geek-native/' + name, ZIP_DEFLATED)
     sp.run([ALIGN, '-f', '4', apk, aligned], check=True)
@@ -236,9 +236,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='65'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='70'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'DSH-Geek-v65.apk'
+    dest = OUT/'dsh-geek-0.1.0-arm64.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -248,10 +248,10 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '6f845b117082f55cd143ac891a0032979950c6d1d22416a41b2d7e727ea8ac10')
-    check(ROOT/'seam.tar.gz', 'eb6feaf2b568a544dd3d05fcf2a7e93e1b19ac93f99e69e7f07029d62a515472')
+    check(GEEK, '576180b14c13c679b0f8b7e78dc9655f683f10c4d7d6dbde1bc6e5f9c88a715c')
+    check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
     check(ARTIFACTS/'dsh.tgz', '99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5')
-    check(MERGED, '1717085e55518d57542e8f472d5c2545944765cfb754a46114231c35887e532c')
+    check(MERGED, 'e10e5851fe170bf9caef17cc35b82125e595828979afaec3fa58888a7e79ff15')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

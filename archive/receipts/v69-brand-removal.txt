@@ -1,0 +1,73 @@
+v69 legacy brand-field removal
+==============================
+
+Scope:
+- Replaced every remaining legacy brand spelling (space, hyphen, underscore,
+  camelCase and no-separator forms, dotted symbol forms) across the project
+  with DSH / DSH Geek / dsh-geek style names. Official @deepseek-ai/*
+  packages, dsh-goal* tool names and the pinned upstream baseline stay
+  untouched.
+- Protocol/fields: package.json "dshGeek", ctx.dshGeek, /dshGeek JSON pointers,
+  dshGeek* bridge/engine hooks, DSH_GEEK_* env vars, DSH_GEEK_BRIDGE,
+  dshGeekBridge, Symbol.for('dsh.geek.*'), X-Dsh-Geek-Guard header,
+  dsh-geek native bridge routes (unchanged /dsh-geek/v1/*).
+- Paths/identifiers: Dart/Kotlin files and symbols renamed
+  (packages/dsh_client/lib/src/dsh_geek_api.dart, DshGeekApi,
+  packages/dsh_tavern/lib/src/dshgeek_inspection.dart, DshGeekInspection,
+  etc.); theme-dshgeek, dshgeek-share-cards.js, dshgeek-share-link.js,
+  readDshGeekMedia, dshGeekProjectUrl, __dshGeekIsland, Slots.dshGeekPanel,
+  @dsh-geek/native-rpc references consistent.
+- Links/formats: dshgeek:// scheme, .dshgeek extension,
+  application/vnd.dshgeek+json MIME type, .dshgeek share bundles and
+  extensions.dshgeek metadata; Android manifest intent filters, guide links,
+  site/share viewer (replay_viewer.g.dart regenerated), share worker names.
+- UI/display: all ARB values and generated L10n strings now say DSH Geek/DSH;
+  geek_l10n.dart is a pass-through; hardcoded native/iOS/OHOS/helper strings
+  updated; marketplace/manifest/schema/docs/examples updated.
+- Legacy data migration no longer needs a literal old directory name: it
+  merges any sibling dsh-* directory containing engine/ into dsh-geek, moves
+  matching old dsh-* subdirectories inside engine, and cleans old @dsh-*
+  profile scope directories before installing @dsh-geek/native-rpc.
+- Seam repair detects any legacy dsh-*-bridge / dsh-*-deletion.mjs generically;
+  single-apk/seam.tar.gz regenerated with dshGeek identifiers (SHA-256
+  448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928).
+- Export refreshed: export/upstream-files (2628 entries),
+  export/refresh-patch.py and export/geek.patch (11,342,535 bytes, 2628
+  diffs, 8 binary patches); upstream fetch requires UPSTREAM_SOURCE.
+- Build/rebuild: main.dart hash pin updated after comment rename
+  (02970ece79d5b92d7c12a7a2be433242bf7deac156be485971d12610f56f94b3).
+  RK kernel (DSH_APP_VERSION=1.7.9+69): app.dill
+  3f1677932aadf4e7fc2db57445dd3c5ca296f1359c03007c38ee037705b90a72;
+  phone-aot libapp.so 4facdc4c80260e73f23da39cf12d1bbc0c96ac665c7b48667146c769077acf01.
+  Full frontend APK (274,209,070 B): 2e0310c1596a50bbe12c0432540665d5b1dfbb1f9b4c478e05d1fdb4e86840dc.
+  Single APK build/DSH-Geek-v69.apk (402,812,309 B):
+  ba04da7d3deaddd1ab4754d082b992389a24d2a3dfbfcc99edd699f2e30cbc22
+  (versionCode 69, versionName 1.7.9+69, minSdk 29, targetSdk 28).
+
+Checks:
+- node --test runtime/tests/bridge-*.test.mjs: 86 passed.
+- sdk/plugin-kit node --test test/*.test.js: 114 passed, 1 skipped
+  (TypeScript not installed).
+- python3 app/tool/l10n_merge.py --check --no-gen: 81 parts, 9436 keys.
+- python3 app/tool/guide_sync.py --check: 38 files checked.
+- python3 app/tool/make_replay_viewer.py --check: up to date.
+- flutter analyze lib: no errors (2 pre-existing tool/ offline_frontend and
+  one pre-existing test/integration/wiring_test missing-symbol issues not
+  related to this rename).
+- Golden screenshots updated for the intentional brand text change:
+  flutter test --update-goldens test/plugins/native (242 passed), plus
+  share card/panel goldens. QR reference fixtures regenerated with
+  libqrencode 4.1.1 after the renamed strings changed byte lengths; the
+  QR logo URL was switched to the 58-byte Geek release URL; share test
+  helpers now flush the engine system-font change event.
+- Final combined run: flutter test --no-pub test/plugins/native test/share
+  test/share_code test/update test/l10n test/links: 938 passed, 14 skipped.
+
+test1 verification (Android 15, in-place upgrade v68 -> v69):
+- Installed build/DSH-Geek-v69.apk over v68 (versionCode 69,
+  versionName 1.7.9+69), sign-in preserved, engine seam overwritten with
+  dshGeekAsyncChange / dshGeekDeletion, model listing loaded from DeepSeek.
+- Existing dsh-geek data (1100-byte credentials and sessions) survived.
+- Simulated legacy migration: moved data to a legacy-named .local/share
+  sibling directory, launched v69; data merged into .local/share/dsh-geek
+  with credentials/sessions intact and the old directory removed.

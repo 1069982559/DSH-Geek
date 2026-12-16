@@ -1,0 +1,109 @@
+# v32 skills, subagents/teams and automation
+
+Date: 2026-12-10
+Guest: Cuttlefish test1, Android 15/API 35, arm64, primary user 0, SELinux enforcing.
+APK: DSH-Geek-single-v30-package-approval.apk
+SHA-256: 034afa55f82b066a016d3a5d5e97baa77d0e61345620b0193bf5a182096cd3c7
+Frontend: the existing v30 Flutter AOT. No APK was rebuilt for v32.
+The temporary DeepSeek key was left in the guest at the user's request; its value
+is not recorded here.
+
+## Skills
+
+The engine runs with `DSH_HOME=/data/data/com.termux/files/home/.local/share/dsh-geek/engine`.
+The Skills page hint says `~/.dsh`, but the scanned user root is
+`$DSH_HOME/skills`. A test skill was written to
+`$DSH_HOME/skills/v32-test/SKILL.md` with valid frontmatter
+(`name`, `description`, `whenToUse`).
+
+- The skill did **not** appear in a Skills page opened before the file was
+  created, even after reopening that page.
+- A new chat showed `/v32-test` in Skills, so the catalog is session-scoped or
+  only refreshed for a new session. This is a hot-add gap.
+- Tapped `/v32-test` → **Use in chat**, which inserted `/v32-test ` into the
+  composer. Sent `/v32-test emit`.
+- The model returned exactly `V32-SKILL-OK` in 1.4 s / 1 step / 10.2K tokens.
+  Session `session-6f66889b-7546-4c1f-8d27-808e4a92741b` records turn 2
+  prompt `/v32-test emit` and response `V32-SKILL-OK`.
+- The same session's earlier `V32-BASE` turn also returned `V32-SKILL-OK`: with
+  the test skill present, the model auto-loaded it because of its
+  `whenToUse` description. The skill was removed from `$DSH_HOME/skills` after
+  the tests.
+
+## Subagents and Agent Teams
+
+Prompt: `Use subagent to reply SUBA-V32-OK and report result`.
+
+- UI: 18 sec, 6 steps, 66.7K tokens, 246 tokens/sec.
+- Chat details reported **Subagents 2**; the Subagents tab listed
+  `Reply marker via subagent` and `Retry exact marker output`, both Completed.
+- Child sessions:
+  - `1f371b17-ad38-4682-b16f-d3668bf55d51`, identity label
+    `Reply marker via subagent`, replied `V32-SKILL-OK` (the test skill
+    overrode the requested marker; the model then retried).
+  - `69d51e3d-937b-4769-a203-a5df6ef7bd2c`, identity label
+    `Retry exact marker output`, replied `SUBA-V32-OK`.
+- The root reply reported the successful `SUBA-V32-OK` result and the skill
+  conflict. Subagent spawn, completion, labels and lineage are working.
+
+Prompt: `Form an agent team with 2 teammates and a shared task reply TEAM-V32-OK`.
+
+- UI: 7.8 sec, 4 steps, 50.7K tokens.
+- Two continuable child sessions were created:
+  `6095be3e-e88d-4049-acb1-3e5bfdd85cbc` (`Team marker reply A`) and
+  `9a1ce55f-0d40-485e-bcc8-5c0db233e6ba` (`Team marker reply B`); both replied
+  `TEAM-V32-OK`.
+- The Lead's `agentTeam` projection still had `tasks: []`, and the Agent Team
+  page remained `Members 0 / Tasks 0 / Completed 0` with the
+  “Ask AI to form a team in a chat” empty state.
+- Conclusion: ordinary subagent delegation works; the experimental Agent Team
+  roster and shared task board did not materialize. This is a partial result,
+  not a pass for the team board.
+
+## Automation
+
+Created through **Automations → New** with the editor:
+
+- Name: `V32Automation`
+- Instruction: `Reply with V32-AUTOMATION-OK`
+- Repeat: Daily, 09:00 (Asia/Shanghai)
+- The editor created the task through the conversation's `schedule_create`
+  request. The detail page showed `Active`, `Next Tomorrow 09:00`, and the
+  linked chat `Create V32Automation daily schedule`.
+- The stored task id was `schedule-17814ec7-5e07-431a-a042-00783182e48a`;
+  `schedule.json` recorded `RRULE:FREQ=DAILY` and delivery target
+  `session-1e882bd8-10f0-40ff-98a6-9db4cc849c7f`.
+
+**Run now** at 22:48:
+
+- `schedule.json` recorded `lastDelivery` at `2026-12-10T14:48:53.793Z` and a
+  message id for the linked chat.
+- Session `1e882bd8-10f0-40ff-98a6-9db4cc849c7f` shows turn 2 with an empty
+  prompt (the scheduled delivery) and response `V32-AUTOMATION-OK`.
+- The detail page initially showed `Run history · No runs yet`; after leaving
+  and reopening it, the history showed `Today 22:48 · Reply with
+  V32-AUTOMATION-OK`. The history is not refreshed live.
+- Edited the task title through `schedule/update` to `V32AutomationEdited`;
+  the detail page and list updated. Deleted it; `schedule.json` returned to
+  `tasks: {}`.
+- The editor/list displays `Repeat Custom` for the model-created RRULE even
+  though the next run is correctly `Tomorrow 09:00`.
+- No separate approval/authorization card appeared. The user's explicit
+  **Create** action is the authorization the schedule tool asks for; the
+  `schedule-authorization` question path itself was not exercised.
+
+Not covered: waiting for a future timed delivery; the task was exercised with
+**Run now**, and its next occurrence was computed as tomorrow 09:00.
+
+## Gaps
+
+- Skill hot-add is not visible in an already-open session; a new session is
+  needed. The UI hint `~/.dsh` does not match the engine's `$DSH_HOME/skills`.
+- Agent Team roster/task-board projection remains empty. Only ordinary
+  subagents worked. The experimental team profile is marked retired in the
+  installed official bundles, so this may be an unsupported upstream feature
+  rather than a Termux regression.
+- Automation history needs a page reopen to refresh; model-created RRULEs show
+  as Custom in the editor.
+- npm/pnpm package-install approval is still not implemented; it is a
+  prerequisite for plugin installation in the next round.

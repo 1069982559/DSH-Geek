@@ -126,7 +126,7 @@ internal object NativeTerminal {
         entries.add("SHELL=${File(prefix, "bin/bash").path}")
         entries.add("LANG=en_US.UTF-8")
         entries.add("TERMUX_VERSION=0.118.0")
-        entries.add("DSH_WORKSPACE=${File(home, ".local/share/dsh-go/root/workspace").path}")
+        entries.add("DSH_WORKSPACE=${File(home, ".local/share/dsh-geek/root/workspace").path}")
         entries.add("LD_PRELOAD=${File(prefix, "lib/libtermux-exec.so").path}")
         for (key in listOf(
             "ANDROID_ROOT", "ANDROID_DATA", "ANDROID_ART_ROOT", "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT",

@@ -11,7 +11,7 @@ gradle.beforeProject { p ->
     }
     if (p.path != ':app' || !p.rootProject.file('local.properties').exists()) return
     def root = new File(System.getenv('FLUTTER_ROOT')).parentFile
-    def bundle = new File(root.parentFile, 'dsh-go/app/build/full-assets-0a6v3jd_/flutter_assets')
+    def bundle = new File(root.parentFile, 'dsh-geek/app/build/full-assets-0a6v3jd_/flutter_assets')
     def hooks = new File(root, 'hook-out')
     def stage = p.tasks.register('stageRemoteFlutterArm64Release', Sync) {
         inputs.file(new File(bundle, 'AssetManifest.bin'))

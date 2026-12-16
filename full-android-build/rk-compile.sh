@@ -60,7 +60,7 @@ config = Path(sys.argv[1])
 app, = (p for p in json.loads(config.read_bytes())['packages'] if p['name'] == 'dsh_app')
 root = urljoin(config.as_uri(), app['rootUri']).rstrip('/') + '/'
 uri = urlsplit(urljoin(root, app['packageUri'].rstrip('/') + '/main.dart'))
-if uri.scheme != 'file' or uri.netloc or hashlib.sha256(Path(unquote(uri.path)).read_bytes()).hexdigest() != '03906b96b293e3b94ad8db7341300ce73d1c281b296502f02ea4ace415058326':
+if uri.scheme != 'file' or uri.netloc or hashlib.sha256(Path(unquote(uri.path)).read_bytes()).hexdigest() != '02970ece79d5b92d7c12a7a2be433242bf7deac156be485971d12610f56f94b3':
     sys.exit('package:dsh_app/main.dart does not match the original build input')
 print((config.parent / 'flutter_build/dart_plugin_registrant.dart').resolve(strict=True).as_uri())
 PY
@@ -71,7 +71,7 @@ PY
     bin=$work/dart-sdk/bin
     "$bin/dartaotruntime" "--old_gen_heap_size=$heap" "$bin/snapshots/frontend_server_aot.dart.snapshot" \
         --sdk-root "${platform%/*}/" --platform platform_strong.dill --target=flutter --target-os android \
-        --aot --tfa --link-platform -Ddart.vm.profile=false -Ddart.vm.product=true -DDSH_GEEK_BUILD=1 \
+        --aot --tfa --link-platform -Ddart.vm.profile=false -Ddart.vm.product=true -DDSH_GEEK_BUILD=1 -DDSH_APP_VERSION=${DSH_APP_VERSION:-0.1.0+70} \
         --delete-tostring-package-uri=dart:ui --delete-tostring-package-uri=package:flutter \
         --packages "$config" --source "$registrant" --source package:flutter/src/dart_plugin_registrant.dart \
         "-Dflutter.dart_plugin_registrant=$registrant" --no-print-incremental-dependencies --verbosity=error \

@@ -2,68 +2,110 @@
   <b>简体中文</b> · <a href="README.en.md">English</a>
 </p>
 
-# DSH-Geek
+# DSH Geek
 
-`release/v18-single-apk` 跟踪 **Single v65**（最新构建：**v65**），一个实验性的 ARM64 Android 社区构建。**DSH 官方**（[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)，以官方 `@deepseek-ai/dsh` 0.3.0-rc.2 作为引擎/协议/插件基线）是上游参考。前端以固定版本的 DSH Go 1.7.0 社区分支（`ccch1mneyyy/dsh-Go`）为起点并针对 Geek 适配；DSH Go 是基于 DSH 的旁支，不是上游。后端为 `dsh-termux` 0.3.0-rc.2-termux.2，原生运行在 Termux 内：没有 PRoot、虚拟机或 Linux 虚拟层。它刻意使用 `com.termux` 包名，以便替代官方 Termux 并使用官方 Termux 软件源；它不是官方 Termux、DSH 官方或 DSH Go 发布版，也不能与官方 Termux 应用共存。
+DSH Geek 是为 Android 构建的 **DSH（DeepSeek Harness）应用**。它不只是安卓上的 Agent 客户端，也可以直接当作 **Termux** 使用：内置终端、Bash、Node 和完整 Termux 软件源环境。
 
-**上游术语：** 兼容性、协议与功能决策遵循 DSH 官方。`export/upstream-revision` 固定的是用于生成补丁的前端基线提交（DSH Go 社区分支），并不表示 DSH Go 是上游。
+当前公开主线版本：**0.1.0**（ARM64 · Android 10+）。
 
-[完整前端适配清单](single-apk/frontend-matrix.md) · [DSH 核心适配表（以官方 DSH 为上游）](single-apk/dsh-core-matrix.md) · [单 APK 构建说明](single-apk/README.md) · [v65 abwrap 沙箱与官方媒体收口](single-apk/tests/v56-native-rpc-spike.txt) · [v53 官方 Harness 品牌与 DSH Geek 仓库](single-apk/tests/v53-official-harness-brand.txt) · [v47 构建与验证记录](single-apk/tests/v47-offline-core.txt)
+[下载最新版](https://github.com/1069982559/DSH-Geek/releases/latest) · [适配情况](ADAPTATION.md) · [从源码构建](BUILDING.md)
 
-![DSH-Geek Single v65: verified UI paths, backend-only coverage, closed-by-design items, unconnected features, and pending tests](single-apk/frontend-status.svg)
+## ⚠️ 安装前注意：包名与 Termux 相同
 
-本仓库包含集成源码与测试，不包含 APK、签名材料，也不包含 DSH 官方或固定 DSH Go 源码检出的副本。`export/root-files` 列出所有受版本控制的路径。`export/upstream-files` 列出单个 Git 补丁覆盖的固定源码路径（DSH Go 前端分支，包括新增 Dart、Kotlin、XML、前端工具和离线 UI 测试）。
+DSH Geek 的应用包名是 **`com.termux`**，与官方 Termux **完全相同**。
 
-## 重建源码树
+- **不能与官方 Termux 共存**：同一包名无法同时安装。已安装官方 Termux 时，请先备份重要文件、仓库和会话，再卸载官方 Termux。
+- **会接管 Termux 的私有目录**：DSH Geek 使用 `/data/data/com.termux`，其中 `$PREFIX=/data/data/com.termux/files/usr`、`$HOME=/data/data/com.termux/files/home`，并自带 Termux bootstrap、终端模拟器和 Termux 官方软件源。
+- **独立签名**：DSH Geek 是社区构建，不是官方 Termux、DeepSeek Harness 或 DeepSeek 发布版；它不会收到官方 Termux 的 APK 更新。
+- 如果此前装过签名不同的旧版，也需要先卸载旧版；卸载会清除应用数据，请先备份。
 
-```sh
-gh repo clone 1069982559/DSH-Geek
-cd DSH-Geek
-bash export/make-export.sh
-git -C dsh-go status --short
+### 为什么使用 `com.termux` 包名？
+
+Android 通过包名隔离应用数据和权限。Termux 的 bootstrap、`$PREFIX` 路径、APT 软件源、预编译二进制以及大量脚本都预设了 `com.termux` 这个身份和 `/data/data/com.termux/files/...` 路径。
+
+如果改用其他包名，要么只能维护一份单独的 Linux 环境并依赖 PRoot/虚拟机，要么大量 Termux 包、二进制和脚本无法直接复用。DSH Geek 希望用 **Android 原生 Bionic + Node** 直接运行 DSH，不引入 PRoot、虚拟机或第二套 rootfs；复用 `com.termux` 让我们可以直接接管并复用整套 Termux prefix、终端和软件源，也让你熟悉的 `pkg`/`apt`、`$PREFIX/bin/bash`、`~/storage` 等用法继续有效。
+
+代价是 DSH Geek 必须独占这个包名。因此我们把“不能与官方 Termux 共存、安装前先备份并卸载官方 Termux”放在 README 最前面。
+
+## 它是什么
+
+### 一个完整的 DSH 应用
+
+- 后端是官方 DSH 引擎的 Termux/Android 分发 **`dsh-termux`**（基于 `@deepseek-ai/dsh` 0.3.0-rc.2）。
+- 原生 Flutter 界面，覆盖对话、会话、工作区、文件、终端、模型渠道、技能、子代理、自动化、插件和设置。
+- 支持工具权限审批、工作区写沙箱、手机存储映射、官方 DSH Web 网页界面和 Termux OpenSSH 远程主机。
+- 直接运行在 Termux 私有 prefix 内，**没有 PRoot、虚拟机或 Linux 虚拟层**。
+
+### 也可以当作 Termux 使用
+
+- 真实 Termux 终端模拟器、PTY 和 Bash。
+- 标准 Termux `$PREFIX` / `$HOME` 目录和 `pkg`/`apt` 软件源。
+- 首次启动自动准备 Termux bootstrap、Node 24 及常用工具：Git、Python、ripgrep、jq、tmux、OpenSSH、curl、unzip 等。
+- 授权后可通过 `~/storage/shared`、`~/storage/downloads` 等路径访问手机共享存储。
+- 可以在终端里运行 Node、npm/pnpm、Shell 脚本，并直接使用 DSH CLI/引擎；终端会话也会以“Termux 终端”分区出现在应用内。
+
+## DSH 总体架构
+
+DSH 本身是一个分层的 Agent 平台：
+
+```text
+客户端（原生 Flutter / 官方 DSH Web）
+        │  HTTP + WebSocket（DshClient / 官方 Web 协议）
+        ▼
+DSH 引擎（Node.js / TypeScript）
+  ├─ 会话、工作区、文件、终端、任务与自动化
+  ├─ 模型与 Provider 路由、账号/API Key
+  ├─ 工具调用、权限审批、沙箱边界
+  ├─ Cordis 插件内核与 Bundle/插件管理
+  └─ 官方 host-webserver + web-app
+        │  工具/子进程/PTY
+        ▼
+宿主运行时（Termux prefix + 文件系统 + 外部存储）
 ```
 
-该脚本需要 Bash 和 Git。它只抓取 `ccch1mneyyy/dsh-Go` 固定的 DSH Go 社区分支提交，校验其 ID，然后向新的分离检出及其索引应用补丁。最后一条命令显示暂存改动是预期结果。它拒绝使用已存在的 `dsh-go` 目录。离线环境可将 `UPSTREAM_SOURCE` 设为包含 `export/upstream-revision` 提交的本地 Git 仓库绝对路径。固定检出中的许可证与第三方声明保留在该检出中。
+- **引擎层**：官方 `@deepseek-ai/dsh` 负责任务循环、会话持久化（JSONL）、工作区、模型路由、工具系统、审批和插件生命周期；基于 Cordis 提供服务与插件装配。
+- **协议层**：Flutter 使用纯 Dart 的 `dsh_client` 通过本机回环 HTTP/WebSocket 连接引擎；同一套协议也可连接远程主机。官方 Web UI 由引擎自带的 `host-webserver` / `web-app` 提供。
+- **插件层**：模型渠道、工具、媒体能力、界面扩展、技能和子代理等以 Cordis 插件/Bundle 形式挂载；DSH Geek 只增加与宿主集成相关的适配插件。
 
-## 未包含的输入
+DSH Geek 的单 APK 结构：
 
-| 组件 | 源码入口 | 外部输入与限制 |
-| --- | --- | --- |
-| G1 原生工作区 | `bash g1/build-export.sh` | ARM64 Termux、原生 Node/Bash 与模块、Android API 34 JAR（`ANDROID_JAR`）、JDK、Clang、patchelf 与 Android 打包工具。这是工程 APK，不是下述固定签名 APK 的可复现替代品。 |
-| Bionic 运行时载荷 | `python3 full-runtime/stage.py` | 位于 `g1/build/DSH-Geek-G1-com.dshtermux.apk` 的精确签名基础 APK、其固定原生资产、上游 bridge 以及已安装的 `$PREFIX/lib/dsh-termux` 版本 `0.2.2-rc.5-termux.1`。脚本会校验输入；不要对本地重建的 APK 绕过哈希校验。 |
-| 轻量 Flutter 宿主 | `python3 flutter-host/deps.py --fetch`，然后 `python3 flutter-host/build-export.py --assets PATH --libapp PATH` | 同一固定 G1 APK 与匹配签名者、已校验的宿主依赖、兼容的 ARM64 产品 AOT 库和 Flutter 资产。`sample.py` 需要已经准备的工具链和 Pub 缓存。这不是完整前端。 |
-| 完整 Android 前端 | 带显式阶段的 `bash full-android-build/run` | 需要 JDK、Gradle 9.3.1、匹配的 Android SDK/build-tools、NDK/CMake、Flutter 3.50.1/Dart 3.14.0 以及已解析的 Pub/Maven 依赖。`gradle`、`sdk`、`ndk`、`stage`、`packages` 和装配阶段见 `full-android-build/build.sh`。预构建装配还要求匹配的已生成前端资产、包解析结果、原生资产和 `full-android-build/rk-out/libapp.so`。不提供 worker 或传输配置。 |
-
-`toolchain/README.md` 说明 ARM64 Flutter 分发与 CLI 引导。其中提到的缓存文件和日志描述的是已准备好的机器，而不是全新克隆。完整前端辅助脚本位于导出后的 `dsh-go/app/tool/`。部分路径假定使用 Termux 并已有 SDK/缓存；源码导出本身并不是一键或逐位一致的 APK 构建。
-
-本地工程签名请私下准备 `g1/build/local-probe.keystore.pass`（单行，仅所有者可读）。导出构建器读取该文件，绝不使用提交到仓库的密码。别名是 `probe`；需要已有签名时，请另行准备对应 keystore。G1 可为独立测试生成新的本地签名者，但它不会与固定 APK 匹配。签名者和密码都不应纳入版本控制。
-
-## 历史 v17 引擎夹具
-
-选定的原生 Android 布局是两个应用：`com.termux` 拥有 DSH 后端、HOME、PREFIX 和软件包；`com.dshtermux` 承载 dsh-Go 前端。其终端应请求独立 PTY，而不是附加到 Termux UI 会话。此布局不包含 PRoot、容器或第二套包树。在 v15 Geek 构建中，Settings > Hosts > Workspace > Termux terminal 仅在点击后请求 `RUN_COMMAND`。临时 IPv4 回环监听器和 Termux helper 会在启动 Bash 前各自校验独立的一次性凭据。关闭工作区会断开连接。这是行模式终端，不是全屏模拟器。v16 在该工作区增加主聊天引擎选择器。确认并完整重启应用后，Flutter 本地宿主使用自有的一只 stock Termux `dsh --profile web` 实例。该选择需主动开启，因为 Flutter 会把已保存的 provider 凭据同步到本地宿主。默认仍是 Bionic；旧工作区 Chat 标签不会迁移。v17 中，原生 Files 标签以只读方式列出所选 Termux 宿主的默认工作区（名称、子目录和刷新；不编辑内容）。它不跟踪单个会话选择的另一工作区。不复制会话历史。原生 Termux HOME/PREFIX 保持不变；该 DSH 实例将数据和默认工作区保存在 `$HOME/.local/share/dsh-go`。stock profile 支持核心聊天，不支持所有可选的 Geek bridge 端点。启动失败不会回退到 Bionic。
-
-v17 仅在本应用启动的引擎中，为固定的 Termux 附件存储适配聊天文件暂存。暂存返回附件回执，而不是工作区中的文件。未知模块摘要保持官方 DSH 行为。独立测试 `local-api-test/termux-upload-wire.py` 和 `local-api-test/native-approval.cjs` 在一次性 HOME 中使用合成附件字节和显式写入决策，不需要付费模型或用户凭据。
-
-官方 Termux 必须在 `~/.termux/termux.properties` 中设置 `allow-external-apps = true`（用 `termux-reload-settings` 应用），且用户必须授予 DSH-Geek 应用 Android Termux 命令权限。这是对 Termux 的广泛访问权限，而非仅终端权限。不需要 root。helper 需要已安装的 Termux `node` 和 `dsh-termux/node_modules/node-pty`。在 Termux 中运行 `python local-api-test/termux-pty-wire.py <release.apk>` 可检查打包的 helper。它不测试 Android 权限或 IPC 策略。
-
-`node local-api-test/shared-termux-pty.cjs` 仅使用官方 Termux 中已安装的 DSH `node-pty` 检查后端原语。两个新 shell 共享测试文件和相同工具，但具有不同 TTY、目录和 shell 状态；关闭其中一个后另一个仍可响应。它不启动 DSH 服务、不附加到已有会话，也不验证 Android 冷启动与配对。
-
-签名、夹具内容、预检与可选后端检查见[独立测试器](local-api-test/README.md)。这些检查不是端到端 Flutter 前端测试。
-
-## 可选的 ARM64 编译器
-
-G98 编译器脚本操作本地目录，而不是已配置的 worker。当 `dsh-go/app/build/full-src` 下有匹配的离线 Pub 解析、已生成的插件注册表和本地化、固定 Flutter/引擎 SDK、已填充的包缓存，以及现有的 `full-android-build/downloads` 目录时，`python3 full-android-build/rk-src.py` 会准备本地编译器输入归档。其中包含依赖 Dart 源码和产品平台二进制：不要提交、发布它，也不要仅因脚本受版本控制就认为其内容已经审查。
-
-在全新的私有构建目录中检查本地生成的 bundle，将其解包到 `src/`，并在内存充足的 glibc Linux ARM64 上运行 `bash /path/to/rk-compile.sh kernel`（Dart 堆 6 到 8 GiB）。脚本会检查入口、SDK 和产品平台。其 `out/app.dill` 与校验和是 glibc x86-64 上的 `x64-aot`，或兼容 Android ARM64 上配合固定 `PHONE_GEN_SNAPSHOT` 的 `phone-aot` 的输入。可选的 `rk-snapshot-host.sh` 要求工作目录中有 `rk-compile.sh`，并使用带有已认证 APT 元数据的兼容 Debian 主机；它会提取当前候选软件包，而不是固定发行版快照。可能需要公开下载。只有用 `full-android-build/check-aot.py` 校验生成的 `out/libapp.so` 后，才应将其作为 `full-android-build/rk-out/libapp.so` 提供给对应构建。不包含 SDK、归档、内核、AOT 输出、worker 访问或传输配置。
-
-## 维护基线
-
-刷新前先协调一个稳定快照。根目录默认忽略新文件，包括嵌套检出、SDK、缓存、软件包、签名材料、日志、主目录、设备记录和私有 worker 配置。绝不使用递归强制添加。对于新的源文件，先审查，并将其精确路径加入相应清单。
-
-```sh
-candidate=$(mktemp)
-python3 export/refresh-patch.py > "$candidate"
-cmp "$candidate" export/geek.patch
+```text
+┌──────────────────── Android 应用（com.termux · arm64）────────────────────┐
+│ Flutter UI（Dart / Riverpod）          │ Kotlin 原生宿主                  │
+│  聊天 / 会话 / 文件 / 设置 / WebView    │  DirectHost、ProvisionRuntime、    │
+│                                        │  Termux PTY/JNI、存储、安装器      │
+└───────────────┬────────────────────────┴───────────────┬──────────────────┘
+                │ 本机回环 HTTP/WebSocket                │ NativeRPC / PTY
+                ▼                                        ▼
+┌──────────────── Termux 私有 prefix 与 HOME（com.termux）──────────────────┐
+│ Bash / Node 24 / pkg / git / Python / rg / jq / tmux / …                  │
+│ DSH 引擎（dsh-termux，geek-native profile）                                │
+│   ├─ 官方 DSH 核心服务与 Cordis 插件                                       │
+│   ├─ @dsh-geek/native-rpc（宿主桥接）                                      │
+│   ├─ abwrap workspace-write 沙箱                                          │
+│   └─ 官方 DSH Web（127.0.0.1:43177）                                       │
+└───────────────────────────────────────────────────────────────────────────┘
 ```
 
-存在差异只表示候选变更，不代表批准发布。导出器使用临时索引和对象目录，包含新文件，并将旧 Gradle 签名凭据字面量改为密码文件查找。它拒绝意外路径。替换受版本控制的补丁前，先在本地审查并扫描候选内容，再在另一个全新检出中测试 `make-export.sh`。只暂存指定路径，将索引与清单比较，并在提交前扫描整个暂存 diff 及其 blob。对本地原始 G1/Flutter 签名脚本的修改，应移植到对应的 `build-export` 脚本；不要暂存原始脚本。
+Flutter 负责交互界面，Kotlin 负责 Android 生命周期、Termux prefix 准备、PTY、存储映射和安装；DSH 引擎以应用自身 UID 在 Termux prefix 中直接运行 Node，不经过 PRoot。工具和 Bash 默认在工作区边界内执行，越权操作走审批；手机共享存储在获得系统授权后通过 `~/storage` 符号链接暴露给终端和引擎。
+
+## 下载与安装
+
+- 当前版本：**0.1.0**
+- 平台：**Android 10+（API 29+）**，**arm64-v8a**
+- Release 文件：`dsh-geek-0.1.0-arm64.apk`、`SHA256SUMS`、`update.json`
+- 首次启动需要联网完成 Termux 软件源和运行时的首次准备。
+- 再次强调：**安装前请先卸载官方 Termux 并备份其数据**；DSH Geek 与官方 Termux 不能共存。
+
+适配范围、已收口功能、未打通项和验收状态见独立的 [ADAPTATION.md](ADAPTATION.md)。
+
+## 参考项目与致谢
+
+- **DSH 官方**：[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) — 官方 DSH 引擎、协议与插件基线（`@deepseek-ai/dsh` 0.3.0-rc.2）。
+- **dsh-termux**：[`1069982559/dsh-termux`](https://github.com/1069982559/dsh-termux) — 为 Termux/Android 构建的 DSH 引擎分发。
+- **Termux**：[`termux/termux-app`](https://github.com/termux/termux-app) — 终端模拟器、bootstrap 与软件源生态。
+- **DSH Go**：[`ccch1mneyyy/dsh-Go`](https://github.com/ccch1mneyyy/dsh-Go) — 最初的社区 Android DSH 前端与工程基础，DSH Geek 的前端和早期实现建立在其工作之上。
+
+最后，特别感谢 **DSH Go** 项目及其贡献者。没有 DSH Go 打下的基础，就没有今天的 DSH Geek。
+
+DSH Geek 是社区项目，与 DeepSeek、Termux 官方及 DSH Go 上游均无隶属关系。

@@ -1,0 +1,55 @@
+v34 official DSH plugin check and DSH Web on the single APK
+Date: 2026-12-10/11
+Guest: Android 15/API 35, primary user 0, ARM64, app UID 10116,
+SELinux enforcing. APK unchanged: v33,
+SHA-256 cce832910c96c0c9343d9982f97c7cae04ef23ec58307e80b70ef314cce35465.
+
+Scope decision
+- Official DSH plugins and official DSH features come first.
+- Community "Made for DSH Geek" plugins stay unadapted for now; the v33 Skin
+  care install/disable/uninstall result remains the last plugin UI evidence.
+
+Official market plugin
+The official section currently contains one plugin:
+  @ccch1mneyyy/dsh-media 0.3.1 ("Images and video", medium risk:
+  shell, network, filesystem).
+The details page shows:
+  Incompatible with this DSH
+  This plugin requires DSH 0.2.1-rc.4 || 0.2.2-rc.1.
+  Current version: 0.2.2-rc.5.
+Its npm package declares the same prerelease peer range for the
+@deepseek-ai/dsh-* packages. The official index pins 0.3.1; npm has no newer
+version.
+The plugin was not installed or forced past the compatibility check. This is
+an upstream plugin/engine version mismatch, not a failed install path. The
+native plugin page has no version-exemption action; the engine exposes
+exemption primitives, but the frontend does not surface them.
+
+Official DSH Web
+From the native chat drawer, "Switch to Web" opened the official DSH Web in the
+app's WebView at http://127.0.0.1:<engine-port>/. The page was the Web UI for
+the same session, titled "Run lodash npm install command". It showed Chat and
+Trajectory, the existing turns, the composer, and the current model status.
+Console output had two nonfatal TypeError lines (MutationObserver.observe not a
+Node; appendChild of null); the page still rendered and accepted input.
+
+In the Web composer, the message "Reply only WEB-V33-OK" was sent normally.
+The reply "WEB-V33-OK" appeared under "Completed in 2s". The session file then
+had 4 turns / 7 steps and turn 4 was:
+  prompt: Reply only WEB-V33-OK
+  response: WEB-V33-OK
+  model: deepseek-official / deepseek-flash / low.
+The Web page showed the phone layout at 720x1280 with the same session, so the
+v20 blank/clipped Web mode is no longer reproducible in this flow.
+
+The app was returned to native mode through the stored ui.mode preference; the
+native chat still contained the Web turn. The return was not exercised through
+the app's own Switch mode control.
+
+Not covered
+- Installing the incompatible official dsh-media plugin or granting an engine
+  version exemption.
+- The official built-in bundles beyond their installed list rows: DeepSeek chat
+  import, automatic approval review, and Computer Use.
+- Web over SSH/Remote, external browser access, or a non-phone layout.
+- The two WebView console TypeErrors beyond observing that the page worked.

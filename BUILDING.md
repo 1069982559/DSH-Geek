@@ -1,0 +1,80 @@
+# 构建 DSH Geek
+
+本仓库保存 Single APK 的装配代码、前端补丁、构建脚本和发布输入说明；APK、签名材料、SDK、缓存和生成物不纳入版本控制。
+
+## 目录
+
+| 路径 | 用途 |
+| --- | --- |
+| `single-apk/build.py` | 组装最终 `com.termux` 单 APK：合并 Flutter 产物、Termux 终端、DirectHost/ProvisionRuntime、原生桥、运行时载荷并签名。 |
+| `single-apk/provision/` | 首次启动准备 Termux prefix、Node 与 `dsh-termux` 引擎，以及 Android 侧补丁。 |
+| `single-apk/native-rpc/` | `@dsh-geek/native-rpc` 宿主桥、`geek-native` profile 与 abwrap 沙箱。 |
+| `single-apk/artifacts/dsh.tgz` | 固定校验和的 `dsh-termux` 0.3.0-rc.2-termux.2 引擎载荷。 |
+| `single-apk/seam.tar.gz` | 引擎启动前修复到本机路径的桥接/删除接缝。 |
+| `export/geek.patch` | 相对固定社区前端基线的完整源码补丁。 |
+| `export/make-export.sh` / `refresh-patch.py` | 导出或刷新前端源码树与补丁。 |
+| `full-android-build/` | Flutter/Android 构建：stage、Gradle、AOT 校验、RK/手机端 AOT 编译脚本。 |
+| `full-runtime/` | 无 PRoot 的 Bionic/Termux 运行时装配输入。 |
+
+## 1. 准备前端源码树
+
+`export/upstream-revision` 固定了前端基线提交。将 `UPSTREAM_SOURCE` 指向包含该提交的 Git 仓库，然后生成 `dsh-geek/`：
+
+```sh
+UPSTREAM_SOURCE=/path/to/frontend/repo bash export/make-export.sh
+```
+
+修改前端源码后，确认所有路径都在 `export/upstream-files` 白名单内，再刷新补丁：
+
+```sh
+python3 export/refresh-patch.py > /tmp/geek.patch && cmp /tmp/geek.patch export/geek.patch
+```
+
+## 2. 生成 Dart AOT
+
+前端 Dart 以预编译 AOT 方式进入 APK。在内存充足的 Linux ARM64 主机上编译 kernel：
+
+```sh
+python3 full-android-build/rk-src.py
+# 将 full-android-build/downloads/rk-full-src.tar.gz 和 rk-compile.sh 上传到构建机
+tar -xzf rk-full-src.tar.gz
+HEAP_MB=7168 bash rk-compile.sh kernel
+```
+
+将 `out/app.dill` 与 `out/app.dill.sha256` 传回 Termux/Android ARM64 环境（需要 `full-android-build/flutter` 中固定的 `gen_snapshot`），生成 `libapp.so`：
+
+```sh
+HEAP_MB=7168 bash rk-compile.sh phone-aot
+python3 full-android-build/check-aot.py out/libapp.so
+```
+
+把校验通过的 `libapp.so` 放到 `full-android-build/rk-out/libapp.so`。
+
+## 3. 构建 Flutter Android 包
+
+需要已准备的 Flutter 3.50.1 / Dart 3.14.0、JDK、Android SDK/NDK、Gradle 9.3.1 及离线 Pub/Maven 缓存。构建入口为 `full-android-build/run`：
+
+```sh
+python3 full-android-build/stage.py
+bash full-android-build/run prebuilt-apk
+```
+
+产物位于 `full-android-build/project/app/build/app/outputs/flutter-apk/app-arm64-release.apk`。
+
+## 4. 组装并签名单 APK
+
+需要 Android 构建工具（`javac`、`d8`、`aapt2`、`apksigner`、`zipalign`）、官方 Termux donor APK、`BASELINE` 构建树及本地签名文件。`single-apk/build.py` 会核对所有输入哈希并在输出前验证包名、版本、ABI 和签名：
+
+```sh
+python3 single-apk/build.py
+```
+
+输出位于 `single-apk/build/`。版本、哈希和输出文件名在 `single-apk/build.py` 中固定；改动输入后必须同步更新校验值，不能绕过校验。
+
+## 发布文件
+
+每个 Release 包含：
+
+- `dsh-geek-<版本>-arm64.apk`
+- `SHA256SUMS`
+- `update.json`（schema 1，指向本仓库 Release 的 APK、大小和 SHA-256）

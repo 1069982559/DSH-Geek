@@ -1,0 +1,11 @@
+Scope: local artifacts only; no guest runtime result for v18.
+Candidate: DSH-Geek-single-v18-direct.apk, com.termux, versionCode 18, versionName 1.7.0
+Candidate SHA-256: 7c6301f09ee707cec55013d987be001d1bd221134ce78a0ac29030487eca523e
+V17 and v18 apksigner verify: pass; same V3 certificate SHA-256:
+7ef2f69ece9b7538e4fd59f4381f5885cba67cbab795421590e7dc3daaf12a0f
+Packaged classes2.dex contains: [dsh-app] authenticated direct Termux ready
+Emitter: RuntimeController.onReady -> log(..., "system") -> runtimeLogs.accept.
+The native TermuxEngine verifies login and session/list before invoking ready.
+This does not establish an independent request from Flutter.
+Blocker: ssh -O check reported the designated dsh-rk-control/socket did not exist.
+No upgrade, uninstall, force-stop, dependency rename, or guest state change performed.

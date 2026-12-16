@@ -35,7 +35,7 @@ public final class TerminalActivity extends Activity implements TerminalSessionC
         java.util.Collections.addAll(env, "TERM=xterm-256color", "COLORTERM=truecolor", "HOME="+home,
             "PREFIX="+prefix, "TMPDIR="+prefix+"/tmp", "PATH="+prefix+"/bin:/system/bin",
             "SHELL="+prefix+"/bin/bash", "LANG=en_US.UTF-8", "TERMUX_VERSION=0.118.0",
-            "DSH_WORKSPACE="+home+"/.local/share/dsh-go/root/workspace",
+            "DSH_WORKSPACE="+home+"/.local/share/dsh-geek/root/workspace",
             "LD_PRELOAD="+prefix+"/lib/libtermux-exec.so");
         for (String key : new String[]{"ANDROID_ROOT", "ANDROID_DATA", "ANDROID_ART_ROOT", "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "EXTERNAL_STORAGE"})
             if (System.getenv(key) != null) env.add(key+"="+System.getenv(key));

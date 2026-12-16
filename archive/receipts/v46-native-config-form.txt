@@ -1,0 +1,55 @@
+DSH-Geek Single v46 — native plugin configuration form repair
+
+Date: 2026-12-13
+Device: Cuttlefish Android 15/API 35, ARM64, 720x1280 (test1)
+Upgrade path: v45 installed guest -> v46 APK with app data retained
+Build: Flutter AOT reused from v45, single-apk packager rebuilt the runtime seam.
+
+Root cause
+- v45 seam.tar.gz shipped node_modules/dsh-geek-bridge/lib/plugin-config.js but
+  not lib/config-source.js. GET /dsh-geek/v1/plugin-config therefore failed at
+  the dynamic import and the bridge returned host-unavailable.
+- The upstream dsh-config-editor did not set dshGeekAsyncChange and called the
+  bridge's async change callback without awaiting it, so a served form was
+  read-only or rejected.
+
+Changes
+- seam.tar.gz now includes config-source.js and a dsh-config-editor patched
+  with the runtime zzzzz-plugin-config-bundles change (dshGeekAsyncChange and
+  await change).
+- plugin-config.js accepts an editor without canWrite and keeps the edit
+  authority inside ConfigEditor.
+- ProvisionRuntime.repairSeam() checks an existing engine and extracts the
+  three files from the new seam before returning; it does not reinstall the
+  engine or touch user data.
+- single-apk/build.py emits versionCode 46 and pins the new seam digest.
+
+Artifacts
+- APK: single-apk/build/DSH-Geek-single-v46-plugin-config-form.apk
+  SHA-256 0a6734435619158c7c719c0085fd78cb9a187185dee47e94b658e6ed747f48d9
+  versionCode 46, versionName 1.7.0
+- Donor GEEK APK SHA-256 9ac3efea8c58a9f21b29dd5095149ea3444190e8fd3b3ad093fccdee15c0da9d
+- libapp.so SHA-256 aa7f634d804525a2c67329cb54c90037057962a5ac9568668648b866effbddfd
+- app.dill SHA-256 b51cb5aae1640d82e115c8ac0ae5f13f5debf4cf50f074145f51ca78bd0243fe
+- engine.zip SHA-256 c7fc2b2e8ab1d2b8a47840e5bd1ab64ed5b9ae44b890ca86c2b257cba81b3068
+  (unchanged from v45)
+- seam.tar.gz SHA-256 32f45e25efdc4b79a9d6ccd0f6a90c8b7128f50a4f1835fe0ed418c2e311ce8b
+
+Verification
+- adb install -r v46 over the v45 guest succeeded.
+- ProvisionRuntime repair added
+  /data/data/com.termux/files/usr/lib/dsh-termux/node_modules/dsh-geek-bridge/lib/config-source.js
+  and replaced dsh-config-editor/lib/index.js with the dshGeekAsyncChange build.
+- Started the local engine; MCP child server.mjs stayed alive.
+- Plugins showed 手机控制 0.3.0; its detail sheet scrolled to a 设置 row.
+- 设置 opened the native schema page with Backend, Adb host, Adb port,
+  Adb pair port and Adb pair code.
+- Selecting Backend = root applied through the bridge and the profile
+  cordis.patch.yml changed to:
+    - id: phone-control
+      config:
+        backend: root
+        adbHost: 127.0.0.1
+- Adb pair code remains read-only ("需插件适配后设置") because the plugin
+  declares it as role secret without credential binding; this is a plugin
+  schema choice, not a config-editor failure.

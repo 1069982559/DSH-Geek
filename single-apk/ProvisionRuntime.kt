@@ -12,12 +12,31 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 internal object ProvisionRuntime {
     const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.2"
 
+    private val bridgePattern = Regex("dsh-[a-z]+-bridge")
+    private val deletionPattern = Regex("^dsh-[a-z]+-deletion\\.mjs$")
+
+    private fun findLegacyBridges(engine: File): List<File> =
+        File(engine, "node_modules").listFiles()?.filter {
+            it.isDirectory && bridgePattern.matches(it.name) && it.name != "dsh-geek-bridge"
+        }.orEmpty()
+
+    private fun findLegacyDeletions(engine: File): List<File> =
+        File(engine, "node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib").listFiles()?.filter {
+            it.isFile && deletionPattern.matches(it.name) && it.name != "dsh-geek-deletion.mjs"
+        }.orEmpty()
+
     private fun repairSeam(context: Context, prefix: File, engine: File, spawn: (ProcessBuilder) -> Process) {
-        val bridge = File(engine, "node_modules/dsh-go-bridge")
+        val bridge = File(engine, "node_modules/dsh-geek-bridge")
         val configSource = File(bridge, "lib/config-source.js")
         val editor = File(engine, "node_modules/@deepseek-ai/dsh-config-editor/lib/index.js")
-        val needsRepair = !configSource.isFile || !editor.isFile ||
-            runCatching { !editor.readText().contains("dshGoAsyncChange") }.getOrDefault(true)
+        val legacyBridges = findLegacyBridges(engine)
+        val legacyDeletions = findLegacyDeletions(engine)
+        val webPatch = File(engine, "node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml")
+        val webText = runCatching { if (webPatch.isFile) webPatch.readText() else "" }.getOrDefault("")
+        val needsBridgeMigration = webText.contains("bridge") && !webText.contains("dsh-geek-bridge")
+        val migrating = legacyBridges.isNotEmpty() || legacyDeletions.isNotEmpty() || needsBridgeMigration
+        val needsRepair = migrating || !configSource.isFile || !editor.isFile ||
+            runCatching { !editor.readText().contains("dshGeekAsyncChange") }.getOrDefault(true)
         if (!needsRepair) return
         val tmp = File(prefix, "tmp").also { check(it.isDirectory || it.mkdir()) }
         val seam = File(tmp, "dsh-seam-repair.tar.gz")
@@ -27,12 +46,7 @@ internal object ProvisionRuntime {
         try {
             val tar = File(prefix, "bin/tar")
             check(tar.isFile) { "Termux tar is unavailable for the engine repair" }
-            val members = listOf(
-                "node_modules/dsh-go-bridge/lib/config-source.js",
-                "node_modules/dsh-go-bridge/lib/plugin-config.js",
-                "node_modules/@deepseek-ai/dsh-config-editor/lib/index.js",
-            )
-            val builder = ProcessBuilder(listOf(tar.path, "-xzf", seam.path, "-C", engine.path) + members)
+            val builder = ProcessBuilder(listOf(tar.path, "-xzf", seam.path, "-C", engine.path))
             builder.environment().apply {
                 clear()
                 put("HOME", File(prefix.parentFile, "home").path)
@@ -44,18 +58,99 @@ internal object ProvisionRuntime {
             builder.redirectError(File("/dev/null"))
             val child = spawn(builder)
             val rc = child.waitFor()
+            if (rc == 0) {
+                File(engine, "append.patch.yml").delete()
+                if (migrating) {
+                    legacyBridges.forEach { it.deleteRecursively() }
+                    legacyDeletions.forEach { it.delete() }
+                    if (webPatch.isFile) {
+                        val text = webPatch.readText()
+                        val patched = text.replace(bridgePattern, "dsh-geek-bridge")
+                        if (patched != text) webPatch.writeText(patched)
+                    }
+                }
+            }
             val repaired = rc == 0 && configSource.isFile && editor.isFile &&
-                runCatching { editor.readText().contains("dshGoAsyncChange") }.getOrDefault(false)
+                findLegacyBridges(engine).isEmpty() && findLegacyDeletions(engine).isEmpty() &&
+                runCatching { editor.readText().contains("dshGeekAsyncChange") }.getOrDefault(false)
             check(repaired) { "Termux engine repair failed (exit $rc); clear app data and reprovision" }
         } finally {
             seam.delete()
         }
     }
 
+    private fun migrateLegacyData(files: File) {
+        val home = File(files, "home")
+        val share = File(home, ".local/share")
+        val current = File(share, "dsh-geek")
+        val legacy = share.listFiles()?.firstOrNull {
+            it.isDirectory && it.name != current.name && it.name.startsWith("dsh-") &&
+                File(it, "engine").isDirectory
+        }
+        if (legacy != null && !File(current, "engine").isDirectory) {
+            share.mkdirs()
+            if (!current.exists()) {
+                if (!legacy.renameTo(current)) {
+                    legacy.copyRecursively(current, overwrite = false)
+                    legacy.deleteRecursively()
+                }
+            } else {
+                // The app creates share/dsh-geek before the engine starts (cordis.patch.yml),
+                // so merge the legacy tree without overwriting the fresh files.
+                fun merge(old: File, target: File) {
+                    if (old.isDirectory) {
+                        if (!target.exists()) {
+                            target.parentFile?.mkdirs()
+                            if (!old.renameTo(target)) {
+                                old.copyRecursively(target, overwrite = false)
+                                old.deleteRecursively()
+                            }
+                            return
+                        }
+                        if (!target.isDirectory) return
+                        old.listFiles()?.forEach { child -> merge(child, File(target, child.name)) }
+                        if (old.list()?.isEmpty() == true) old.delete()
+                    } else if (!target.exists()) {
+                        target.parentFile?.mkdirs()
+                        if (!old.renameTo(target)) {
+                            old.copyTo(target, overwrite = false)
+                            old.delete()
+                        }
+                    }
+                }
+                legacy.listFiles()?.forEach { child -> merge(child, File(current, child.name)) }
+                legacy.deleteRecursively()
+            }
+        }
+        fun moveDir(old: File, target: File) {
+            if (old.isDirectory && !target.exists()) {
+                target.parentFile?.mkdirs()
+                if (!old.renameTo(target)) {
+                    old.copyRecursively(target, overwrite = false)
+                    old.deleteRecursively()
+                }
+            }
+        }
+        fun moveSibling(parent: File, targetName: String) {
+            val target = File(parent, targetName)
+            if (target.exists()) return
+            val old = parent.listFiles()?.firstOrNull {
+                it.isDirectory && it.name != targetName && it.name.startsWith("dsh-")
+            } ?: return
+            moveDir(old, target)
+        }
+        moveSibling(File(current, "engine"), "dsh-geek")
+        moveSibling(File(current, "engine/root/.dsh"), "dsh-geek")
+        moveSibling(File(home, ".dsh"), "dsh-geek")
+        File(current, "engine/profiles/geek-native/node_modules").listFiles()?.filter {
+            it.isDirectory && it.name.startsWith("@dsh-") && it.name != "@dsh-geek"
+        }?.forEach { it.deleteRecursively() }
+    }
+
     private fun installNativeProfile(context: Context, files: File) {
-        val dshHome = File(files, "home/.local/share/dsh-go/engine")
+        val dshHome = File(files, "home/.local/share/dsh-geek/engine")
         val profile = File(dshHome, "profiles/geek-native")
-        val plugin = File(profile, "node_modules/@dsh-go/native-rpc")
+        val plugin = File(profile, "node_modules/@dsh-geek/native-rpc")
         fun put(asset: String, target: File) {
             val parent = target.parentFile ?: throw TermuxEngine.Failure("Native profile path is invalid")
             parent.mkdirs()
@@ -70,18 +165,19 @@ internal object ProvisionRuntime {
         }
         put("single-apk/geek-native/package.json", File(profile, "package.json"))
         put("single-apk/geek-native/cordis.patch.yml", File(profile, "cordis.patch.yml"))
-        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/package.json", File(plugin, "package.json"))
-        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
-        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"))
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/package.json", File(plugin, "package.json"))
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"))
         check(File(plugin, "bin/abwrap").setExecutable(true, true)) { "Embedded abwrap could not be made executable" }
-        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/third_party/abwrap/LICENSE", File(plugin, "third_party/abwrap/LICENSE"))
-        put("single-apk/geek-native/node_modules/@dsh-go/native-rpc/third_party/abwrap/NOTICE.md", File(plugin, "third_party/abwrap/NOTICE.md"))
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/LICENSE", File(plugin, "third_party/abwrap/LICENSE"))
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/NOTICE.md", File(plugin, "third_party/abwrap/NOTICE.md"))
         val root = File(profile, "cordis.yml")
         if (!root.isFile) root.writeText("# dsh profile root\n[]\n")
     }
 
     fun prepare(context: Context, spawn: (ProcessBuilder) -> Process) {
         val files = DirectHost.storage(context)
+        migrateLegacyData(files)
         installNativeProfile(context, files)
         val prefix = File(files, "usr")
         // Do not upgrade or replace an existing engine, including the v18 guest install.

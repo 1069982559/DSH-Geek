@@ -91,7 +91,7 @@ async function main() {
     assert(cookie.startsWith('dsh-auth-'));
     pass(stage);
 
-    const cwd = `${home}/.local/share/dsh-go/root/workspace/fixture`;
+    const cwd = `${home}/.local/share/dsh-geek/root/workspace/fixture`;
     fs.mkdirSync(cwd);
     fs.writeFileSync(`${cwd}/control.txt`, 'workspace read control');
     let session, workspaceId;
@@ -175,7 +175,7 @@ async function main() {
       const content = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
       const bin = (name, bytes) => req('/api/session/uploadFileBinary?' + new URLSearchParams({ sessionId: session, name }),
         { body: bytes, media: 'application/octet-stream' });
-      const root = `${home}/.local/share/dsh-go/engine/attachments/v1`;
+      const root = `${home}/.local/share/dsh-geek/engine/attachments/v1`;
       const initial = fs.readdirSync(cwd);
       for (const [name, bytes] of [['binary.bin', content], ['inline.bin', Buffer.from(content).reverse()]]) {
         const d = hash(bytes);
@@ -212,7 +212,7 @@ async function main() {
     await check('stock route boundaries', async () => {
       const remoteUpload = await req('/api/workspace.upload.open', rpcWire('workspace.upload.open', {}, randomUUID()));
       assert.equal(remoteUpload.status, 404);
-      const bridge = await req('/dsh-go/v1/capabilities');
+      const bridge = await req('/dsh-geek/v1/capabilities');
       assert([200, 404].includes(bridge.status));
       if (bridge.status === 200) assert(!(bridge.headers.get('content-type') ?? '').includes('application/json'));
     });
@@ -236,7 +236,7 @@ async function main() {
       assert.equal(j.value.image.bytes, data.length);
       assert.equal(j.value.image.width, 4);
       assert.equal(j.value.image.height, 4);
-      const stored = `${home}/.local/share/dsh-go/engine/attachments/v1/objects/${digest.slice(0, 2)}/${digest}`;
+      const stored = `${home}/.local/share/dsh-geek/engine/attachments/v1/objects/${digest.slice(0, 2)}/${digest}`;
       assert.deepEqual(fs.readFileSync(stored), data);
       assert.equal(fs.statSync(stored).mode & 0o777, 0o400);
     });

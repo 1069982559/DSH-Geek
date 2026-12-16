@@ -1,0 +1,59 @@
+v66 native speech route (2026-12-16)
+
+Source:
+- single-apk/native-rpc/lib/index.js adds geek/speech/status, geek/speech/tts,
+  geek/speech/asr. They use the engine's official ctx.deepseekAuth service
+  (account first, then api-key) and call /v1/tools/tts and /v1/tools/asr with
+  the same failure codes as runtime/bridge/dsh-geek-bridge/lib/speech.js.
+- app/lib/speech/deepseek_speech.dart resolves NativeHostCarrier through
+  geek/speech/status and EngineDeepSeekSpeech; HTTP carrier keeps the bridge
+  path. NativeHostCarrier.callGeek calls engine methods directly on stdio.
+- app/test/speech/engine_deepseek_speech_test.dart covers TTS decode, voice
+  fallback, ASR, size limit, error mapping and resolver selection.
+
+Engine probe (v65 engine 0.3.0-rc.2-termux.2, geek-native profile):
+- no credential: status {"route":null,"ready":false}; tts/asr
+  speech/no-credential.
+- DEEPSEEK_API_KEY=sk-fake-test-key: status {"route":"api-key","ready":true,
+  "tts":true,"asr":true}; tts/asr reach api.deepseek.com and map HTTP 401 to
+  speech/unauthorized.
+
+Tests:
+- flutter test test/speech: 122 passed.
+- flutter analyze lib/speech/deepseek_speech.dart
+  lib/runtime/native_host_carrier.dart: no issues.
+
+Build:
+- Kernel on RK (DSH_APP_VERSION=1.7.8+66), phone-aot locally.
+- libapp.so sha256:
+  9406c93f27f7c2d0b0d21506a3caae9b4ea3a6ba16d758f2c502b15848fc957c
+- Full frontend APK sha256:
+  5ef84a295639af66c27c15a0cbd2f8c66a4da91324d11eda85d22ec621015ca5
+- Single APK build/DSH-Geek-v66.apk sha256:
+  900c6b2703650f2d2b882ce59ef9bd0727bd13f6be6c1af389c1649a8c7813f2
+  (versionCode 66, versionName 1.7.8+66).
+
+test1 verification (2026-12-16, cvd VM restarted after host OOM):
+- Installed over v65 on test1: versionCode 66, versionName 1.7.8+66;
+  existing sign-in preserved (settings shows account 感觉不如感觉, balance
+  ¥15.71).
+- Voice settings page opens: read-aloud voice DeepSeek·海星, recognition 自动.
+- Read aloud: tapped 朗读 on assistant reply "SPAWNED"; AudioTrack played
+  48960 frames at 24000 Hz (2.04 s; player piid 111 started 11:58:35.975,
+  stopped 11:58:37.739), no error.
+- Voice input: mic visible; tapping starts recording and shows
+  "语音会发往 DeepSeek 识别…"; stopping transitions to 正在转写… then shows
+  "没有听清，再说一次" (Cuttlefish virtual mic is silent). This confirms
+  the native cloud ASR route returns an empty result rather than a
+  no-credential/network error; injecting real speech into the virtual mic
+  remains unavailable.
+- Voice call: phone button opens the call page (timer, 在听…, active mic);
+  hangup returns to chat.
+- Upstream account check from RK with the engine credential:
+  /v1/tools/tts -> 200 audio/pcm; /v1/tools/asr -> 200
+  {"text":"你好，今天天气怎么样？请用中文回答我。","duration_ms":3840};
+  x-dsh-auth-token accepted.
+
+Pending:
+- Non-empty in-app transcript from real speech (virtual mic silence only);
+  other TTS paths, system recognizer and lock-screen call remain unverified.

@@ -13,7 +13,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 
 build = Path(__file__).resolve().parent
-app = build.parent / 'dsh-go/app'
+app = build.parent / 'dsh-geek/app'
 stage = app / 'build/full-src'
 tools = build.parent / 'toolchain'
 flutter = tools / 'flutter'

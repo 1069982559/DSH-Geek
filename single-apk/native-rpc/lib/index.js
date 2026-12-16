@@ -2,6 +2,7 @@ import { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
 import { HarnessSdkJsonRpcServer } from '@deepseek-ai/dsh-sdk-jsonrpc-server'
+import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
@@ -121,6 +122,243 @@ async function geekModelsList(ctx) {
     }
   }
   return { providers }
+}
+
+const SPEECH_TTS_PATH = '/v1/tools/tts'
+const SPEECH_ASR_PATH = '/v1/tools/asr'
+const SPEECH_TTS_TEXT_LIMIT = 5000
+const SPEECH_TTS_AUDIO_LIMIT = 64 * 1024 * 1024
+const SPEECH_ASR_RECORDING_LIMIT = 8 * 1024 * 1024
+const SPEECH_ERROR_LIMIT = 16 * 1024
+const SPEECH_RESULT_LIMIT = 64 * 1024
+
+function speechFailure(code, message) {
+  return { ok: false, error: { code, message: String(message ?? 'Speech request failed').slice(0, 300) } }
+}
+
+function speechDetail(buffer) {
+  if (buffer === undefined || buffer.length === 0) return ''
+  const text = buffer.toString('utf8').trim()
+  try {
+    const json = JSON.parse(text)
+    const message = json && typeof json === 'object' && json.error && typeof json.error.message === 'string'
+      ? json.error.message
+      : typeof json?.message === 'string' ? json.message : ''
+    return message.replace(/\s+/g, ' ').slice(0, 300)
+  } catch {
+    return text.replace(/\s+/g, ' ').slice(0, 300)
+  }
+}
+
+async function readLimitedBody(body, limit) {
+  if (body === null || body === undefined) return Buffer.alloc(0)
+  const chunks = []
+  let total = 0
+  for await (const chunk of body) {
+    const buffer = Buffer.from(chunk)
+    const room = limit - total
+    if (room <= 0) break
+    chunks.push(buffer.length <= room ? buffer : buffer.subarray(0, room))
+    total += Math.min(buffer.length, room)
+    if (total >= limit) {
+      try { await body.cancel() } catch {}
+      break
+    }
+  }
+  return Buffer.concat(chunks, total)
+}
+
+/** The engine's DeepSeek request authentication decides who pays: account first, then API key. */
+async function authorizeSpeech(ctx, path, signal) {
+  const auth = ctx.get('deepseekAuth')
+  if (auth === undefined) return { error: 'speech/service-unavailable', message: 'DeepSeek authentication is unavailable' }
+  for (const kind of ['account', 'api-key']) {
+    let authorization
+    try {
+      authorization = await auth.authorize({
+        consumer: 'geek-native-rpc',
+        accepts: ['account', 'api-key'],
+        billing: kind,
+        destination: { path },
+      }, signal)
+    } catch (error) {
+      if (signal?.aborted) throw error
+      const code = error && typeof error === 'object' ? error.code : undefined
+      if (code === 'INVALID_CREDENTIAL') {
+        return {
+          error: kind === 'api-key' ? 'speech/unauthorized' : 'speech/sign-in-required',
+          message: error.message,
+        }
+      }
+      if (code === 'UNRESOLVED_CONNECTION') {
+        return { error: 'speech/service-unavailable', message: error.message }
+      }
+      throw error
+    }
+    if (authorization !== undefined) return { authorization }
+  }
+  return undefined
+}
+
+async function speechStatus(ctx) {
+  const auth = ctx.get('deepseekAuth')
+  let route = null
+  if (auth !== undefined) {
+    for (const kind of ['account', 'api-key']) {
+      try {
+        const [candidate] = auth.candidates({
+          consumer: 'geek-native-rpc',
+          accepts: ['account', 'api-key'],
+          billing: kind,
+          destination: { path: SPEECH_TTS_PATH },
+        })
+        if (candidate === undefined || 'unresolved' in candidate) continue
+        if (await candidate.configured()) {
+          route = kind
+          break
+        }
+      } catch {}
+    }
+  }
+  return { route, ready: route !== null, tts: route !== null, asr: route !== null }
+}
+
+async function speechHttpFailure(response, kind) {
+  const body = await readLimitedBody(response.body, SPEECH_ERROR_LIMIT).catch(() => Buffer.alloc(0))
+  if (response.status === 401 && kind === 'account') {
+    try { await response.reject?.() } catch {}
+  }
+  let code
+  if (response.status === 401) code = kind === 'account' ? 'speech/sign-in-required' : 'speech/unauthorized'
+  else if (response.status === 402) code = 'speech/insufficient-balance'
+  else if (response.status === 413) code = 'speech/too-large'
+  else if (response.status === 429 || response.status === 503) code = 'speech/rate-limited'
+  else if (response.status === 400 || response.status === 404 || response.status === 415) code = 'speech/rejected'
+  else if (response.status === 408 || response.status === 504 || (response.status >= 500 && response.status <= 599)) code = 'speech/busy'
+  else code = 'speech/upstream-unreachable'
+  return speechFailure(code, speechDetail(body) || `DeepSeek returned HTTP ${response.status}`)
+}
+
+function speechTransportFailure(error, signal) {
+  if (error?.name === 'TimeoutError' || error?.name === 'AbortError') return speechFailure('speech/busy', 'Speech request timed out')
+  const message = error instanceof Error ? error.message : 'Unable to reach the DeepSeek speech service'
+  return speechFailure('speech/upstream-unreachable', message)
+}
+
+async function speechRequest(ctx, path, call, timeoutMs) {
+  const signal = AbortSignal.timeout(timeoutMs)
+  let authorized
+  try {
+    authorized = await authorizeSpeech(ctx, path, signal)
+  } catch (error) {
+    if (signal.aborted) return speechTransportFailure(error, signal)
+    return speechFailure('speech/service-unavailable', error instanceof Error ? error.message : String(error))
+  }
+  if (authorized === undefined) return speechFailure('speech/no-credential', 'Sign in to DeepSeek or configure a DeepSeek API key')
+  if (authorized.error !== undefined) return speechFailure(authorized.error, authorized.message)
+  const authorization = authorized.authorization
+  let response
+  try {
+    response = await call(authorization, signal)
+  } catch (error) {
+    if (signal.aborted) return speechTransportFailure(error, signal)
+    return speechFailure('speech/upstream-unreachable', error instanceof Error ? error.message : 'Unable to reach the DeepSeek speech service')
+  }
+  if (response.status !== 200) {
+    const error = await speechHttpFailure(response, authorization.kind)
+    if (response.status === 401 && authorization.kind === 'account') {
+      try { await authorization.reject?.() } catch {}
+    }
+    return error
+  }
+  return { authorization, response, signal }
+}
+
+async function speechTts(ctx, params) {
+  const text = typeof params?.text === 'string' ? params.text : ''
+  if (text.trim().length === 0) return speechFailure('speech/rejected', 'Speech text is empty')
+  if (text.length > SPEECH_TTS_TEXT_LIMIT) return speechFailure('speech/rejected', 'Speech text is too long')
+  const voice = params?.voice === 'tide' ? 'tide' : 'stella'
+  const result = await speechRequest(ctx, SPEECH_TTS_PATH, (authorization, signal) => fetch(authorization.endpoint, {
+    method: 'POST',
+    redirect: 'error',
+    signal,
+    headers: { ...authorization.headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ text, voice_id: voice, format: 'pcm', filter_markdown: true }),
+  }), 120_000)
+  if (result.ok === false) return result
+  const { response, signal } = result
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+  if (contentType.includes('json')) {
+    const body = await readLimitedBody(response.body, SPEECH_ERROR_LIMIT).catch(() => Buffer.alloc(0))
+    return speechFailure('speech/rejected', speechDetail(body) || 'DeepSeek returned text instead of audio')
+  }
+  const chunks = []
+  let total = 0
+  try {
+    for await (const chunk of response.body) {
+      const buffer = Buffer.from(chunk)
+      total += buffer.length
+      if (total > SPEECH_TTS_AUDIO_LIMIT) {
+        try { await response.body.cancel() } catch {}
+        return speechFailure('speech/too-large', 'Speech audio exceeds the size limit')
+      }
+      chunks.push(buffer)
+    }
+  } catch (error) {
+    if (signal.aborted) return speechTransportFailure(error, signal)
+    return speechFailure('speech/upstream-unreachable', error instanceof Error ? error.message : 'Speech audio ended early')
+  }
+  if (total === 0) return speechFailure('speech/busy', 'DeepSeek returned no audio')
+  return { ok: true, pcm: Buffer.concat(chunks, total).toString('base64'), sampleRate: 24000 }
+}
+
+async function speechAsr(ctx, params) {
+  const encoded = typeof params?.audio === 'string' ? params.audio : ''
+  if (encoded.length === 0) return speechFailure('speech/rejected', 'Speech recording is empty')
+  if (encoded.length > Math.ceil(SPEECH_ASR_RECORDING_LIMIT / 3) * 4 + 16) return speechFailure('speech/too-large', 'Speech recording exceeds the size limit')
+  let recording
+  try {
+    recording = Buffer.from(encoded, 'base64')
+  } catch {
+    return speechFailure('speech/rejected', 'Speech recording is invalid base64')
+  }
+  if (recording.length === 0) return speechFailure('speech/rejected', 'Speech recording is empty')
+  if (recording.toString('base64') !== encoded) return speechFailure('speech/rejected', 'Speech recording is not canonical base64')
+  if (recording.length > SPEECH_ASR_RECORDING_LIMIT) return speechFailure('speech/too-large', 'Speech recording exceeds the size limit')
+  const result = await speechRequest(ctx, SPEECH_ASR_PATH, (authorization, signal) => {
+    const boundary = `dsh-geek-${randomUUID()}`
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="recording.wav"\r\nContent-Type: audio/wav\r\n\r\n`),
+      recording,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ])
+    return fetch(authorization.endpoint, {
+      method: 'POST',
+      redirect: 'error',
+      signal,
+      headers: { ...authorization.headers, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      body,
+    })
+  }, 90_000)
+  if (result.ok === false) return result
+  const { response } = result
+  let body
+  try {
+    body = await readLimitedBody(response.body, SPEECH_RESULT_LIMIT)
+  } catch (error) {
+    return speechFailure('speech/upstream-unreachable', error instanceof Error ? error.message : 'Speech result could not be read')
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(body.toString('utf8'))
+  } catch {
+    return speechFailure('speech/upstream-unreachable', 'DeepSeek returned an invalid speech response')
+  }
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.text !== 'string') {
+    return speechFailure('speech/upstream-unreachable', 'DeepSeek returned no recognized text')
+  }
+  return { ok: true, text: parsed.text.trim() }
 }
 
 function encodeJson(value, seen = new Set()) {
@@ -365,6 +603,12 @@ function apply(ctx, config) {
         return geekAgentsList(ctx)
       case 'geek/models/list':
         return geekModelsList(ctx)
+      case 'geek/speech/status':
+        return await speechStatus(ctx)
+      case 'geek/speech/tts':
+        return await speechTts(ctx, params)
+      case 'geek/speech/asr':
+        return await speechAsr(ctx, params)
       case 'geek/rpc':
         return geekRpc(params)
       case 'geek/stream/open':

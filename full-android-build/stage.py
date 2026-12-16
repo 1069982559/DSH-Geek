@@ -10,7 +10,7 @@ import tempfile
 
 
 root = Path(__file__).resolve().parent
-up = (root.parent / 'dsh-go').resolve(strict=True)
+up = (root.parent / 'dsh-geek').resolve(strict=True)
 stage = root / 'project'
 manifest = stage / '.stage-files.json'
 if stage.is_symlink():
@@ -53,6 +53,7 @@ for name in sorted(tracked | git_files('--others', '--exclude-standard')):
     if name not in tracked and rel.suffix.lower() not in {
         '.dart', '.kt', '.java', '.xml', '.arb', '.png', '.webp', '.svg', '.ttf', '.frag',
         '.glsl', '.diff', '.wav', '.js', '.mjs', '.css', '.html', '.onnx',
+        '.md', '.json', '.yml',
     }:
         raise SystemExit(f'Review unexpected untracked build input: {rel}')
     dst = stage / rel

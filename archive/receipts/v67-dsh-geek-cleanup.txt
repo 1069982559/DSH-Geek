@@ -1,0 +1,71 @@
+v67 DSH Geek branding cleanup (2026-12-16)
+
+Source:
+- app/lib/l10n/geek_l10n.dart wraps the zh/en L10n classes in Geek builds and
+  rebrands the 105 ARB keys that still carry DSH Geek / DSH-Geek to DSH Geek /
+  DSH-Geek. Non-Geek tests keep the raw strings.
+- Ask-AI prompts (使用帮助, risk notices) therefore generate DSH Geek text;
+  docs/guide and the bundled dsh-geek-guide / dsh-geek-support skills were updated
+  to DSH Geek, and guide_sync.py accepts the branded labels.
+- Left drawer: mode key and CompanionDrawerRow hidden in Geek builds. App mode
+  state is forced to work (stored tavern/companion startup ignored); the
+  interface startup-mode section, onboarding 和角色聊天 option, host-sheet
+  companion tile and companion/tavern page links are hidden/disabled.
+- Community: Geek builds no longer load the DSH Geek community feed; the 社区
+  page shows the official DeepSeek Harness community (GitHub Discussions,
+  deepseek-ai/deepseek-harness, deepseek.com/harness). The 论坛 feature tile is
+  hidden, forum deep links show the official community page, and the bundled
+  community.json links point to the official repository.
+- Diagnostics: local Markdown heading uses AppInfo.name (DSH Geek), bundle is
+  dsh-geek-diagnostics-*.zip, download directory/album/AppStrings and the guest
+  storage prompt use DSH-Geek / DSH Geek. Native resources no longer say DSH Geek.
+- Share: HTML title and viewer labels use DSH Geek, exported files use
+  dsh-geek-*, and the share project URL points to the Geek repository.
+  Persisted composer drafts are migrated from DSH Geek to DSH Geek on restore.
+
+Tests:
+- python3 app/tool/l10n_merge.py --check --no-gen: 81 parts, 9436 keys.
+- python3 app/tool/make_replay_viewer.py --check: up to date.
+- python3 app/tool/guide_sync.py --check: 38 files checked.
+- flutter analyze (31 changed Dart files): only pre-existing material
+  deprecation infos, no errors/warnings.
+- flutter test test/modes/mode_switch_test.dart test/common/ask_ai_test.dart
+  test/community/community_page_test.dart
+  test/share_code/replay_viewer_sync_test.dart: functional cases pass; the 4
+  community golden snapshots (hub/group sheet, light/dark) report pixel diffs
+  in this environment.
+- flutter test test/diagnostics/{diagnostics_bundle,diagnostics_markdown,
+  diagnostics_publish}_test.dart test/share_code/replay_viewer_sync_test.dart:
+  36 passed.
+- flutter test test/ui_config/guide_skill_test.dart
+  test/onboarding/local_optional_test.dart test/forum/forum_pages_test.dart:
+  passed. guide_nav_test has 4 pre-existing failures for the removed
+  设置 › 远程主机 › 对话备份 path (v51).
+- Temporary Geek-build test (--dart-define=DSH_GEEK_BUILD=1): l10n DSH Geek ->
+  DSH Geek and dsh-geek-diagnostics filename passed (2 tests).
+
+Build:
+- Kernel on RK (DSH_APP_VERSION=1.7.8+67), phone-aot locally.
+- app.dill sha256:
+  74964196c3b3ad4b555d7d6b9b2af3430ed86f0be3e48ddb47546f235f739d44
+- libapp.so sha256:
+  4dd02621c87c249dce5574b78dcc467db718d90da4b136ac595a134a5112a243
+- Full frontend APK sha256:
+  46e11d9d4ef4992519fdb0078e5e8440624b54d219977272e4d878da90773a5a
+- Single APK build/DSH-Geek-v67.apk sha256:
+  c1c48f18f96c01876443d965514454257051da7ba59355ebc0a3674fc6cc7ada
+  (versionCode 67, versionName 1.7.8+67).
+
+test1 verification (Android 15, in-place upgrade, sign-in preserved):
+- versionCode 67, versionName 1.7.8+67; settings shows 关于 DSH Geek,
+  version 1.7.8, wordmark DSH Geek, account balance still shown.
+- Drawer shows 切换到网页界面 / 新对话 / DSH Geek / 搜索对话 / 启动引擎 /
+  本机引擎 / 全部功能 / 设置; no mode key, 酒馆, 伙伴小屋 or 和她待一会儿.
+- 设置 › 界面 no longer shows the 启动模式 segment.
+- 使用帮助 generated `/dsh-geek-guide DSH Geek 能做什么？我该从哪里开始？`;
+  the pre-existing persisted draft was migrated to DSH Geek.
+- 设置 › 社区 and 全部功能 › 社区 show DeepSeek Harness 官方社区
+  (GitHub Discussions · 官方 DSH 社区), 官方仓库 deepseek-ai/deepseek-harness,
+  and 官网 deepseek.com/harness; 全部功能 no longer lists 论坛.
+- 设置 › 诊断 shows 存进 下载/DSH-Geek. Exporting saved
+  /sdcard/Download/DSH-Geek/dsh-geek-diagnostics-20261216-134211.zip.

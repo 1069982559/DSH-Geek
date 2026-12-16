@@ -1,0 +1,79 @@
+v35 local workspace file download and official session export
+
+Date: 2026-12-11
+Guest: Android 15/API 35, primary user 0, ARM64, app UID 10116,
+SELinux enforcing.
+APK: DSH-Geek-single-v35-local-files.apk, versionCode 35,
+sha256 08402793ea8d90ea8d9b3bf69ef1e45bed85075e2ab45a40dd80f22327da47a5.
+The Flutter AOT is unchanged from v33; this APK rebuilds only the Android
+frontend after the GuestFiles change. install.bash is unchanged from v33.
+
+Upgrade and start
+-----------------
+Installed over v33 with `adb install -r`, preserving app data. Launched
+`com.termux/io.github.ccch1mneyyy.dsh_app.LauncherMist`, tapped Start engine
+and waited for Running; the existing four-turn chat (including the WEB-V33-OK
+turn) and the pnpm tool call were restored.
+
+Defect found on v33
+-------------------
+Opening a workspace file in the native Files tab and choosing
+More actions > Save to Downloads showed
+"File not found. It may have been deleted or moved."  No file appeared in
+`/sdcard/Download/DSH-Geek`. The same failure applied to the local Open/Share
+path because all three go through `dsh/files.resolveGuest`.
+
+Cause
+-----
+The Termux engine emits physical paths such as
+`/data/data/com.termux/files/home/.local/share/dsh-geek/root/workspace/package.json`.
+GuestFiles only understood the legacy PRoot root (`filesDir/runtime/rootfs`)
+and `/sdcard`, so every Termux path resolved to null. This Android build keeps
+`/data/data` and `/data/user/0` as separate bind-mount spellings; canonical
+paths do not unify them.
+
+Fix
+---
+In the Geek build with the Termux host selected, `GuestFiles.resolve` now
+accepts a physical file under the app's private files (both `/data/data` and
+`context.filesDir` spellings) or shared storage, after canonicalization.
+Symlinks that escape those roots, directories and missing files still fail
+closed. The non-Termux path keeps the existing PRoot/tawc resolver. A JVM test
+was added for the physical resolver, escaping symlinks and non-absolute inputs.
+
+Verification
+------------
+Files tab -> package.json -> More actions -> Save to Downloads completed with
+no error. `/sdcard/Download/DSH-Geek/package.json` is 48 bytes and exactly:
+
+```
+{
+	"dependencies": {
+		"lodash": "4.17.21"
+	}
+}
+```
+
+The file preview still rendered the same JSON. The earlier v33 Settings >
+Plugins dependency and the session history were preserved by the upgrade.
+
+Official session export (v33, before this upgrade)
+--------------------------------------------------
+In the same chat, `/export` opened "Export chat logs"; Save to Downloads wrote
+`/sdcard/Download/DSH-Geek/dsh-session-session-0cf07fa4-fa54-4408-b7d1-e7421082bbf3.zip`
+(23,328 bytes). The ZIP contains one `session.v4.jsonl` entry (83,809 bytes,
+83 JSON lines) with the session header, the pnpm command, the WEB-V33-OK
+request and its reply. The v35 APK was not used to re-run the export.
+
+Build
+-----
+The full frontend was rebuilt with the prebuilt-AOT Gradle path
+(`full-android-build/run prebuilt-apk`), then packaged by
+`single-apk/build.py` with the new donor digest. The resulting APK kept the
+same signer, versionName 1.7.0 and versionCode 35.
+
+Gaps
+----
+Native workspace file editing, directory creation, PDF/media preview, and the
+Open/Share actions were not exercised on v35. SSH/Remote and backup/restore
+remain untested.

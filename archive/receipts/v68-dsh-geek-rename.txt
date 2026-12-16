@@ -1,0 +1,86 @@
+v68 DSH Geek rename, v68 migration fix and rebuild
+==================================================
+
+Rename (own names only):
+- Renamed DSH Geek's own identifiers from dsh-geek to dsh-geek: protocol
+  version/path prefixes (/dsh-geek/v1/*, schema dsh-geek/*), bridge package
+  and node_modules/dsh-geek-bridge, native plugin @dsh-geek/native-rpc,
+  geek-native profile paths, data directory $HOME/.local/share/dsh-geek
+  (DSH_HOME .../dsh-geek/engine, agents .../dsh-geek/agents), app-managed
+  skill/thread names and user-facing identifiers.
+- Kept official names untouched: @deepseek-ai/* packages, dsh-goal* tool
+  names, official DSH profiles/routes, upstream repository URLs and the
+  pinned DSH Geek history/market metadata. Official @deepseek-ai/dsh
+  0.3.0-rc.2 remains the engine/protocol baseline; DSH Geek is not upstream.
+- Export refreshed for the rename: export/upstream-files now lists 1610
+  paths (1357 present + 253 `-` deletions), export/refresh-patch.py handles
+  `-` deletions and binary patches, and export/geek.patch (6,809,895 bytes,
+  1610 entries, 8 GIT binary patches) was regenerated. `python3
+  export/refresh-patch.py | cmp - export/geek.patch` reports PATCH_MATCH;
+  the patch applies cleanly to pinned upstream e8152835, with only the
+  expected excluded/signing differences (pubspec.lock, 8 agent goldens,
+  Android signing scrub).
+
+Legacy data migration:
+- v68 moves $HOME/.local/share/dsh-geek to dsh-geek on engine start. The app
+  writes share/dsh-geek/cordis.patch.yml before the native engine starts,
+  so a plain "current missing" check skipped migration.
+- ProvisionRuntime.migrateLegacyData now detects legacy dsh-geek when
+  dsh-geek/engine is absent and merges the legacy tree into dsh-geek without
+  overwriting fresh files, then removes the legacy directory. Existing
+  dsh-geek/engine/dsh-geek, root/.dsh/dsh-geek and ~/.dsh/dsh-geek directories are
+  still moved to their dsh-geek names and the old @dsh-geek profile package is
+  deleted.
+- test1 (in-place upgrade, old data restored to dsh-geek before launch):
+  after engine start dsh-geek/engine/.credentials.yaml was the preserved
+  1100-byte credentials file and both old session groups were present;
+  fresh cordis.patch.yml was kept, share/dsh-geek was removed, and no nested
+  directory was created. Engine loaded both DeepSeek model listings.
+
+Seam repair:
+- On first v68 launch over existing engine data, node_modules/dsh-geek-bridge
+  and @dsh-geek/native-rpc were present, web cordis.patch.yml referenced
+  dsh-geek-bridge, and the old dsh-geek-bridge package was removed.
+
+Tests:
+- node --test runtime/tests/bridge-package.test.mjs
+  runtime/tests/bridge-http-errors.test.mjs: 18 pass.
+- node --test runtime/tests/bridge-*.test.mjs: 86 pass.
+- python3 app/tool/l10n_merge.py --check: 81 parts, 9436 keys.
+- python3 app/tool/make_replay_viewer.py --check: up to date.
+- python3 app/tool/guide_sync.py --check: 38 files checked.
+- flutter test --no-pub test/share_code test/update test/share: bridge tests
+  compile again after GuestFs getter const fixes and replay viewer
+  regeneration; 54 remaining failures are golden pixel diffs in
+  test/share/card_*_golden_test.dart, test/share_code/share_plugin_*,
+  share_profile_*, import_* and reply_prefs_* (left unchanged in v68).
+
+Build:
+- Synced app/build/full-src/packages/{dartssh2,dsh_client,dsh_remote,
+  dsh_tavern}/lib from live packages; rebuilt downloads/rk-full-src.tar.gz
+  (30,217,236 bytes, sha256 f21a223a...).
+- RK kernel (DSH_APP_VERSION=1.7.9+68):
+  app.dill sha256 8a5d91d8...
+- phone-aot libapp.so (68,670,008 bytes):
+  6502fa8c0c0708d3d7acfa2b3540d1bed2a5b787e4f2021e807405c33ffc945c
+- Gradle prebuilt-apk: first attempt failed compiling arm64 release Kotlin
+  with "Out of space in CodeCache for adapters" at
+  -XX:ReservedCodeCacheSize=96m; build.sh now uses 256m in both trees.
+- Full frontend APK (project/app/build/app/outputs/flutter-apk/
+  app-arm64-release.apk, 274,231,410 bytes) sha256:
+  fea13015f462b65b2c7bf0bacf205e457309b0dd48142b1136f0c18cfb37db59
+- single-apk/build.py bumped to versionCode 68 / versionName 1.7.9+68,
+  badge 68, output build/DSH-Geek-v68.apk, and updated the
+  termux-engine.js helper hash to
+  931424fdd1f55b2f49f7b9ea2881064329b319fa491ce07a30e634504d271add.
+- final single APK build/DSH-Geek-v68.apk (debug Log.i lines removed from
+  ProvisionRuntime.kt) sha256:
+  d2876efa1c6d5333f50b3b938b4e005556784f91553cf8e1ed91d64329ac8eb2
+  (versionCode 68, versionName 1.7.9+68; minSdk 29, targetSdk 28).
+- Stage whitelist accepts .md/.json/.yml for untracked skill assets
+  (app/assets/skills/dsh-geek-guide/README.md).
+
+test1 verification (Android 15, in-place upgrade over v67):
+- Installed v68 over v67: versionCode 68, versionName 1.7.9+68, sign-in
+  preserved. Flutter UI opens with explicit MainActivity start; monkey
+  resolves to the Termux terminal alias.

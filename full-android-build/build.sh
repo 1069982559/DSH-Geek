@@ -95,9 +95,9 @@ case ${1:-} in
             mv "$tmp"/* flutter/bin/cache/artifacts/engine/android-arm64/; rmdir "$tmp"
         fi
         # Preserve a compatible staged resolution until its upstream lock changes.
-        lock=$(sha256sum ../dsh-go/app/pubspec.lock); lock=${lock%% *}
+        lock=$(sha256sum ../dsh-geek/app/pubspec.lock); lock=${lock%% *}
         if [[ ! -f $S/app/pubspec.lock || ! -f $S/.upstream-lock || $(<"$S/.upstream-lock") != "$lock" ]]; then
-            install -m600 ../dsh-go/app/pubspec.lock "$S/app/pubspec.lock"
+            install -m600 ../dsh-geek/app/pubspec.lock "$S/app/pubspec.lock"
             printf '%s\n' "$lock" > "$S/.upstream-lock"
         fi
         version=$(sed -n 's/^version: \([^+]*\)+.*/\1/p' "$S/app/pubspec.yaml")
@@ -155,7 +155,7 @@ if [[ $1 == prebuilt-android || $1 == prebuilt-apk ]]; then
     if [[ $1 == prebuilt-android ]]; then args+=(--offline); fi
 fi
 if [[ $1 == prebuilt-* ]]; then
-    cmp "$S/app/pubspec.lock" "$B/../dsh-go/app/build/full-src/app/pubspec.lock"
+    cmp "$S/app/pubspec.lock" "$B/../dsh-geek/app/build/full-src/app/pubspec.lock"
     [[ -s $DSH_GEEK_DEBUG_KEYSTORE ]] || { printf 'Missing engineering keystore\n' >&2; exit 1; }
     args+=(--init-script "$B/prebuilt.gradle" --no-build-cache)
     if [[ $1 == prebuilt-apk || $1 == prebuilt-hooks ]]; then
@@ -174,7 +174,7 @@ if [[ -n ${PREFIX:-} ]]; then
 fi
 cd "$S/app/android"
 timeout -k 15 "$gradle_timeout" "$G" --no-daemon --no-parallel --max-workers=1 --console=plain \
-    "-Dorg.gradle.jvmargs=-Xmx$gradle_heap -XX:MaxMetaspaceSize=640m -XX:ReservedCodeCacheSize=96m -XX:+UseSerialGC" \
+    "-Dorg.gradle.jvmargs=-Xmx$gradle_heap -XX:MaxMetaspaceSize=640m -XX:ReservedCodeCacheSize=256m -XX:+UseSerialGC" \
     -Dorg.gradle.internal.http.connectionTimeout=10000 -Dorg.gradle.internal.http.socketTimeout=20000 \
     -Pkotlin.compiler.execution.strategy=in-process -Pandroid.builder.sdkDownload=false \
     -Ptarget-platform=android-arm64 -Ptarget=lib/main.dart "-Pdart-defines=$(printf 'DSH_GEEK_BUILD=1' | base64)" \

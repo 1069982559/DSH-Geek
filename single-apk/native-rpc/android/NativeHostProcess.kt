@@ -85,7 +85,7 @@ internal object NativeHostProcess {
         val files = DirectHost.storage(context)
         val prefix = File(files, "usr")
         val home = File(files, "home")
-        val dshHome = File(home, ".local/share/dsh-go/engine")
+        val dshHome = File(home, ".local/share/dsh-geek/engine")
         File(dshHome, "web-token.txt").delete()
         val workspace = File(dshHome, "root/workspace")
         workspace.mkdirs()
@@ -113,7 +113,7 @@ internal object NativeHostProcess {
             put("SHELL", File(prefix, "bin/bash").path)
             put("LANG", "en_US.UTF-8")
             put("DSH_HOME", dshHome.path)
-            put("DSH_AGENTS_HOME", File(home, ".local/share/dsh-go/agents").path)
+            put("DSH_AGENTS_HOME", File(home, ".local/share/dsh-geek/agents").path)
             put("DSH_TELEMETRY_DISABLED", "1")
             put("DSH_GEEK_PROFILE", "geek-native")
         }

@@ -1,0 +1,25 @@
+DSH Geek 0.1.1 vs DSH Go 2.0.0 — test1 (Android 15 arm64)
+
+Conditions:
+- test1 same device; bench scripts /data/local/tmp/bench/{run-long,run-stack}.sh
+- Geek: com.termux 0.1.1 (engine dsh-termux 0.3.0-rc.2-termux.3, Node v24.24.0 ABI 137)
+- Go: io.github.ccch1mneyyy.dsh_app 2.0.0 (Node v24.22.3)
+
+Bench results (archive under /tmp/bench-results on build host):
+- Geek run-long (2x):
+  1) ready_since_launch=18368 ms, idle=75 ticks/62025 ms=1.209%, total PSS=517568 kB (505.4 MiB)
+  2) ready_since_launch=16815 ms, idle=73 ticks/62031 ms=1.177%, total PSS=528064 kB (515.7 MiB)
+- Go run-long (2x):
+  1) ready=14281 ms, idle=131 ticks/61983 ms=2.113%, total PSS=523190 kB (510.9 MiB), 4 processes
+  2) ready=13962 ms, idle=118 ticks/61935 ms=1.905%, total PSS=518209 kB (506.1 MiB), 4 processes
+- Geek run-stack: ready=16524 ms (tap->ready 11207 ms); detail-45s PSS=530439 kB (518.0 MiB)
+- Go run-stack (3x): ready=14553/13963/14154 ms (mean 14223); tap->ready mean 8746 ms
+- HOME background 120 s:
+  Geek: total PSS=427006 kB (417.0 MiB), 2 processes; CPU 64 ticks/60s=1.067%
+  Go:   total PSS=464682 kB (453.8 MiB), 4 processes; CPU 39 ticks/60s=0.650%
+- APK: Geek 280,853,839 B (267.85 MiB); Go 287,809,158 B (274.48 MiB)
+- Installed files: Geek $PREFIX 1,506,668 kB; Go runtime 982,079 kB (different scopes)
+- Node standalone startup (workloads-1/2, 10 reps each):
+  Geek median 276 ms; Go median 93 ms (Go no-snapshot reference 106 ms)
+- Node CPU hash (SHA-256 256 MiB) wall: both ~184-189 ms; JS loop CPU: Geek ~341-391 ms, Go ~340-349 ms
+- Node IO 256 MiB: write Geek avg 274.4 MB/s, Go 305.8 MB/s; read Geek 621.8 MB/s, Go 623.1 MB/s

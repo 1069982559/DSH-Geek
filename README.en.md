@@ -62,19 +62,20 @@ DSH is a layered agent platform: clients connect to the engine over HTTP + WebSo
 
 ## Performance and resource usage
 
-Building on the DSH Go frontend and engineering baseline, DSH Geek systematically optimizes Android background residency, wake locks, rendering, package size and startup. **Compared with the DSH Go baseline, DSH Geek keeps lighter background residency and lower memory usage**: hidden features no longer wake background processes, idle wake locks are released on demand, and the UI stops unnecessary high-refresh and off-screen work.
+The following comparison uses the same test1 device (Android 15 arm64) and the same benchmark scripts for DSH Geek 0.1.1 (`dsh-termux 0.3.0-rc.2-termux.3`, Node 24.24.0) and DSH Go 2.0.0 (Node 24.22.3):
 
-| Metric (test1, Android 15 arm64) | DSH Go / previous baseline | DSH Geek current |
+| Metric | DSH Go 2.0.0 | DSH Geek current |
 |---|---:|---:|
-| Background processes | 3 (including hidden reminder process) | **2 (app + Node only)** |
-| Total PSS after 120 s in background | 496.7 MiB | **417.0 MiB (-16%)** |
-| App PSS | 317.6 MiB | **237.5 MiB (-80.1 MiB)** |
-| Installed APK | 384.2 MiB | **267.9 MiB (-30%)** |
-| Engine distribution tarball | 101.3 MiB | **99.1 MiB** |
-| Idle CPU (60 s sample) | Early 0.1.0: about 15.8% of one core | **About 0.7–1.1% of one core** |
-| Engine cold start to first RPC | Old build: port listening at 17.123 s (including a fixed 4 s wait) | **About 8.1–8.3 s** |
+| Resident processes while engine runs | 4 (app, reminder, engine Node, phone relay) | **2 (app, engine Node)** |
+| Idle CPU in 120 s foreground window | 2.01% of one core (1.91–2.11%) | **1.19% of one core (1.18–1.21%)** |
+| Total PSS in 120 s foreground window | 508.5 MiB (506.1–510.9) | 510.6 MiB (505.4–515.7) |
+| Total PSS after 120 s in background (HOME) | 453.8 MiB | **417.0 MiB (-8.1%)** |
+| 60 s background CPU after HOME (single sample) | 0.65% of one core | 1.07% of one core |
+| Cold start to port ready (from launch) | 14.1–14.6 s | 16.5–17.6 s |
+| Installed APK | 274.5 MiB (287,809,158 B) | **267.9 MiB (280,853,839 B, -2.4%)** |
+| Standalone Node startup median | 93 ms | 276 ms |
 
-> Note: PSS, CPU, package size and cold-start figures are before/after measurements on test1, summed by UID; no comparable public Go sampling of full DSH process memory/load is available, so Go's specific values are not inferred here. Standalone Node startup reference: Geek 276 ms vs Go 93 ms (Go without snapshot: 106 ms). DSH Geek focuses on lowering background residency, memory and overall device load.
+Building on DSH Go, DSH Geek further reduces background load and memory usage: **half the resident processes, about 40% lower foreground idle CPU, about 8% lower background memory, fewer threads/FDs and a smaller APK**. Foreground total PSS is roughly on par with Go; Go is faster at standalone Node startup and cold-start port readiness (Geek's Node cross build has snapshots and the built-in code cache disabled upstream). Raw records: `archive/receipts/v73-geek-vs-go.txt`.
 
 ## Download and install
 

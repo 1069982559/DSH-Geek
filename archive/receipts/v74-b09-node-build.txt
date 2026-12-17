@@ -1,0 +1,59 @@
+DSH Geek B09 — independent Android Node 24.24.0 build with snapshot/code cache
+==========================================================================
+
+Host/toolchain:
+- RK3588 aarch64 Linux (amazingelder.cc), 8 cores, 14+ GiB RAM
+- NDK r31-beta1 linux-arm64 (native; clang 23.0.1 / NDK r31-beta1)
+- Node v24.24.0 source sha256 8ee4652b61182ed3770d20d2d2e3ac9cdab571328ebd3f0289359ae2392fbbdd
+- Termux nodejs-lts patches (33 files) applied
+- Target sysroot: Termux include + libssl/libcrypto/libicu 79.1/libcares/libsqlite3/libz/libc++_shared
+- Android API target 24, arm64, Bionic, ABI 137
+
+Build candidates (isolated paths, original $PREFIX/bin/node untouched):
+1. baseline:  node_use_node_snapshot=false, node_use_node_code_cache=false
+   /root/b09-node/out/node-base (on test1: /data/data/com.termux/files/home/node-b09-base)
+   sha256 95a7c352e7a668c1a4c76e97692b6a119a913f003fcf8f6802e9d56649c7a7b1 (66 MB, unstripped)
+2. snapshot only: node_use_node_snapshot=true, node_use_node_code_cache=false
+   /root/b09-node/out/node-snap-only
+   sha256 5e7dd112c6ba66baaec25174909f7bc8e6342f43717f943276fbf8757ff1d086 (68 MB, unstripped)
+3. snapshot + code cache: node_use_node_snapshot=true, node_use_node_code_cache=true
+   /root/b09-node/out/node-snap-cache
+   sha256 d0c2d782361a472a6dfe21bb7014dcec9cf55f57af34bc6c487c8a4a441f807c (71 MB, unstripped)
+
+Build notes:
+- For candidates, configure.py was patched to allow node_use_node_snapshot=true and
+  node_use_node_code_cache=true while cross-compiling, and to honor --emulator.
+- node_mksnapshot target was executed on test1 via an adb emulator wrapper
+  (/root/b09-node/bin/android-emulator): push target node_mksnapshot, run as u0_a124
+  with Termux LD_LIBRARY_PATH, pull generated node_snapshot.cc.
+- Baseline needed host ICU 76 dev headers/libs for V8 host tools; host libatomic
+  symlink added for mksnapshot link. Target links Termux ICU 79.1/OpenSSL 4.1.1.
+- All candidates report v24.24.0 / arm64 / ABI 137; config flags verified on device.
+
+test1 microbenchmark (7 reps, performance.nodeTiming.bootstrapComplete, ms):
+- existing Termux node: 169.9, 172.5, 173.4, 179.3, 186.2, 198.1, 204.1
+  median 179.3
+- baseline candidate: 106.3, 108.2, 108.2, 110.2, 133.1, 135.1, 172.3
+  median 110.2
+- snapshot only: 37.4, 38.4, 38.5, 39.8, 40.0, 72.5, 73.2
+  median 39.8
+- snapshot + code cache: 34.3, 36.9, 37.0, 37.1, 37.2, 39.5, 68.9
+  median 37.1
+
+Engine startup (direct geek-native profile, 2 runs, ms):
+- existing Termux node ready: 7523.6 / 7668.0
+- baseline ready: 5523.2 / 5541.8
+- snapshot + cache ready: 5235.7 / 5209.7
+- snapshot + cache first_rpc initialize: 5823.7 wait=889.3 ok=true
+- snapshot + cache geek/ping: ok=true, engine dsh-termux 0.3.0-rc.2-termux.3
+
+Functional checks on snapshot + cache:
+- ICU 79.1, OpenSSL 4.1.1, Unicode 18.0, zh-CN Intl format OK, node:sqlite OK
+- koffi 3.1.1 and node-pty require OK; PTY spawn bash exit 0, output B09_PTY_OK
+- local HTTPS/TLS server+client handshake OK (HTTP 200 B09_TLS_OK)
+- external HTTPS DNS lookup in test1 after VM restart returned ENOTFOUND (test env DNS, not TLS)
+- original $PREFIX/bin/node untouched; candidates live only in isolated home paths
+
+Conclusion: B09 build/validation succeeded; snapshot+cache gives ~4.8x lower Node
+bootstrap vs existing Termux node and ~0.3s faster DSH engine ready. Not yet wired
+into app launch; candidate binaries kept isolated for a later adoption decision.

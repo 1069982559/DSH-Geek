@@ -316,6 +316,7 @@ app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/media/MediaPlugin.
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/notify/ChatNotifier.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/notify/LiveActivity.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/pet/PetOverlay.kt
+app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneControl.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/McpServer.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneGuest.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhonePromptUi.kt
@@ -328,6 +329,7 @@ app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/a11y/Overlay
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/a11y/OverlayModel.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/a11y/OverlayScreen.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/skills/PhoneSkillCatalogFrames.kt
+app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/AndroidBackgroundProtection.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/CrashClassifier.kt
 app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectLaunch.kt
@@ -378,6 +380,7 @@ app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/phone/a11y/Overlay
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/phone/benchmark/PhoneTaskBenchmarkPeerTest.kt
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/phone/skills/PhoneSkillCatalogFramesTest.kt
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/phone/skills/PhoneSkillKeptRestoreTest.kt
+app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DemandWakeLockTest.kt
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectAliasMarkerBoundaryTest.kt
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectFailureTest.kt
 app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectLaunchTest.kt
@@ -694,6 +697,7 @@ app/lib/plugins/seams/seat_state.dart
 app/lib/plugins/seams/slot_catalog.dart
 app/lib/remote/ssh/remote_bootstrap.dart
 app/lib/remote/ssh/termux_ssh.dart
+app/lib/runtime/android_background_turns.dart
 app/lib/runtime/build_flags.dart
 app/lib/runtime/local_paths.dart
 app/lib/runtime/native_host_carrier.dart
@@ -1096,6 +1100,7 @@ app/test/replay/fixtures/timeline.json
 app/test/replay/open_conversation_test.dart
 app/test/replay/replay_timeline_test.dart
 app/test/replay/support/rich_conversation.dart
+app/test/runtime/android_background_turns_test.dart
 app/test/session/conversation_panel_test.dart
 app/test/settings/about_page_test.dart
 app/test/settings/background_protection_page_test.dart
@@ -2629,3 +2634,25 @@ tooling/whale-island/src/plaque_relief.js
 tooling/whale-island/src/whale_and_props.js
 app/lib/state/account_api.dart
 app/lib/state/account_state.dart
+app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/InitialProbeGateTest.kt
+app/lib/companion/companion_background.dart
+app/lib/performance/refresh_rate.dart
+app/lib/ui/chat/widgets/assistant_message.dart
+app/lib/ui/chat/widgets/whale_tail.dart
+app/lib/ui/common/status_dot.dart
+app/lib/ui/common/streaming_cursor.dart
+app/lib/ui/fx/gooey/liquid.dart
+app/lib/ui/plugins/islands/island_host.dart
+app/lib/ui/theme/backdrop.dart
+app/lib/wallpaper/wallpaper_frames.dart
+app/lib/wallpaper/wallpaper_render.dart
+app/test/companion/companion_background_test.dart
+app/test/fx/gooey/liquid_widget_test.dart
+app/test/performance/refresh_rate_test.dart
+app/test/wallpaper/wallpaper_render_test.dart
+packages/dsh_remote/lib/src/transport/control_lease.dart
+packages/dsh_remote/lib/src/transport/relay_transport.dart
+packages/dsh_remote/test/control_lease_test.dart
+packages/dsh_remote/test/control_socket_break_test.dart
+app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderJob.kt
+app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderReceiver.kt

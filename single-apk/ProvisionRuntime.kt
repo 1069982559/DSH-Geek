@@ -2,15 +2,20 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import android.content.Context
 import android.os.Process as AndroidProcess
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import com.termux.app.TermuxInstaller
 import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 internal object ProvisionRuntime {
-    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.2"
+    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.3"
+    private const val ENGINE_ARTIFACT_SHA256 = "f37d8ba33d1e4b468450cdc861f058f46bfbc3a464a59ee35a4863d9b1774342"
 
     private val bridgePattern = Regex("dsh-[a-z]+-bridge")
     private val deletionPattern = Regex("^dsh-[a-z]+-deletion\\.mjs$")
@@ -147,32 +152,83 @@ internal object ProvisionRuntime {
         }?.forEach { it.deleteRecursively() }
     }
 
+    private fun sha256(file: File): String? = try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(65536)
+        file.inputStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    } catch (_: Exception) {
+        null
+    }
+
     private fun installNativeProfile(context: Context, files: File) {
         val dshHome = File(files, "home/.local/share/dsh-geek/engine")
         val profile = File(dshHome, "profiles/geek-native")
         val plugin = File(profile, "node_modules/@dsh-geek/native-rpc")
-        fun put(asset: String, target: File) {
+        fun put(asset: String, target: File, executable: Boolean = false) {
             val parent = target.parentFile ?: throw TermuxEngine.Failure("Native profile path is invalid")
-            parent.mkdirs()
-            val partial = File(parent, ".${target.name}.part")
-            partial.delete()
-            context.assets.open(asset).use { input ->
-                partial.outputStream().use { output -> input.copyTo(output) }
+            val bytes = context.assets.open(asset).use { it.readBytes() }
+            check(bytes.isNotEmpty()) { "Embedded $asset is empty" }
+            val expected = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            val path = target.toPath()
+            val unchanged = Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+                runCatching { target.length() == bytes.size.toLong() && sha256(target) == expected }.getOrDefault(false)
+            if (!unchanged) {
+                parent.mkdirs()
+                val partial = File(parent, ".${target.name}.part")
+                try {
+                    partial.delete()
+                    partial.outputStream().use { it.write(bytes) }
+                    check(partial.isFile && partial.length() == bytes.size.toLong() && sha256(partial) == expected) {
+                        "Embedded $asset could not be written"
+                    }
+                    Files.move(partial.toPath(), path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                } finally {
+                    runCatching { Files.deleteIfExists(partial.toPath()) }
+                }
             }
-            check(partial.isFile && partial.length() > 0) { "Embedded $asset is empty" }
-            target.delete()
-            check(partial.renameTo(target)) { "Embedded $asset could not be published" }
+            if (executable) {
+                if (!target.canExecute()) target.setExecutable(true, true)
+                check(target.isFile && target.canExecute()) { "Embedded $asset could not be made executable" }
+            }
         }
         put("single-apk/geek-native/package.json", File(profile, "package.json"))
         put("single-apk/geek-native/cordis.patch.yml", File(profile, "cordis.patch.yml"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/package.json", File(plugin, "package.json"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
-        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"))
-        check(File(plugin, "bin/abwrap").setExecutable(true, true)) { "Embedded abwrap could not be made executable" }
+        put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"), executable = true)
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/LICENSE", File(plugin, "third_party/abwrap/LICENSE"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/NOTICE.md", File(plugin, "third_party/abwrap/NOTICE.md"))
         val root = File(profile, "cordis.yml")
         if (!root.isFile) root.writeText("# dsh profile root\n[]\n")
+    }
+
+    private fun ownedDirectory(dir: File): Boolean = try {
+        val stat = Os.lstat(dir.path)
+        OsConstants.S_ISDIR(stat.st_mode) && stat.st_uid == AndroidProcess.myUid()
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun removeInstallerArtifact(prefix: File) {
+        val tmp = File(prefix, "tmp")
+        val artifacts = File(tmp, "local-artifacts")
+        val artifact = File(artifacts, "dsh.tgz")
+        if (tmp.parentFile != prefix || artifacts.parentFile != tmp) return
+        if (!ownedDirectory(prefix) || !ownedDirectory(tmp) || !ownedDirectory(artifacts)) return
+        try {
+            val stat = Os.lstat(artifact.path)
+            if (!OsConstants.S_ISREG(stat.st_mode) || stat.st_uid != AndroidProcess.myUid()) return
+            if (sha256(artifact) != ENGINE_ARTIFACT_SHA256) return
+            if (Files.deleteIfExists(artifact.toPath())) Log.i("DshProvision", "Termux setup cache reclaimed")
+        } catch (_: Exception) {
+        }
     }
 
     fun prepare(context: Context, spawn: (ProcessBuilder) -> Process) {
@@ -195,9 +251,11 @@ internal object ProvisionRuntime {
             } catch (e: Exception) {
                 throw TermuxEngine.Failure("Termux engine repair failed (${e.javaClass.simpleName})")
             }
+            removeInstallerArtifact(prefix)
             return
         }
         var phase = "bootstrap"
+        var published = false
         try {
             TermuxInstaller.install(context)
             val home = File(files, "home")
@@ -243,6 +301,7 @@ internal object ProvisionRuntime {
                     lines.forEach { line ->
                         if (line in phases) {
                             phase = line
+                            if (line == "complete") published = true
                             Log.i("DshProvision", "Termux setup: $phase")
                         }
                     }
@@ -253,6 +312,7 @@ internal object ProvisionRuntime {
                     124 -> "Termux setup timed out during $phase; retry with a working network connection"
                     else -> "Termux setup failed during $phase (exit $rc); check network or package availability and retry"
                 })
+                if (published) removeInstallerArtifact(prefix)
             } finally {
                 if (child.isAlive) DirectHost.reap(child)
             }

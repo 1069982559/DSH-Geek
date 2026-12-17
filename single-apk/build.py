@@ -43,6 +43,13 @@ def manifest(w):
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
+    # Geek builds hide the companion and phone-control entries completely; dropping
+    # their manifest components keeps package-replaced/boot broadcasts from starting
+    # the hidden :companion_reminder and phone helper processes.
+    for component in list(app):
+        name = component.get(NS+'name', '')
+        if '.companion.' in name or '.phone.' in name:
+            app.remove(component)
     app.set(NS+'label', 'DSH Geek')
     app.set(NS+'extractNativeLibs', 'true')  # The provisioning PIE must exist as an executable file.
     # Keep the original Flutter channel's component private. An activity alias is
@@ -128,7 +135,8 @@ def build(w, host):
     # native libraries. zipalign rebuilds offsets after the surgical replacement.
     shutil.copyfile(GEEK, apk)
     sp.run(['zip', '-q', '-d', apk, 'AndroidManifest.xml', 'resources.arsc', 'classes2.dex',
-            'assets/termux-engine.js',
+             'assets/bionic/engine.zip',
+             'assets/termux-engine.js',
             'assets/flutter_assets/assets/pets/*',
             'assets/flutter_assets/assets/whale_island/*'], check=True)
     resource_dump = output('aapt2', 'dump', 'resources', str(GEEK))
@@ -203,7 +211,7 @@ def build(w, host):
         helper = helper.replace(old, old[:-2] + b", ...launchEnv },")
         # The helper's Android attachment publication preload is pinned to one engine build.
         for old, new in [
-            (b"require(cli + '/package.json').version !== '0.2.2-rc.5-termux.1'", b"require(cli + '/package.json').version !== '0.3.0-rc.2-termux.2'"),
+            (b"require(cli + '/package.json').version !== '0.2.2-rc.5-termux.1'", b"require(cli + '/package.json').version !== '0.3.0-rc.2-termux.3'"),
             (b"require(pkg + '/package.json').version !== '0.2.2-rc.5'", b"require(pkg + '/package.json').version !== '0.3.0-rc.2'"),
             (b"'ff717f87226b59d6224aff67796b43d5fd72b98d0e74fa91a952affaf3285f9d'", b"'8eae0130e2c3f36352f3ce1aaeaed49c04886d9f77528d399612eafb06108fa9'"),
         ]:
@@ -248,9 +256,9 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '327c34c9b639e85df6a353da5a216ca19e05543e2a6564e8fd80ec46b97930ba')
+    check(GEEK, 'b40ed610e2a344ed777098344615e5b87af35ccc718b7daa0c73f9af25a346c5')
     check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
-    check(ARTIFACTS/'dsh.tgz', '99ed366a0e366bb8f7f15e67af0e23cfc1843ba37953a55eb0ee655c88be89b5')
+    check(ARTIFACTS/'dsh.tgz', 'f37d8ba33d1e4b468450cdc861f058f46bfbc3a464a59ee35a4863d9b1774342')
     check(MERGED, '291891c6a0d3528154d693e88479c16a87d1f7deb68c84e45c7a7cc81f79cbe8')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')

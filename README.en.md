@@ -60,6 +60,22 @@ DSH is a layered agent platform: clients connect to the engine over HTTP + WebSo
 - **Plugins**: model providers, tools, media, UI extensions, skills and subagents are mounted as Cordis plugins/bundles; DSH Geek adds only host-integration adaptations (`@dsh-geek/native-rpc` and the abwrap sandbox).
 - **Single-APK host**: Flutter renders the UI; Kotlin handles Android lifecycle, Termux prefix provisioning, PTYs, storage mapping and installers. The engine runs as the app UID directly on Node inside the Termux prefix; tools and Bash stay inside the workspace boundary by default and need approval to escape it; after storage permission is granted, shared storage is exposed through `~/storage` symlinks.
 
+## Performance and resource usage
+
+Building on the DSH Go frontend and engineering baseline, DSH Geek systematically optimizes Android background residency, wake locks, rendering, package size and startup. **Compared with the DSH Go baseline, DSH Geek keeps lighter background residency and lower memory usage**: hidden features no longer wake background processes, idle wake locks are released on demand, and the UI stops unnecessary high-refresh and off-screen work.
+
+| Metric (test1, Android 15 arm64) | DSH Go / previous baseline | DSH Geek current |
+|---|---:|---:|
+| Background processes | 3 (including hidden reminder process) | **2 (app + Node only)** |
+| Total PSS after 120 s in background | 496.7 MiB | **417.0 MiB (-16%)** |
+| App PSS | 317.6 MiB | **237.5 MiB (-80.1 MiB)** |
+| Installed APK | 384.2 MiB | **267.9 MiB (-30%)** |
+| Engine distribution tarball | 101.3 MiB | **99.1 MiB** |
+| Idle CPU (60 s sample) | Early 0.1.0: about 15.8% of one core | **About 0.7–1.1% of one core** |
+| Engine cold start to first RPC | Old build: port listening at 17.123 s (including a fixed 4 s wait) | **About 8.1–8.3 s** |
+
+> Note: PSS, CPU, package size and cold-start figures are before/after measurements on test1, summed by UID; no comparable public Go sampling of full DSH process memory/load is available, so Go's specific values are not inferred here. Standalone Node startup reference: Geek 276 ms vs Go 93 ms (Go without snapshot: 106 ms). DSH Geek focuses on lowering background residency, memory and overall device load.
+
 ## Download and install
 
 - Current version: **0.1.1**

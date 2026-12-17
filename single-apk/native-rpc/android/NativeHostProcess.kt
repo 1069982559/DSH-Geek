@@ -3,6 +3,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import java.io.BufferedReader
@@ -80,7 +81,9 @@ internal object NativeHostProcess {
         NativeTerminal.setContext(context)
         stop()
         stopped = false
+        val startupBegin = SystemClock.elapsedRealtime()
         ProvisionRuntime.prepare(context) { builder -> builder.start() }
+        val startupPrepared = SystemClock.elapsedRealtime()
         if (stopped) throw TermuxEngine.Failure("Termux setup cancelled")
         val files = DirectHost.storage(context)
         val prefix = File(files, "usr")
@@ -116,8 +119,12 @@ internal object NativeHostProcess {
             put("DSH_AGENTS_HOME", File(home, ".local/share/dsh-geek/agents").path)
             put("DSH_TELEMETRY_DISABLED", "1")
             put("DSH_GEEK_PROFILE", "geek-native")
+            val compileCache = File(context.cacheDir, "node-compile-cache/${ProvisionRuntime.EXPECTED_ENGINE}")
+            if (compileCache.mkdirs() || compileCache.isDirectory) put("NODE_COMPILE_CACHE", compileCache.path)
         }
         val child = builder.start()
+        val startupSpawned = SystemClock.elapsedRealtime()
+        Log.i("DshStartup", "host prepare=${startupPrepared - startupBegin}ms spawn=${startupSpawned - startupPrepared}ms")
         process = child
         val outQueue = LinkedBlockingQueue<String>()
         queue = outQueue
@@ -152,10 +159,14 @@ internal object NativeHostProcess {
                 BufferedReader(InputStreamReader(child.errorStream, StandardCharsets.UTF_8)).useLines { lines ->
                     lines.forEach { line ->
                         if (line.isNotEmpty()) {
-                            Log.w(TAG, line.take(4000))
-                            synchronized(this) {
-                                logs.addLast(line.take(4000))
-                                while (logs.size > 400) logs.removeFirst()
+                            if (line.startsWith("[dsh-startup] ")) {
+                                Log.i("DshStartup", line.removePrefix("[dsh-startup] "))
+                            } else {
+                                Log.w(TAG, line.take(4000))
+                                synchronized(this) {
+                                    logs.addLast(line.take(4000))
+                                    while (logs.size > 400) logs.removeFirst()
+                                }
                             }
                         }
                     }

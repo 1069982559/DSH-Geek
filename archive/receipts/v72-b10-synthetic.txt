@@ -1,0 +1,7 @@
+/root/b10-bench.mjs: 1 file pushed, 0 skipped. 11.7 MB/s (2748 bytes in 0.000s)
+{"kind":"stream","frames":3000,"batch":1,"ms":24.59,"notifyCalls":3000,"outputWrites":3001,"outputBytes":718890}
+{"kind":"stream","frames":3000,"batch":16,"ms":5.95,"notifyCalls":188,"outputWrites":189,"outputBytes":519058}
+{"kind":"stream","frames":3000,"batch":32,"ms":3.8,"notifyCalls":94,"outputWrites":95,"outputBytes":510974}
+{"kind":"attachment","mib":1,"b64Ms":1.56,"jsonStringifyMs":5.01,"parseDecodeMs":6.28,"wireBytes":1398205,"referenceBytes":182,"digestMatch":true,"rssMiB":59}
+{"kind":"attachment","mib":10,"b64Ms":12.87,"jsonStringifyMs":43.2,"parseDecodeMs":46.28,"wireBytes":13981117,"referenceBytes":183,"digestMatch":true,"rssMiB":118.6}
+{"kind":"attachment","mib":30,"b64Ms":38.04,"jsonStringifyMs":132.97,"parseDecodeMs":123.95,"wireBytes":41943141,"referenceBytes":183,"digestMatch":true,"rssMiB":258.5}

@@ -4,6 +4,7 @@ import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
 import { HarnessSdkJsonRpcServer } from '@deepseek-ai/dsh-sdk-jsonrpc-server'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { flushCompileCache } from 'node:module'
 import { dirname, resolve } from 'node:path'
 
 const name = 'geek-native-rpc'
@@ -14,6 +15,7 @@ const Config = Schema.object({
 })
 
 const ENGINE_PACKAGE = resolve(dirname(process.argv[1] ?? '.'), '..', 'package.json')
+const moduleLoadedAt = performance.now()
 
 function engineIdentity() {
   try {
@@ -444,6 +446,8 @@ function createUplinkQueue() {
 }
 
 function apply(ctx, config) {
+  const appliedAt = performance.now()
+  let webInjectedAt = 0
   const rootFiber = ctx[Context.root].fiber
   const transport = new JsonRpcLineTransport(process.stdin, process.stdout)
   const server = new HarnessSdkJsonRpcServer(ctx, transport, {
@@ -451,9 +455,16 @@ function apply(ctx, config) {
     startupWaitMs: config.startupWaitMs,
   })
   ctx.provide('sdkSessionActivation', { ready: true })
+  let compileCacheFlushed = false
+  const flushStartupCompileCache = () => {
+    if (compileCacheFlushed || !process.env.NODE_COMPILE_CACHE) return
+    compileCacheFlushed = true
+    try { flushCompileCache() } catch {}
+  }
   const webTokenFile = process.env.DSH_HOME ? resolve(process.env.DSH_HOME, 'web-token.txt') : null
   if (webTokenFile) {
     ctx.inject(['webServer'], (webCtx) => {
+      webInjectedAt = performance.now()
       const publish = () => {
         try {
           const webServer = webCtx.get('webServer') ?? ctx.get('webServer')
@@ -474,8 +485,19 @@ function apply(ctx, config) {
       }
       const loader = ctx.get('loader')
       const settled = loader && typeof loader.await === 'function' ? loader.await() : undefined
-      if (settled && typeof settled.then === 'function') settled.then(publish, () => {})
-      else publish()
+      const ready = () => {
+        const readyAt = performance.now()
+        publish()
+        const tokenAt = performance.now()
+        const flushStart = performance.now()
+        flushStartupCompileCache()
+        const flushEnd = performance.now()
+        try {
+          process.stderr.write(`[dsh-startup] engine module=${moduleLoadedAt.toFixed(1)} apply=${appliedAt.toFixed(1)} web=${webInjectedAt.toFixed(1)} ready=${readyAt.toFixed(1)} token=${tokenAt.toFixed(1)} flush=${(flushEnd - flushStart).toFixed(1)} apply_from_module=${(appliedAt - moduleLoadedAt).toFixed(1)} loader_wait=${(readyAt - webInjectedAt).toFixed(1)}\n`)
+        } catch {}
+      }
+      if (settled && typeof settled.then === 'function') settled.then(ready, ready)
+      else ready()
     })
   }
 
@@ -642,12 +664,35 @@ function apply(ctx, config) {
     })()
     return exitTask
   }
+  let firstRequestAt = 0
+  let firstResponseLogged = false
+  const logFirstResponse = (method, ok) => {
+    if (firstResponseLogged) return
+    firstResponseLogged = true
+    const at = performance.now()
+    const safeMethod = String(method).replace(/[^A-Za-z0-9_./-]/g, '?').slice(0, 64)
+    try {
+      process.stderr.write(`[dsh-startup] engine first_rpc=${at.toFixed(1)} wait=${(at - firstRequestAt).toFixed(1)} ok=${ok} method=${safeMethod}\n`)
+    } catch {}
+  }
   transport.onRequest(async (method, params) => {
-    if (method.startsWith('geek/')) return geekRequest(method, params)
-    if (method === 'initialize') await ctx.get('loader')?.await()
-    const result = await server.handleRequest(method, params)
-    if (method === 'shutdown') setImmediate(disposeAndExit)
-    return result
+    const first = firstRequestAt === 0
+    if (first) firstRequestAt = performance.now()
+    try {
+      let result
+      if (method.startsWith('geek/')) {
+        result = await geekRequest(method, params)
+      } else {
+        if (method === 'initialize') await ctx.get('loader')?.await()
+        result = await server.handleRequest(method, params)
+        if (method === 'shutdown') setImmediate(disposeAndExit)
+      }
+      if (first) logFirstResponse(method, true)
+      return result
+    } catch (error) {
+      if (first) logFirstResponse(method, false)
+      throw error
+    }
   })
   transport.onNotification((method, params) => {
     if (typeof method !== 'string' || !method.startsWith('geek/')) return

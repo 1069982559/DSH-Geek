@@ -1720,9 +1720,18 @@ index 0616ab1e8a3e04e095d1e86749cc7b420883295b..23cf7a54d4bd02c54ce6afd66b0e44d4
      if (record && !record.run.ending) {
        record.run.job = finish(record.state, record.run, completion);
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
-index ce002679673588afb34bd7737544b17a5a2587b5..d400d7e7de3f0533ff2933a8bdcbd8c8900dc718 100644
+index ce002679673588afb34bd7737544b17a5a2587b5..a8c1f50e24f1c349d25c42d4fa78df870f7b01fa 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt
+@@ -28,7 +28,7 @@ object DshFlutterEngine {
+         return FlutterEngine(appContext).also { engine ->
+             val runtime = RuntimePlugin()
+             engine.plugins.add(runtime)
+-            engine.plugins.add(PhonePlugin())
++            if (!BuildConfig.DSH_GEEK_BUILD) engine.plugins.add(PhonePlugin())
+             engine.plugins.add(NotifyPlugin())
+             engine.plugins.add(FilesPlugin())
+             engine.plugins.add(LinksPlugin())
 @@ -43,7 +43,7 @@ object DshFlutterEngine {
              engine.plugins.add(io.github.ccch1mneyyy.dsh_app.theme.DynamicColorPlugin())
              engine.plugins.add(io.github.ccch1mneyyy.dsh_app.feel.FeelPlugin())
@@ -1732,11 +1741,50 @@ index ce002679673588afb34bd7737544b17a5a2587b5..d400d7e7de3f0533ff2933a8bdcbd8c8
              engine.plugins.add(io.github.ccch1mneyyy.dsh_app.islands.IslandsPlugin())
              engine.plugins.add(io.github.ccch1mneyyy.dsh_app.nativemedia.NativeMediaPlugin())
              engine.plugins.add(io.github.ccch1mneyyy.dsh_app.nativefiles.NativeFilesPlugin())
+@@ -52,14 +52,16 @@ object DshFlutterEngine {
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.launch.LaunchClipPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.icons.PictureShortcutPlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.usage.UsagePlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionVoicePlugin())
+             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.SpeechPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionWidgetPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionReminderPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionMapPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionEmbeddingPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionNoticesPlugin())
+-            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionAlwaysOnPlugin())
++            if (!BuildConfig.DSH_GEEK_BUILD) {
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionVoicePlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionWidgetPlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionReminderPlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionMapPlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionEmbeddingPlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionNoticesPlugin())
++                engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionAlwaysOnPlugin())
++            }
+             // A disconnect can arrive after MainActivity has detached from this cached engine.
+             MethodChannel(
+                 engine.dartExecutor.binaryMessenger, "io.github.ccch1mneyyy.dsh_app/remote_background",
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
-index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..3e55cfe997a2cd90f79191c19fd30c81b97036ce 100644
+index 3880239598b6f44eea9d3949d5e7eb07bc31a59e..6a7c099eda60e126830139de844ed287615ba21a 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/MainActivity.kt
-@@ -221,6 +221,20 @@ class MainActivity : FlutterActivity() {
+@@ -115,9 +115,11 @@ class MainActivity : FlutterActivity() {
+ 
+     override fun onResume() {
+         super.onResume()
+-        io.github.ccch1mneyyy.dsh_app.companion.CompanionNotices.get(this).refreshBinding()
+-        io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundControl.get(applicationContext).restoreKeptChannel()
+-        PhoneControl.peek()?.onAppVisibilityChanged(resumed = true)
++        if (!BuildConfig.DSH_GEEK_BUILD) {
++            io.github.ccch1mneyyy.dsh_app.companion.CompanionNotices.get(this).refreshBinding()
++            io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundControl.get(applicationContext).restoreKeptChannel()
++            PhoneControl.peek()?.onAppVisibilityChanged(resumed = true)
++        }
+         inForeground = true
+         // Another app may have been changed meanwhile.
+         textActions?.forget()
+@@ -221,6 +223,20 @@ class MainActivity : FlutterActivity() {
          appChannel!!.setMethodCallHandler { call, result ->
              when (call.method) {
                  "getTimeZoneId" -> result.success(TimeZone.getDefault().id)
@@ -1770,6 +1818,60 @@ index 2c97aa523fe2d5a0771afe6582319ca00a053e04..0db447a60ebdf003055a83616b8bb65f
                  .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
              PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
          val reply = PendingIntent.getService(context, ID,
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderJob.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderJob.kt
+index 26684ad10b0001772440acf2e696f00ee19c85f0..1694d4dcd2112148286f4dfe6c4ff5e0679e0b0c 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderJob.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderJob.kt
+@@ -1,6 +1,7 @@
+ package io.github.ccch1mneyyy.dsh_app.companion
+ 
+ import android.app.AlarmManager
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import android.app.job.JobInfo
+ import android.app.job.JobParameters
+ import android.app.job.JobScheduler
+@@ -33,6 +34,7 @@ class CompanionReminderJob : JobService() {
+     private val main = Handler(Looper.getMainLooper())
+ 
+     override fun onStartJob(params: JobParameters): Boolean {
++        if (BuildConfig.DSH_GEEK_BUILD) return false
+         active?.stopped = true
+         val run = Run(params)
+         active = run
+@@ -88,6 +90,7 @@ class CompanionReminderJob : JobService() {
+ 
+     class Receiver : BroadcastReceiver() {
+         override fun onReceive(context: Context, intent: Intent) {
++            if (BuildConfig.DSH_GEEK_BUILD) return
+             if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+                     Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+                     AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)) {
+@@ -99,6 +102,7 @@ class CompanionReminderJob : JobService() {
+     companion object {
+         private const val JOB_ID = 0x434d5001
+         fun schedule(context: Context): Boolean {
++            if (BuildConfig.DSH_GEEK_BUILD) return false
+             // Replacing this one Job restarts its cursor, including a task inserted
+             // behind an in-progress scan. The old callback cannot finish the new Job.
+             val job = JobInfo.Builder(JOB_ID, ComponentName(context, CompanionReminderJob::class.java))
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderReceiver.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderReceiver.kt
+index 156ab8d3fd1b3ec32ecd04eb54e3db68cc423892..b5213068c45b2bc4430d538ebe364200dc9a25d6 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderReceiver.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionReminderReceiver.kt
+@@ -3,11 +3,13 @@ package io.github.ccch1mneyyy.dsh_app.companion
+ import android.app.Activity
+ import android.content.BroadcastReceiver
+ import android.content.Context
++import io.github.ccch1mneyyy.dsh_app.BuildConfig
+ import android.content.Intent
+ 
+ /** Explicit app-only receiver; opened records come only through the private EntryActivity. */
+ class CompanionReminderReceiver : BroadcastReceiver() {
+     override fun onReceive(context: Context, intent: Intent) {
++        if (BuildConfig.DSH_GEEK_BUILD) return
+         val action = intent.action
+         if (action !in setOf(ACTION_WAKE, ACTION_ALARM, ACTION_OPENED)) return
+         val ordered = isOrderedBroadcast
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionWidget.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionWidget.kt
 index 07f886f38f47609691c41fa939c42f166b854a0b..326fe83faff39ace706ac335020b8568f40484dd 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/companion/CompanionWidget.kt
@@ -2052,6 +2154,46 @@ index f226f3aea95886e58f5eb136ff84299d158f34aa..935102e3b2b3955b9e686b0d4a842bfe
                  val session = PhoneCaller.identifier(params["sessionId"])
                  val run = PhoneCaller.identifier(params["runId"])
                  val completion = if (params.containsKey("completion")) params["completion"] else "unknown"
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneControl.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneControl.kt
+index 0ad377c76923a3496c292c427b44479eae092042..3399fce6678cee440deba711366973164586ff72 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneControl.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneControl.kt
+@@ -407,6 +407,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
+         updateTaskUi(task, state)
+         emitStatus()
+         scheduleSyncTicker()
++        DshService.refreshWakeLock()
+     }
+ 
+     @Volatile private var logger: (String) -> Unit = {}
+@@ -902,6 +903,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
+         updateTaskUi(tasks, s)
+         emitStatus()
+         scheduleSyncTicker()
++        DshService.refreshWakeLock()
+     }
+ 
+     private fun selectExecution(task: PhoneTasks, owner: PhoneTasks.Owner): (((() -> Unit) -> Boolean)?) {
+@@ -942,6 +944,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
+         LiveTask(it.state.id, it.line, it.state.app, it.state.paused)
+     }
+ 
++    /** Any active phone task or running self-check requiring CPU WakeLock in DshService. */
++    fun hasActiveTask(): Boolean =
++        sessions.all().any { it.tasks.activeOwner() != null } ||
++            selfCheck.needsReceiver || traceSelfCheck.needsReceiver
++
+     data class LiveTask(val id: Long, val line: String?, val app: String?, val paused: Boolean)
+ 
+     fun takeOverCandidate(takeover: HandoffTakeover?): HandoffTakeover? =
+@@ -963,6 +970,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
+             screenReceiver = null
+         }
+         scheduleSyncTicker()
++        DshService.refreshWakeLock()
+     }
+ 
+     /** The local start method runs on main and requires registration before taking a lease. */
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneGuest.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneGuest.kt
 index b1de7f8711f110e2efbe7e1c7deeff39a70cfebd..48a9f7c49d51311958d21c7efe9adb96efba73b2 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/phone/PhoneGuest.kt
@@ -2300,6 +2442,65 @@ index fd6fdae3feef35e58f729d0c5867babb87df2051..ac73464cfa3b39f7e2fdfb09e4846298
                  "params" to mapOf("id" to request.id, "index" to index, "units" to reply.length, "text" to reply.substring(start, end)))))
              start = end
              index++
+diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/AndroidBackgroundProtection.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/AndroidBackgroundProtection.kt
+index cbb3596af9e6bdb345e8094bc9ede22845c50e54..9f5ea90128fc22fad8d5f97069535f791a957a4a 100644
+--- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/AndroidBackgroundProtection.kt
++++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/AndroidBackgroundProtection.kt
+@@ -7,12 +7,15 @@ internal class AndroidBackgroundProtection private constructor(private val app:
+     private val prefs = app.getSharedPreferences("dsh_background_protection", Context.MODE_PRIVATE)
+     private var appVisible = false
+     private var turnRunning = false
++    private var localWorkRunning = false
+     private var service: DshService? = null
+     private val audio = SilentBackgroundAudio()
+     private val location = ApproximateBackgroundLocation(app, { service?.setLocationForeground(it) == true }, ::refresh)
+     private var audioFailed = false
+     private var locationFailed = false
+ 
++    val isTurnRunning: Boolean get() = turnRunning || localWorkRunning
++    val isProtectionEnabled: Boolean get() = audioEnabled || locationEnabled
+     private val audioEnabled get() = prefs.getBoolean("audio", false)
+     private val locationEnabled get() = prefs.getBoolean("location", false)
+     val locationEnabledInSystem get() = location.enabledInSystem
+@@ -56,6 +59,12 @@ internal class AndroidBackgroundProtection private constructor(private val app:
+         refresh()
+     }
+ 
++    /** Tracks any live local turn regardless of selected shell host so WakeLock stays held. */
++    fun setLocalWorkRunning(running: Boolean) {
++        localWorkRunning = running
++        service?.syncWakeLock()
++    }
++
+     fun attach(owner: DshService) {
+         service = owner
+         refresh()
+@@ -67,20 +76,23 @@ internal class AndroidBackgroundProtection private constructor(private val app:
+         location.stop()
+         service = null
+         turnRunning = false
++        localWorkRunning = false
+     }
+ 
+     fun refresh() {
+-        if (service == null) return
++        val owner = service ?: return
+         val active = turnRunning && !appVisible && RuntimeController.get(app).phase == RuntimeController.Phase.RUNNING
+         if (active && audioEnabled) audioFailed = !audio.start() else audio.stop()
+         if (active && locationEnabled && locationEnabledInSystem && hasBackgroundLocation()) {
+             if (!location.isRegistered) locationFailed = !location.start()
+         } else location.stop()
++        owner.syncWakeLock()
+     }
+ 
+     companion object {
+         const val LOCATION_DISABLED = "android_background_location_services_disabled"
+-        private var instance: AndroidBackgroundProtection? = null
++        @Volatile private var instance: AndroidBackgroundProtection? = null
++        fun peek(): AndroidBackgroundProtection? = instance
+         fun get(context: Context): AndroidBackgroundProtection = instance
+             ?: AndroidBackgroundProtection(context.applicationContext).also { instance = it }
+     }
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/BionicRuntime.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..36c925cc394482ad376cf0b6b4f0be5e995ad711
@@ -2767,7 +2968,7 @@ index 92a1af83363b0d68c830d5fafd73c11e2bb673e6..9ecfb118ca994e9a56a46199d239fe36
          var first = true
          while (true) {
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
-index e4aa1c20994c9a61946c4648cdc41561fb3b3632..e950e82c9a5cbcbd745ebfe50ca8f833c0ebe061 100644
+index e4aa1c20994c9a61946c4648cdc41561fb3b3632..240ff7333337637ed3a51188084bb367613ae452 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DshService.kt
 @@ -19,6 +19,7 @@ import android.os.IBinder
@@ -2778,7 +2979,45 @@ index e4aa1c20994c9a61946c4648cdc41561fb3b3632..e950e82c9a5cbcbd745ebfe50ca8f833
  import io.github.ccch1mneyyy.dsh_app.R
  import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
  import io.github.ccch1mneyyy.dsh_app.phone.PhoneNotificationMarker
-@@ -89,8 +90,8 @@ class DshService : Service() {
+@@ -27,8 +28,16 @@ import io.github.ccch1mneyyy.dsh_app.phone.PhoneNotificationMarker
+ class DshService : Service() {
+ 
+     private val protection by lazy { AndroidBackgroundProtection.get(this) }
++    private val main = Handler(Looper.getMainLooper())
+     private var locationForeground = false
+     private var wakeLock: PowerManager.WakeLock? = null
++    private val wakeLockGate = DemandWakeLock(
++        idleGraceMs = IDLE_WAKELOCK_GRACE_MS,
++        acquire = ::acquireWakeLock,
++        release = ::releaseWakeLock,
++        schedule = { delay, task -> main.postDelayed(task, delay) },
++        cancel = { task -> main.removeCallbacks(task) },
++    )
+     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+     private var networkWatch: NetworkAccess.Watch? = null
+     private var installSink: RuntimeController.EventSink? = null
+@@ -50,7 +59,8 @@ class DshService : Service() {
+                 // The last unpack's "ready" / "stopped" is old news now.
+                 (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(INSTALL_ALERT_ID)
+                 foreground(buildInstallNotification(this, installUpgrade, installPercent))
+-                acquireWakeLock()
++                activeService = this
++                wakeLockGate.update(true)
+                 if (installSink == null) {
+                     val sink = RuntimeController.EventSink { event ->
+                         if (event["type"] == "progress") {
+@@ -73,7 +83,10 @@ class DshService : Service() {
+                 installSink = null
+                 if (controller.phase != RuntimeController.Phase.STARTING && controller.phase != RuntimeController.Phase.RUNNING) {
+                     running = false
++                    wakeLockGate.releaseNow()
+                     stopForegroundCompat()
++                } else {
++                    syncWakeLock()
+                 }
+                 postInstallAlert(this, intent.getBooleanExtra(EXTRA_INSTALL_OK, true))
+             }
+@@ -89,8 +102,8 @@ class DshService : Service() {
                  if (taskId != null) PhoneControl.get(this).pauseTask(taskId, intent.getBooleanExtra(EXTRA_PAUSE, true))
              }
              ACTION_PHONE_BACK -> {
@@ -2789,14 +3028,209 @@ index e4aa1c20994c9a61946c4648cdc41561fb3b3632..e950e82c9a5cbcbd745ebfe50ca8f833
                  val taskId = intent.data?.takeIf { it.scheme == PHONE_TASK_SCHEME }?.schemeSpecificPart?.toLongOrNull()
                  if (taskId != null) {
                      val control = PhoneControl.get(this)
-@@ -128,6 +129,7 @@ class DshService : Service() {
+@@ -106,6 +119,7 @@ class DshService : Service() {
+                     if (controller.stopProcess(expected, intent.getStringExtra(EXTRA_STOP_OWNER))) {
+                         protection.detach(this)
+                         running = false
++                        wakeLockGate.releaseNow()
+                         stopForegroundCompat()
+                     }
+                 }
+@@ -114,12 +128,14 @@ class DshService : Service() {
+                 ensureChannel(this)
+                 val notification = buildNotification(this, controller)
+                 foreground(notification)
++                activeService = this
+                 running = true
+                 protection.attach(this)
+-                acquireWakeLock()
++                wakeLockGate.update(true)
+                 registerNetworkCallback(controller)
+                 logBackgroundPolicy(controller)
+                 controller.startProcess()
++                syncWakeLock()
+             }
+         }
+         // A newer accepted command may still be waiting for onStartCommand, including a no-op stop.
+@@ -128,6 +144,8 @@ class DshService : Service() {
      }
  
      override fun onDestroy() {
++        if (activeService === this) activeService = null
 +        if (BuildConfig.DSH_GEEK_BUILD && running) RuntimeController.get(this).stopProcess()
          protection.detach(this)
          running = false
          installSink?.let { RuntimeController.get(this).removeSink(it) }
+@@ -139,8 +157,8 @@ class DshService : Service() {
+             runCatching { cm.unregisterNetworkCallback(callback) }
+         }
+         networkCallback = null
+-        wakeLock?.let { if (it.isHeld) it.release() }
+-        wakeLock = null
++        wakeLockGate.releaseNow()
++        releaseWakeLock()
+         super.onDestroy()
+     }
+ 
+@@ -198,13 +216,41 @@ class DshService : Service() {
+         controller.note(line)
+     }
+ 
+-    private fun acquireWakeLock() {
+-        if (wakeLock?.isHeld == true) return
+-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dsh-app:runtime").apply {
+-            setReferenceCounted(false)
+-            acquire()
++    internal fun syncWakeLock() {
++        if (Looper.myLooper() != Looper.getMainLooper()) {
++            main.post { syncWakeLock() }
++            return
+         }
++        if (!running && installSink == null) {
++            wakeLockGate.releaseNow()
++            return
++        }
++        val needed = dshServiceNeedsWakeLock(
++            installing = installSink != null,
++            phase = RuntimeController.peekPhase(),
++            turnRunning = AndroidBackgroundProtection.peek()?.isTurnRunning == true,
++            phoneTaskActive = PhoneControl.peek()?.hasActiveTask() == true,
++            voiceDownloadActive = voiceLine != null,
++            protectionEnabled = AndroidBackgroundProtection.peek()?.isProtectionEnabled == true,
++        )
++        wakeLockGate.update(needed)
++    }
++
++    private fun acquireWakeLock(): Boolean {
++        if (wakeLock?.isHeld == true) return true
++        return runCatching {
++            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
++            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dsh-app:runtime").apply {
++                setReferenceCounted(false)
++                acquire()
++            }
++            wakeLock?.isHeld == true
++        }.getOrDefault(false)
++    }
++
++    private fun releaseWakeLock() {
++        wakeLock?.let { if (it.isHeld) it.release() }
++        wakeLock = null
+     }
+ 
+     private fun stopForegroundCompat() {
+@@ -307,8 +353,10 @@ class DshService : Service() {
+                 .setOnlyAlertOnce(true)
+                 .build()
+ 
++        private const val IDLE_WAKELOCK_GRACE_MS = 8_000L
+         private val notificationMain = Handler(Looper.getMainLooper())
+         @Volatile private var running = false
++        @Volatile private var activeService: DshService? = null
+ 
+         /**
+          * A line about the voice model download (texts come from Dart, in the app's language): shown
+@@ -322,6 +370,13 @@ class DshService : Service() {
+             voiceLine = text?.take(120)
+             voiceProgress = if (text == null) null else progress?.coerceIn(-1, 100)
+             updateNotification(context)
++            refreshWakeLock()
++        }
++
++        fun refreshWakeLock() {
++            val service = activeService ?: return
++            if (Looper.myLooper() == Looper.getMainLooper()) service.syncWakeLock()
++            else notificationMain.post { activeService?.syncWakeLock() }
+         }
+ 
+         /** The service is in the foreground (so the controller may start DSH directly). */
+@@ -403,3 +458,85 @@ class DshService : Service() {
+         }
+     }
+ }
++
++internal fun dshServiceNeedsWakeLock(
++    installing: Boolean,
++    phase: RuntimeController.Phase?,
++    turnRunning: Boolean,
++    phoneTaskActive: Boolean,
++    voiceDownloadActive: Boolean,
++    protectionEnabled: Boolean = false,
++): Boolean = installing ||
++    phase == RuntimeController.Phase.INSTALLING ||
++    phase == RuntimeController.Phase.STARTING ||
++    turnRunning ||
++    phoneTaskActive ||
++    voiceDownloadActive ||
++    protectionEnabled
++
++/**
++ * Demand-driven WakeLock gate (main-thread / single-threaded caller).
++ * Acquires immediately when active, waits [idleGraceMs] after becoming idle before releasing,
++ * and releases immediately on [releaseNow] (stop or destroy).
++ */
++internal class DemandWakeLock(
++    private val idleGraceMs: Long,
++    private val acquire: () -> Boolean,
++    private val release: () -> Unit,
++    private val schedule: (Long, Runnable) -> Unit,
++    private val cancel: (Runnable) -> Unit,
++) {
++    private var held = false
++    private var releasePending = false
++    private var lastActive = false
++    private val releaseTask = Runnable {
++        releasePending = false
++        if (!lastActive && held) {
++            held = false
++            release()
++        }
++    }
++
++    val isHeld: Boolean get() = held
++    val isGracePending: Boolean get() = releasePending
++
++    fun update(active: Boolean) {
++        lastActive = active
++        if (active) {
++            if (releasePending) {
++                cancel(releaseTask)
++                releasePending = false
++            }
++            if (!held && acquire()) {
++                held = true
++            }
++            return
++        }
++        if (!held) return
++        if (idleGraceMs <= 0L) {
++            if (releasePending) {
++                cancel(releaseTask)
++                releasePending = false
++            }
++            held = false
++            release()
++            return
++        }
++        if (!releasePending) {
++            releasePending = true
++            schedule(idleGraceMs, releaseTask)
++        }
++    }
++
++    fun releaseNow() {
++        lastActive = false
++        if (releasePending) {
++            cancel(releaseTask)
++            releasePending = false
++        }
++        if (held) {
++            held = false
++            release()
++        }
++    }
++}
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/EngineUpgrade.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/EngineUpgrade.kt
 index 1f3dc5127b0b929b1aa7436494e9bdce37877bb0..d1d5e96056a8dac7b5109a310d87953358dcf745 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/EngineUpgrade.kt
@@ -2937,7 +3371,7 @@ index f8d825d6bcf58c3946d5590993ec6f5ca3d68f28..cb910dadc54ffd06ebf6fb5436ef981a
                      checkCurrent()
                      FileOutputStream(tmp).use { stream -> stream.write(data); stream.fd.sync() }
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
-index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdce7ab89a9 100644
+index c51088de081654d64ddc4077daa9ae9862604f55..de5e791b666511b1db10fa81acae77b6f359353a 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeController.kt
 @@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
@@ -2948,7 +3382,24 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
  import android.content.Context
  import io.github.ccch1mneyyy.dsh_app.performance.PerformancePolicy
  import android.content.Intent
-@@ -101,6 +102,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -20,6 +21,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillProblem
+ import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillRoute
+ import java.io.File
+ import java.util.concurrent.CompletableFuture
++import java.util.concurrent.CountDownLatch
+ import java.util.concurrent.Executors
+ 
+ /**
+@@ -71,6 +73,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+ 
+     val manifest: RuntimeManifest by lazy { RuntimeManifest.load(app) }
+     private val installer by lazy { RuntimeInstaller(app, manifest, ::note) }
++    private val initialProbe = InitialProbeGate()
++    internal val isInitialProbeReady: Boolean get() = initialProbe.isReady
+     @Volatile private var process: DshProcess? = null
+     @Volatile private var lastLaunch: LaunchDiagnostics? = null
+     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
+@@ -101,6 +105,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      @Volatile private var runGen = 0
      @Volatile private var stopGen = -1
      @Volatile private var resetting = false
@@ -2956,15 +3407,33 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
      // A phone draft save may stage only within the ready runtime captured by its button press.
      // Independent of bundled-skill attachment grants; it never borrows their write permission.
      @Volatile private var phoneSkillStoppedGeneration = -1
-@@ -131,25 +133,28 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -130,26 +135,52 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+     val safeRun: Boolean get() = runSafe
  
      init {
-         phase = try {
+-        phase = try {
 -            if (installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
-+            if (externalTermux || installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
-         } catch (e: Exception) {
-             error = "manifest: ${e.message}"
-             Phase.ERROR
+-        } catch (e: Exception) {
+-            error = "manifest: ${e.message}"
+-            Phase.ERROR
++        worker.execute {
++            try {
++                var probedError: String? = null
++                val probedPhase = try {
++                    if (externalTermux || installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
++                } catch (e: Exception) {
++                    probedError = "manifest: ${e.message}"
++                    Phase.ERROR
++                }
++                synchronized(this) {
++                    if (!initialProbe.isReady && phase == Phase.NOT_INSTALLED && error == null) {
++                        error = probedError
++                        phase = probedPhase
++                    }
++                }
++            } finally {
++                initialProbe.complete()
++            }
          }
      }
  
@@ -2974,11 +3443,23 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
      fun addSink(sink: EventSink) = synchronized(sinks) { sinks += sink }
      fun removeSink(sink: EventSink) = synchronized(sinks) { sinks -= sink }
  
-     internal fun shouldAutoStart(autoStart: Boolean): Boolean =
+-    internal fun shouldAutoStart(autoStart: Boolean): Boolean =
 -        LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
-+        (!externalTermux || canRunTermux()) && LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
++    internal fun shouldAutoStart(autoStart: Boolean): Boolean {
++        initialProbe.await()
++        return (!externalTermux || canRunTermux()) && LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
++    }
++
++    internal fun awaitInitialProbe() = initialProbe.await()
++
++    fun status(): Map<String, Any?> {
++        initialProbe.await()
++        return statusSnapshot()
++    }
  
-     fun status(): Map<String, Any?> = mapOf(
+-    fun status(): Map<String, Any?> = mapOf(
++    /** Reads status without blocking on [initialProbe]; safe while holding this controller's monitor. */
++    internal fun statusSnapshot(): Map<String, Any?> = mapOf(
          "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
 -        "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
 -        "installedVersion" to runCatching { installer.installedVersion() }.getOrNull(),
@@ -2991,7 +3472,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          "phase" to phase.wire,
          "baseUrl" to baseUrl,
          "token" to token,
-@@ -159,7 +164,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -159,7 +190,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          "safeState" to safeState.wire,
          "safeReason" to safeReason,
          "strikes" to strikes,
@@ -3000,7 +3481,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          "workspaceRecovery" to workspaceRecovery.enabled,
          "failure" to failure?.toMap(),
          "mainFailure" to mainFailure?.toMap(),
-@@ -201,7 +206,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -201,7 +232,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          )
      }
      private fun tawcEngineUnavailable(): String? =
@@ -3009,7 +3490,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
  
      private fun directEngineAvailable(): Boolean = runCatching {
          manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
-@@ -272,17 +277,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -272,17 +303,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          if (process != null || resetting || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING)) {
              return onDone(RuntimeUpgradeBlocked("running"))
          }
@@ -3032,7 +3513,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
                      emit(mapOf("type" to "progress", "step" to "extract", "done" to done, "total" to total))
                  }
                  log("[dsh-app] runtime ready in ${(System.currentTimeMillis() - started) / 1000}s", "system")
-@@ -294,9 +302,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -294,9 +328,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                  setPhase(Phase.INSTALLED)
                  main.post { onDone(null) }
              } catch (e: Throwable) {
@@ -3050,7 +3531,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
                  main.post { onDone(e) }
              }
          }
-@@ -312,6 +325,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -312,6 +351,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          mode: String? = null,
          visualReplies: Boolean = pendingVisualReplies,
      ) {
@@ -3065,7 +3546,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          pendingPhoneStorage = phoneStorage
          pendingVisualReplies = visualReplies
          if (phase == Phase.RUNNING || phase == Phase.STARTING) {
-@@ -335,6 +356,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -335,6 +382,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      }
  
      @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
@@ -3073,7 +3554,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          if (resetting || phase == Phase.INSTALLING || phase == Phase.STOPPING) return false
          val options = serviceRecovery.optionsForStart(recreated) ?: run {
              if (recreated) note("[dsh-app] service recreation skipped: no recoverable launch options")
-@@ -381,7 +403,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -381,7 +429,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      fun stop() {
          synchronized(this) {
@@ -3088,7 +3569,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
              phoneSkillStoppedGeneration = maxOf(phoneSkillStoppedGeneration, runGen)
          }
          managedSkillGate.stop(runGen)
-@@ -416,7 +445,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -416,7 +471,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      )
  
      @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? =
@@ -3097,7 +3578,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
              phoneSkillStoppedGeneration < runGen) PhoneSkillOrigin(this, runGen, installer.rootfs) else null
  
      // Read-only generation fence for physical action gates; never acquires the Runtime monitor.
-@@ -565,10 +594,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -565,10 +620,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      @Synchronized internal fun startProcess() {
          if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
@@ -3110,7 +3591,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          } catch (e: Exception) {
              "runtime check failed: ${e.message}"
          }
-@@ -593,6 +623,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -593,6 +649,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
              var launched: DshProcess? = null
              var siwcStore: SiwcStoreBridge? = null
              try {
@@ -3129,7 +3610,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
                  try {
                      installer.cleanupCommittedUpgrade()
                  } catch (e: Exception) {
-@@ -697,8 +739,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -697,8 +765,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                  launched?.let { p -> p.failStart(e.message ?: e.javaClass.simpleName); p.awaitExit() }
                  synchronized(this) {
                      if (gen != runGen) return@execute
@@ -3144,7 +3625,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
                      if (launched?.tawc == true && stopGen < gen && !resetting) {
                          // A tawcroot start that threw: the same fallback as onExit's, unless
                          // onExit (through awaitExit) already took it.
-@@ -733,6 +780,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -733,6 +806,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          if (phase == Phase.INSTALLING) return false
          serviceRecovery.clear()
          stopGen = runGen
@@ -3156,7 +3637,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          val p = process
          if (p == null) {
              if (phase == Phase.STARTING) {
-@@ -755,6 +807,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -755,6 +833,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
  
      /** The default network changed: point the guest's resolv.conf at its DNS. */
      internal fun refreshDns(watch: NetworkAccess.Watch, properties: LinkProperties) {
@@ -3164,7 +3645,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          val gen = runGen
          val servers = GuestSetup.pickDns(properties.dnsServers)
          worker.execute {
-@@ -791,10 +844,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -791,10 +870,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
       * [keep], which the next install puts back.
       */
      @Synchronized fun reset(keep: Set<ResetKeep> = emptySet(), onDone: (Throwable?) -> Unit) {
@@ -3182,7 +3663,7 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          worker.execute {
              try {
                  process?.let { p ->
-@@ -1138,6 +1198,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -1138,6 +1224,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
          DshService.cancelStoppedAlert(app)
          this.baseUrl = baseUrl
          this.token = token
@@ -3194,7 +3675,16 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
          if ((phase == Phase.STARTING || phase == Phase.RUNNING) &&
              stopGen < runGen && !resetting) {
              managedSkillGate.ready(runGen, token)
-@@ -1172,11 +1237,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+@@ -1157,7 +1248,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         log("[dsh-app] DSH is listening at $baseUrl${if (runSafe) " (safe mode)" else ""}", "system")
+         timeline.ready()?.let { log(it, "system") }
+         setPhase(Phase.RUNNING)
+-        PhoneControl.get(app).onEngineReady()
++        if (!BuildConfig.DSH_GEEK_BUILD) PhoneControl.get(app).onEngineReady()
+         val gen = runGen
+         main.postDelayed({
+             synchronized(this) {
+@@ -1172,11 +1263,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
              if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
              else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
              process = null
@@ -3213,6 +3703,98 @@ index c51088de081654d64ddc4077daa9ae9862604f55..65351e543510f7363dc338dcb2df2bdc
              if (source.tawc && readyAt == null && !expected && stopGen < runGen) {
                  // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                  // no strike. A new runtime, or turning tawcroot on again, gives it another try.
+@@ -1285,12 +1382,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         if (next != Phase.RUNNING) managedSkillGate.retire()
+         phase = next
+         emitStatus()
+-        main.post { AndroidBackgroundProtection.get(app).refresh() }
++        main.post { AndroidBackgroundProtection.peek()?.refresh() }
+         DshService.updateNotification(app)
++        DshService.refreshWakeLock()
+     }
+ 
+     private fun emitStatus() = synchronized(statusPublishLock) {
+-        emit(mapOf("type" to "status", "status" to status()))
++        emit(mapOf("type" to "status", "status" to statusSnapshot()))
+     }
+ 
+     private fun emit(event: Map<String, Any?>) {
+@@ -1320,10 +1418,28 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+         private const val LATEST_FAILURE_LOG = "failure-latest.log"
+ 
+         @Volatile private var instance: RuntimeController? = null
++        private val prewarmExecutor by lazy {
++            Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-runtime-init").apply { isDaemon = true } }
++        }
+ 
+         /** Current phase without instantiating the controller (null when never created yet). */
+         fun peekPhase(): Phase? = instance?.phase
+ 
++        /** Constructs the controller and completes its initial disk/manifest probe off the main thread. */
++        internal fun withReady(context: Context, onReady: (RuntimeController) -> Unit) {
++            val existing = instance
++            if (existing != null && existing.isInitialProbeReady) {
++                onReady(existing)
++                return
++            }
++            val appContext = context.applicationContext
++            prewarmExecutor.execute {
++                val ctrl = get(appContext)
++                ctrl.initialProbe.await()
++                onReady(ctrl)
++            }
++        }
++
+         fun get(context: Context): RuntimeController =
+             instance ?: synchronized(this) {
+                 instance ?: RuntimeController(context.applicationContext).also { instance = it }
+@@ -1331,6 +1447,46 @@ class RuntimeController private constructor(private val app: Context) : DshProce
+     }
+ }
+ 
++/**
++ * Serializes cold-start disk/manifest readiness off the main thread so first status reads
++ * wait for the real probe instead of observing stale NOT_INSTALLED.
++ */
++internal class InitialProbeGate {
++    private val lock = Any()
++    private val readyLatch = CountDownLatch(1)
++    @Volatile var isReady: Boolean = false
++        private set
++    private val waiters = ArrayList<() -> Unit>()
++
++    fun complete() {
++        val callbacks = synchronized(lock) {
++            if (isReady) return
++            isReady = true
++            val list = waiters.toList()
++            waiters.clear()
++            list
++        }
++        readyLatch.countDown()
++        callbacks.forEach { it() }
++    }
++
++    fun whenReady(action: () -> Unit) {
++        val immediate = synchronized(lock) {
++            if (isReady) true
++            else {
++                waiters += action
++                false
++            }
++        }
++        if (immediate) action()
++    }
++
++    fun await() {
++        if (isReady) return
++        runCatching { readyLatch.await() }
++    }
++}
++
+ /** The same accepted local failure while cleaning, after exit, or while reset still owns the disk. */
+ internal data class StartupFailureState(val error: String, val phase: RuntimeController.Phase) {
+     companion object {
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt
 index ead8e005010fa85e4ae86795f8ccf32c549b2497..701059c1e6d3786dd8201ec6932bd1e22a33b2b5 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeInstaller.kt
@@ -3292,7 +3874,7 @@ index 187620caf0e650a7a954aa7c8383bcea352a06e8..4637d9806c2bb2d6ddfcf21d735cc72d
              return fromJson(JSONObject(text))
          }
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
-index e0dcf7fddc610a8550d6d51306960cde35adc1c6..e8d8957904049634664c5db8951b3240c87f07d9 100644
+index e0dcf7fddc610a8550d6d51306960cde35adc1c6..0bab1a33d043aeaa1961591fe47a28473abdb589 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
 +++ b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimePlugin.kt
 @@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
@@ -3303,11 +3885,82 @@ index e0dcf7fddc610a8550d6d51306960cde35adc1c6..e8d8957904049634664c5db8951b3240
  import io.flutter.embedding.engine.plugins.FlutterPlugin
  import io.flutter.embedding.engine.plugins.activity.ActivityAware
  import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
-@@ -110,6 +111,20 @@ class RuntimePlugin :
+@@ -34,39 +35,61 @@ class RuntimePlugin :
+ 
+     private lateinit var methods: MethodChannel
+     private lateinit var events: EventChannel
+-    private lateinit var controller: RuntimeController
++    private var boundController: RuntimeController? = null
+     private lateinit var appContext: android.content.Context
++    private val main = Handler(Looper.getMainLooper())
+     private var sink: RuntimeController.EventSink? = null
++    private var listenGen = 0L
+     private var activity: ActivityPluginBinding? = null
+     private var pendingStorageResult: MethodChannel.Result? = null
+     private var pendingLocationResult: (() -> Unit)? = null
+     private var remoteCoarseRequested = false
+     private val protection get() = AndroidBackgroundProtection.get(appContext)
+     private var managedSkillOwner: ManagedSkillOwner? = null
++    @Volatile private var engineAttached = false
+     @Volatile private var diagnosticsAttached = false
+     private val diagnosticsRefresh: () -> Boolean = { refreshDiagnostics() }
+ 
++    private fun bindController(ctrl: RuntimeController): RuntimeController {
++        boundController?.let { return it }
++        boundController = ctrl
++        managedSkillOwner = ctrl.attachManagedSkillOwner()
++        ctrl.attachDiagnosticsRefresh(diagnosticsRefresh)
++        return ctrl
++    }
++
++    private fun ensureController(): RuntimeController =
++        boundController ?: bindController(RuntimeController.get(appContext))
++
+     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+         appContext = binding.applicationContext
+-        controller = RuntimeController.get(binding.applicationContext)
+-        managedSkillOwner = controller.attachManagedSkillOwner()
++        engineAttached = true
+         methods = MethodChannel(binding.binaryMessenger, "dsh/runtime").also { it.setMethodCallHandler(this) }
+         events = EventChannel(binding.binaryMessenger, "dsh/runtime/events").also { it.setStreamHandler(this) }
+         diagnosticsAttached = true
+-        controller.attachDiagnosticsRefresh(diagnosticsRefresh)
++        RuntimeController.withReady(appContext) { ctrl ->
++            main.post { if (engineAttached) bindController(ctrl) }
++        }
+     }
+ 
+     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
++        engineAttached = false
+         diagnosticsAttached = false
+-        controller.detachDiagnosticsRefresh(diagnosticsRefresh)
+-        managedSkillOwner?.let { owner ->
+-            controller.detachManagedSkillOwner(owner)
++        listenGen++
++        val ctrl = boundController
++        boundController = null
++        if (ctrl != null) {
++            ctrl.detachDiagnosticsRefresh(diagnosticsRefresh)
++            managedSkillOwner?.let { ctrl.detachManagedSkillOwner(it) }
++            sink?.let { ctrl.removeSink(it) }
+         }
+         managedSkillOwner = null
+-        protection.setTurnRunning(false)
++        AndroidBackgroundProtection.peek()?.apply {
++            setTurnRunning(false)
++            setLocalWorkRunning(false)
++        }
+         methods.setMethodCallHandler(null)
+         events.setStreamHandler(null)
+-        sink?.let { controller.removeSink(it) }
+         sink = null
+     }
+ 
+@@ -110,15 +133,52 @@ class RuntimePlugin :
      }
  
      override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-+        if (BuildConfig.DSH_GEEK_BUILD) {
++        if (BuildConfig.DSH_GEEK_BUILD && call.method !in setOf("storageStatus", "requestStorage", "openAllFilesAccess")) {
 +            when (call.method) {
 +                "guestRoot" -> return result.success(if (TermuxEngine.enabled(appContext)) "/data/data/com.termux/files/home/.local/share/dsh-geek" else java.io.File(appContext.filesDir, "runtime/rootfs").canonicalPath)
 +                "install" -> if (TermuxEngine.enabled(appContext)) return result.success(null) else Unit
@@ -3315,15 +3968,214 @@ index e0dcf7fddc610a8550d6d51306960cde35adc1c6..e8d8957904049634664c5db8951b3240
 +                "start" -> if (!call.argument<Map<*, *>>("env").isNullOrEmpty() || call.argument<Boolean>("phoneStorage") == true ||
 +                    call.argument<String>("mode") !in listOf(null, "normal")) return result.error("launch_method_unavailable", "Bionic requires a private normal launch", null)
 +                "stop", "getStatus", "getLogs", "getLogSnapshot", "failureLog", "networkMetered" -> Unit
-+                "turnRunning", "publishDiagnostics" -> return result.success(null)
++                "turnRunning" -> {
++                    protection.setTurnRunning(call.argument<Boolean>("running") == true)
++                    return result.success(null)
++                }
++                "localWorkRunning" -> {
++                    protection.setLocalWorkRunning(call.argument<Boolean>("running") == true)
++                    return result.success(null)
++                }
++                "publishDiagnostics" -> return result.success(null)
 +                "lastKnownGood" -> return result.success(mapOf("available" to false))
 +                "safePreflight" -> return result.success(emptyList<Any>())
 +                else -> return result.notImplemented()
 +            }
 +        }
          when (call.method) {
-             "getStatus" -> result.success(controller.status())
+-            "getStatus" -> result.success(controller.status())
++            "getStatus" -> {
++                val ready = boundController?.takeIf { it.isInitialProbeReady }
++                if (ready != null) {
++                    result.success(ready.status())
++                } else {
++                    RuntimeController.withReady(appContext) { ctrl ->
++                        val snapshot = ctrl.status()
++                        main.post {
++                            if (engineAttached) bindController(ctrl)
++                            result.success(snapshot)
++                        }
++                    }
++                }
++            }
              "publishDiagnostics" -> {
++                val controller = ensureController()
+                 val markdown = call.argument<String>("markdown")
+                 val manual = call.argument<Any?>("manual") == true
+                 result.success(if (markdown == null || markdown.length > 256 * 1024) null else controller.publishDiagnostics(markdown, manual = manual,
+                     collectedAt = call.argument<Any?>("collectedAt"), sections = call.argument<Any?>("sections")))
+             }
+             "installManagedSkill" -> {
++                val controller = ensureController()
+                 val owner = managedSkillOwner
+                 if (owner == null) result.success(mapOf("result" to null, "current" to false, "reason" to "stale"))
+                 else controller.installManagedSkill(owner, call.arguments, result::success)
+@@ -126,26 +186,32 @@ class RuntimePlugin :
+             "cancelManagedSkill" -> {
+                 val requestId = (call.arguments as? Map<*, *>)?.get("requestId") as? String
+                 if (requestId != null && requestId.length in 1..200) {
+-                    managedSkillOwner?.let { controller.cancelManagedSkill(it, requestId) }
++                    boundController?.let { controller -> managedSkillOwner?.let { controller.cancelManagedSkill(it, requestId) } }
+                 }
+                 result.success(null)
+             }
+             "install" -> {
+-                // A second call must not end the running unpack's foreground service.
+-                if (controller.phase == RuntimeController.Phase.INSTALLING) return result.error("install_busy", null, null)
+-                val intent = Intent(appContext, DshService::class.java).setAction(DshService.ACTION_INSTALL)
+-                    .putExtra("upgrade", controller.status()["installedVersion"] != null)
+-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(intent)
+-                else appContext.startService(intent)
+-                controller.install(dropKept = call.argument<Boolean>("dropKept") == true) { error ->
+-                    appContext.startService(
+-                        Intent(appContext, DshService::class.java).setAction(DshService.ACTION_INSTALL_DONE)
+-                            .putExtra(DshService.EXTRA_INSTALL_OK, error == null),
+-                    )
+-                    if (error == null) result.success(null) else result.error("install_failed", error.message, null)
++                val controller = ensureController()
++                // Wait for the initial disk probe outside the monitor so worker completion cannot deadlock.
++                controller.awaitInitialProbe()
++                synchronized(controller) {
++                    // A second call must not end the running unpack's foreground service.
++                    if (controller.phase == RuntimeController.Phase.INSTALLING) return result.error("install_busy", null, null)
++                    val intent = Intent(appContext, DshService::class.java).setAction(DshService.ACTION_INSTALL)
++                        .putExtra("upgrade", controller.statusSnapshot()["installedVersion"] != null)
++                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(intent)
++                    else appContext.startService(intent)
++                    controller.install(dropKept = call.argument<Boolean>("dropKept") == true) { error ->
++                        appContext.startService(
++                            Intent(appContext, DshService::class.java).setAction(DshService.ACTION_INSTALL_DONE)
++                                .putExtra(DshService.EXTRA_INSTALL_OK, error == null),
++                        )
++                        if (error == null) result.success(null) else result.error("install_failed", error.message, null)
++                    }
+                 }
+             }
+             "start" -> {
++                val controller = ensureController()
+                 val env = (call.argument<Map<String, Any?>>("env") ?: emptyMap())
+                     .mapNotNull { (k, v) -> v?.toString()?.let { k to it } }.toMap()
+                 controller.start(
+@@ -157,34 +223,34 @@ class RuntimePlugin :
+                 result.success(null)
+             }
+             "stop" -> {
+-                controller.stop()
++                ensureController().stop()
+                 result.success(null)
+             }
+-            "getLogs" -> result.success(controller.recentLogs(call.argument<Int>("lines") ?: 500))
+-            "getLogSnapshot" -> result.success(controller.logSnapshot((call.argument<Int>("lines") ?: 300).coerceIn(0, 2000)))
+-            "reset" -> controller.reset(ResetKeep.fromWire(call.argument<List<String>>("keep").orEmpty())) { error ->
++            "getLogs" -> result.success(ensureController().recentLogs(call.argument<Int>("lines") ?: 500))
++            "getLogSnapshot" -> result.success(ensureController().logSnapshot((call.argument<Int>("lines") ?: 300).coerceIn(0, 2000)))
++            "reset" -> ensureController().reset(ResetKeep.fromWire(call.argument<List<String>>("keep").orEmpty())) { error ->
+                 if (error == null) result.success(null) else result.error("reset_failed", error.message, null)
+             }
+-            "lastKnownGood" -> controller.lastKnownGoodStatus { result.success(it) }
+-            "restoreLastKnownGood" -> controller.restoreLastKnownGood { plan, error ->
++            "lastKnownGood" -> ensureController().lastKnownGoodStatus { result.success(it) }
++            "restoreLastKnownGood" -> ensureController().restoreLastKnownGood { plan, error ->
+                 if (error == null) result.success(plan) else result.error(if (error is RuntimeNotStoppedException) "runtime_not_stopped" else "restore_failed", error.message, null)
+             }
+-            "safePreflight" -> controller.safePreflight { result.success(it) }
+-            "moveAside" -> controller.moveAside(call.argument<List<String>>("paths") ?: emptyList()) { moved, error ->
++            "safePreflight" -> ensureController().safePreflight { result.success(it) }
++            "moveAside" -> ensureController().moveAside(call.argument<List<String>>("paths") ?: emptyList()) { moved, error ->
+                 if (error == null) result.success(moved) else result.error(if (error is RuntimeNotStoppedException) "runtime_not_stopped" else "move_failed", error.message, null)
+             }
+             "clearFailure" -> {
+-                controller.clearFailure()
++                ensureController().clearFailure()
+                 result.success(null)
+             }
+             "setAutoSafe" -> {
+-                controller.setAutoSafe(call.argument<Boolean>("enabled") != false)
++                ensureController().setAutoSafe(call.argument<Boolean>("enabled") != false)
+                 result.success(null)
+             }
+             "setWorkspaceRecovery" -> {
+                 val enabled = (call.arguments as? Map<*, *>)?.get("enabled") as? Boolean
+                 if (enabled == null) result.error("workspace_recovery_invalid", "enabled must be a boolean", null)
+-                else controller.setWorkspaceRecovery(enabled) { error ->
++                else ensureController().setWorkspaceRecovery(enabled) { error ->
+                     if (error == null) result.success(null)
+                     else result.error(
+                         if (error is RuntimeNotStoppedException) "runtime_not_stopped" else "workspace_recovery_save_failed",
+@@ -195,7 +261,7 @@ class RuntimePlugin :
+             }
+             "setDirectEngine" -> {
+                 try {
+-                    controller.setDirectEngine(call.argument<Boolean>("enabled") == true)
++                    ensureController().setDirectEngine(call.argument<Boolean>("enabled") == true)
+                     result.success(null)
+                 } catch (error: IllegalStateException) {
+                     result.error("launch_method_unavailable", error.message, null)
+@@ -203,13 +269,13 @@ class RuntimePlugin :
+             }
+             "setTawcEngine" -> {
+                 try {
+-                    controller.setTawcEngine(call.argument<Boolean>("enabled") == true)
++                    ensureController().setTawcEngine(call.argument<Boolean>("enabled") == true)
+                     result.success(null)
+                 } catch (error: IllegalStateException) {
+                     result.error("launch_method_unavailable", error.message, null)
+                 }
+             }
+-            "failureLog" -> result.success(controller.failureLog())
++            "failureLog" -> result.success(ensureController().failureLog())
+             "batteryExempt" -> {
+                 val pm = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+                 result.success(pm.isIgnoringBatteryOptimizations(appContext.packageName))
+@@ -222,6 +288,10 @@ class RuntimePlugin :
+                 protection.setTurnRunning(call.argument<Boolean>("running") == true)
+                 result.success(null)
+             }
++            "localWorkRunning" -> {
++                protection.setLocalWorkRunning(call.argument<Boolean>("running") == true)
++                result.success(null)
++            }
+             "backgroundSettings" -> result.success(
+                 mapOf(
+                     "vendor" to VendorSettings.vendorOf(Build.MANUFACTURER, Build.BRAND),
+@@ -389,15 +459,33 @@ class RuntimePlugin :
+     }
+ 
+     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+-        sink?.let { controller.removeSink(it) }
++        val gen = ++listenGen
++        val ready = boundController?.takeIf { it.isInitialProbeReady }
++        if (ready != null) {
++            attachSink(ready, events)
++        } else {
++            RuntimeController.withReady(appContext) { ctrl ->
++                main.post {
++                    if (engineAttached && gen == listenGen) {
++                        bindController(ctrl)
++                        attachSink(ctrl, events)
++                    }
++                }
++            }
++        }
++    }
++
++    private fun attachSink(ctrl: RuntimeController, events: EventChannel.EventSink) {
++        sink?.let { ctrl.removeSink(it) }
+         val s = RuntimeController.EventSink { events.success(it) }
+         sink = s
+-        controller.addSink(s)
+-        events.success(mapOf("type" to "status", "status" to controller.status()))
++        ctrl.addSink(s)
++        events.success(mapOf("type" to "status", "status" to ctrl.statusSnapshot()))
+     }
+ 
+     override fun onCancel(arguments: Any?) {
+-        sink?.let { controller.removeSink(it) }
++        listenGen++
++        sink?.let { boundController?.removeSink(it) }
+         sink = null
+     }
+ 
 diff --git a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeProcessOwnership.kt b/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeProcessOwnership.kt
 index 4f8b8c9bc37416cf56735e1c137cf3837238fac2..b2df7b1996a068666eb8cf1d8f1037dbbe939422 100644
 --- a/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/RuntimeProcessOwnership.kt
@@ -4273,6 +5125,211 @@ index 10b4867394f2328aa19a4baf6d77400a37913bf1..e28044daf76c8258bd779b09c605d36c
          "usr/local/lib/node_modules/pnpm")
      private fun engineEntry(tree: File, path: String) =
          File(tree, path + if (path in engineDirectories) "/version" else "")
+diff --git a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DemandWakeLockTest.kt b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DemandWakeLockTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..185ceb8ab9ebf1157e547ed7d6afc000dbf9e8c6
+--- /dev/null
++++ b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DemandWakeLockTest.kt
+@@ -0,0 +1,199 @@
++package io.github.ccch1mneyyy.dsh_app.runtime
++
++import org.junit.Assert.*
++import org.junit.Test
++
++class DemandWakeLockTest {
++    private class FakeClockScheduler {
++        var acquires = 0
++        var releases = 0
++        var acquireResult = true
++        var pendingDelayMs: Long? = null
++        var pendingTask: Runnable? = null
++        var schedules = 0
++        var cancels = 0
++
++        fun gate(graceMs: Long = 8_000L) = DemandWakeLock(
++            idleGraceMs = graceMs,
++            acquire = {
++                acquires++
++                acquireResult
++            },
++            release = { releases++ },
++            schedule = { delay, task ->
++                schedules++
++                pendingDelayMs = delay
++                pendingTask = task
++            },
++            cancel = { task ->
++                cancels++
++                if (pendingTask === task) {
++                    pendingTask = null
++                    pendingDelayMs = null
++                }
++            },
++        )
++
++        fun firePending() {
++            val task = pendingTask ?: return
++            pendingTask = null
++            pendingDelayMs = null
++            task.run()
++        }
++    }
++
++    @Test fun idleNeverAcquiresAndActiveAcquiresOnce() {
++        val fake = FakeClockScheduler()
++        val gate = fake.gate()
++
++        gate.update(false)
++        assertFalse(gate.isHeld)
++        assertEquals(0, fake.acquires)
++
++        gate.update(true)
++        gate.update(true)
++        assertTrue(gate.isHeld)
++        assertFalse(gate.isGracePending)
++        assertEquals(1, fake.acquires)
++        assertEquals(0, fake.releases)
++    }
++
++    @Test fun idleGraceDelaysReleaseAndNewWorkCancelsGrace() {
++        val fake = FakeClockScheduler()
++        val gate = fake.gate(graceMs = 8_000L)
++
++        gate.update(true)
++        gate.update(false)
++        assertTrue(gate.isHeld)
++        assertTrue(gate.isGracePending)
++        assertEquals(8_000L, fake.pendingDelayMs)
++        assertEquals(1, fake.schedules)
++        assertEquals(0, fake.releases)
++
++        // Repeated idle notifications must not reset or stack grace timers.
++        gate.update(false)
++        assertEquals(1, fake.schedules)
++
++        // New work during grace cancels pending release without redundant acquire.
++        gate.update(true)
++        assertTrue(gate.isHeld)
++        assertFalse(gate.isGracePending)
++        assertEquals(1, fake.acquires)
++        assertEquals(1, fake.cancels)
++        assertNull(fake.pendingTask)
++
++        // Becoming idle again schedules a fresh grace and releases when it expires.
++        gate.update(false)
++        assertEquals(2, fake.schedules)
++        fake.firePending()
++        assertFalse(gate.isHeld)
++        assertFalse(gate.isGracePending)
++        assertEquals(1, fake.releases)
++    }
++
++    @Test fun releaseNowReleasesImmediatelyAndCancelsGrace() {
++        val fake = FakeClockScheduler()
++        val gate = fake.gate(graceMs = 8_000L)
++
++        gate.update(true)
++        gate.update(false)
++        val staleTask = checkNotNull(fake.pendingTask)
++
++        gate.releaseNow()
++        assertFalse(gate.isHeld)
++        assertFalse(gate.isGracePending)
++        assertEquals(1, fake.releases)
++        assertEquals(1, fake.cancels)
++
++        // Even if a queued task still runs, it must not double-release.
++        staleTask.run()
++        assertEquals(1, fake.releases)
++    }
++
++    @Test fun failedAcquireLeavesGateUnheld() {
++        val fake = FakeClockScheduler().apply { acquireResult = false }
++        val gate = fake.gate()
++
++        gate.update(true)
++        assertFalse(gate.isHeld)
++        assertEquals(1, fake.acquires)
++        gate.releaseNow()
++        assertEquals(0, fake.releases)
++    }
++
++    @Test fun dshServicePolicyHoldsOnlyForRealWork() {
++        assertFalse(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.RUNNING,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = true,
++                phase = RuntimeController.Phase.NOT_INSTALLED,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.INSTALLING,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.STARTING,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.RUNNING,
++                turnRunning = true,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.RUNNING,
++                turnRunning = false,
++                phoneTaskActive = true,
++                voiceDownloadActive = false,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.RUNNING,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = true,
++            ),
++        )
++        assertTrue(
++            dshServiceNeedsWakeLock(
++                installing = false,
++                phase = RuntimeController.Phase.RUNNING,
++                turnRunning = false,
++                phoneTaskActive = false,
++                voiceDownloadActive = false,
++                protectionEnabled = true,
++            ),
++        )
++    }
++}
 diff --git a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectAliasMarkerBoundaryTest.kt b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectAliasMarkerBoundaryTest.kt
 index c605c8ce97150b5a85bb7a64ef5315737d194e70..fb2bf569ec730048ea9ad8ca49bb7f03fddc033f 100644
 --- a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/DirectAliasMarkerBoundaryTest.kt
@@ -4415,6 +5472,161 @@ index 6684ce540f90796849862223b40d7124900e8137..2b15fb72b8e73fc060e3cae5b25f28c2
              GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = true)
              val direct = file.readText()
              assertTrue(direct.contains("`${root.canonicalPath}/root/.dsh/dsh-app/diagnostics.md`"))
+diff --git a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/InitialProbeGateTest.kt b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/InitialProbeGateTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..4da98fb08b18acd28ed0d6abfb0146d8be2a4142
+--- /dev/null
++++ b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/InitialProbeGateTest.kt
+@@ -0,0 +1,149 @@
++package io.github.ccch1mneyyy.dsh_app.runtime
++
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import java.util.concurrent.atomic.AtomicInteger
++import java.util.concurrent.atomic.AtomicReference
++import org.junit.Assert.*
++import org.junit.Test
++
++class InitialProbeGateTest {
++    @Test fun awaitBlocksUntilInitialProbeCompletes() {
++        val gate = InitialProbeGate()
++        assertFalse(gate.isReady)
++
++        val observed = AtomicReference<RuntimeController.Phase>()
++        var phase = RuntimeController.Phase.NOT_INSTALLED
++        val readerStarted = CountDownLatch(1)
++        val readerFinished = CountDownLatch(1)
++
++        val reader = Thread {
++            readerStarted.countDown()
++            gate.await()
++            observed.set(phase)
++            readerFinished.countDown()
++        }
++        reader.start()
++
++        assertTrue(readerStarted.await(2, TimeUnit.SECONDS))
++        assertFalse(readerFinished.await(30, TimeUnit.MILLISECONDS))
++
++        // Worker publishes real installed phase before completing the gate.
++        phase = RuntimeController.Phase.INSTALLED
++        gate.complete()
++
++        assertTrue(readerFinished.await(2, TimeUnit.SECONDS))
++        assertTrue(gate.isReady)
++        assertEquals(RuntimeController.Phase.INSTALLED, observed.get())
++    }
++
++    @Test fun whenReadyRunsQueuedCallbacksOnceAndImmediateAfterCompletion() {
++        val gate = InitialProbeGate()
++        val calls = AtomicInteger(0)
++
++        gate.whenReady { calls.incrementAndGet() }
++        gate.whenReady { calls.incrementAndGet() }
++        assertEquals(0, calls.get())
++
++        gate.complete()
++        assertEquals(2, calls.get())
++
++        // Idempotent second complete() must not re-fire waiters.
++        gate.complete()
++        assertEquals(2, calls.get())
++
++        // Post-completion registration runs immediately.
++        gate.whenReady { calls.incrementAndGet() }
++        assertEquals(3, calls.get())
++    }
++
++    @Test fun monitorHeldSnapshotDoesNotDeadlockWithWorkerProbingSameMonitor() {
++        val gate = InitialProbeGate()
++        val monitor = Any()
++        val statusPublishLock = Any()
++        val phase = AtomicReference(RuntimeController.Phase.NOT_INSTALLED)
++        val mainEnteredMonitor = CountDownLatch(1)
++        val workerDone = CountDownLatch(1)
++        val callerDone = CountDownLatch(1)
++        val readerDone = CountDownLatch(1)
++        val readerObserved = AtomicReference<RuntimeController.Phase>()
++
++        val worker = Thread {
++            try {
++                assertTrue(mainEnteredMonitor.await(2, TimeUnit.SECONDS))
++                synchronized(monitor) {
++                    if (!gate.isReady && phase.get() == RuntimeController.Phase.NOT_INSTALLED) {
++                        phase.set(RuntimeController.Phase.INSTALLED)
++                    }
++                }
++            } finally {
++                gate.complete()
++                workerDone.countDown()
++            }
++        }
++        val caller = Thread {
++            synchronized(monitor) {
++                mainEnteredMonitor.countDown()
++                // Simulate a synchronized state transition emitting a non-blocking statusSnapshot().
++                phase.set(RuntimeController.Phase.INSTALLING)
++                synchronized(statusPublishLock) {
++                    assertEquals(RuntimeController.Phase.INSTALLING, phase.get())
++                }
++            }
++            callerDone.countDown()
++        }
++        val reader = Thread {
++            gate.await()
++            readerObserved.set(phase.get())
++            readerDone.countDown()
++        }
++
++        worker.start()
++        reader.start()
++        caller.start()
++
++        assertTrue(callerDone.await(2, TimeUnit.SECONDS))
++        assertTrue(workerDone.await(2, TimeUnit.SECONDS))
++        assertTrue(readerDone.await(2, TimeUnit.SECONDS))
++        assertTrue(gate.isReady)
++        assertEquals(RuntimeController.Phase.INSTALLING, phase.get())
++        assertEquals(RuntimeController.Phase.INSTALLING, readerObserved.get())
++    }
++
++    @Test fun awaitBeforeMonitorCompletesWithoutDeadlockForInstallPath() {
++        val gate = InitialProbeGate()
++        val monitor = Any()
++        val phase = AtomicReference(RuntimeController.Phase.NOT_INSTALLED)
++        val workerStarted = CountDownLatch(1)
++        val installDone = CountDownLatch(1)
++        val installObserved = AtomicReference<RuntimeController.Phase>()
++
++        val worker = Thread {
++            workerStarted.countDown()
++            try {
++                Thread.sleep(25)
++                synchronized(monitor) {
++                    if (!gate.isReady && phase.get() == RuntimeController.Phase.NOT_INSTALLED) {
++                        phase.set(RuntimeController.Phase.INSTALLED)
++                    }
++                }
++            } finally {
++                gate.complete()
++            }
++        }
++        val installCaller = Thread {
++            assertTrue(workerStarted.await(2, TimeUnit.SECONDS))
++            gate.await()
++            synchronized(monitor) {
++                installObserved.set(phase.get())
++            }
++            installDone.countDown()
++        }
++
++        worker.start()
++        installCaller.start()
++
++        assertTrue(installDone.await(2, TimeUnit.SECONDS))
++        assertEquals(RuntimeController.Phase.INSTALLED, installObserved.get())
++    }
++}
 diff --git a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/L2sMigrationTest.kt b/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/L2sMigrationTest.kt
 index ed9bba1e827bcf1f6be7c28923c10dae86d77284..9de8f66480e8137a33ed27c2c58cac4afb68fb03 100644
 --- a/app/android/app/src/test/kotlin/io/github/ccch1mneyyy/dsh_app/runtime/L2sMigrationTest.kt
@@ -37998,10 +39210,22 @@ index 516b118b2e219d660dcc979e7174c2d51814f3c2..0e1f885f4af3e08867be86b8f157da02
    static let manifestName = "manifest.json"
  
 diff --git a/app/lib/app.dart b/app/lib/app.dart
-index d562590b3d9788d993adc2c0b125c4cc10b8425f..cc22423a2996290fd27d3bd215c46b3a8621b3c7 100644
+index d562590b3d9788d993adc2c0b125c4cc10b8425f..a6a69764563a16c1542a585fe16fba9cda762a90 100644
 --- a/app/lib/app.dart
 +++ b/app/lib/app.dart
-@@ -17,6 +17,7 @@ import 'l10n/l10n.dart';
+@@ -6,17 +6,14 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_localizations/flutter_localizations.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+-import 'companion/companion_initiative_owner.dart' show companionInitiativeProvider;
+-import 'companion/companion_always_on.dart' show companionAlwaysOnOwnerProvider;
+-import 'companion/companion_residency.dart' show companionResidencyProvider;
+-import 'companion/companion_state.dart' show companionPhoneSessionsBridgeProvider;
++import 'companion/companion_background.dart';
+ import 'state/phone_operator_state.dart' show phoneOperatorBridgeProvider;
+-import 'pets/pet_overlay_bridge.dart' show petOverlayBridgeProvider;
+ import 'pets/pet_sheets.dart';
+ import 'l10n/l10n.dart';
  import 'performance/performance_state.dart';
  import 'performance/refresh_rate.dart';
  import 'remote/remote_background.dart';
@@ -38009,15 +39233,34 @@ index d562590b3d9788d993adc2c0b125c4cc10b8425f..cc22423a2996290fd27d3bd215c46b3a
  import 'state/app_info.dart';
  import 'state/appearance_state.dart';
  import 'state/locale_state.dart';
-@@ -225,7 +226,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
-       ref.watch(phoneOperatorBridgeProvider);
-     }
-     ref.watch(companionAlwaysOnOwnerProvider);
+@@ -87,8 +84,6 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
+     ref.read(usageStatsProvider);
+     // 公测版: the star prompt counts time in front from launch, in either 界面.
+     if (ref.read(starPromptGateProvider)) ref.read(starPromptProvider);
+-    // 伙伴小屋: her invitation ledger is read now, so it is known before the room opens.
+-    ref.read(companionInitiativeProvider);
+     // 刷新率: some systems cap third-party apps at 60 Hz and then show their per-app
+     // switch as an in-app setting; the app answers frames to run at the fastest rate
+     // while it is actually drawing (see RefreshRateService).
+@@ -219,14 +214,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
+   @override
+   Widget build(BuildContext context) {
+     if (widget.home == null) ref.watch(remoteBackgroundProvider);
+-    // Only Android's native phone control knows her sessions.
+-    if (Platform.isAndroid) {
+-      ref.watch(companionPhoneSessionsBridgeProvider);
+-      ref.watch(phoneOperatorBridgeProvider);
+-    }
+-    ref.watch(companionAlwaysOnOwnerProvider);
 -    if (ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
-+    if (!geekBuild && ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
-       ref.watch(petOverlayBridgeProvider);
+-      ref.watch(petOverlayBridgeProvider);
++    // Hidden companion/phone entries must not keep their subscriptions alive.
++    if (!geekBuild) {
++      ref.watch(companionBackgroundServicesProvider);
++      if (Platform.isAndroid) ref.watch(phoneOperatorBridgeProvider);
      }
      // 刷新率设置改动时告诉原生;setMode 对同一个值不做任何事。
+     unawaited(RefreshRateService.instance.setMode(ref.watch(performancePrefsProvider.select((p) => p.refreshRate))));
 diff --git a/app/lib/companion/companion_adapt_contract.dart b/app/lib/companion/companion_adapt_contract.dart
 index 53bbd9f313ca6b6bdfa2b944d9f70f906c385b41..f89b0fbea24886eeee0a09e325196f2a242e96b5 100644
 --- a/app/lib/companion/companion_adapt_contract.dart
@@ -38066,6 +39309,43 @@ index 4b68d709e6724a2a327139a3617b66236ad4684f..2d34a6a80eb569f8cb6cc55c2d5253d8
        CompanionAgentToolResult(content: jsonEncode({'code': code, 'message': message}), isError: true);
  }
 +
+diff --git a/app/lib/companion/companion_background.dart b/app/lib/companion/companion_background.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d9612361b5f7aa66ee2bb491943c1901a92b3d1
+--- /dev/null
++++ b/app/lib/companion/companion_background.dart
+@@ -0,0 +1,31 @@
++import 'dart:io' show Platform;
++
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../pets/pet_overlay_bridge.dart' show petOverlayBridgeProvider;
++import '../runtime/build_flags.dart';
++import 'companion_always_on.dart';
++import 'companion_initiative_owner.dart';
++import 'companion_residency.dart';
++import 'companion_state.dart' show companionPhoneSessionsBridgeProvider;
++
++/// Whether companion background services are reachable in this build.
++///
++/// Geek builds hide the companion entry; keeping this read through a provider
++/// means an override in tests (or a future runtime switch) controls every
++/// related subscription from one place.
++final companionFeatureVisibleProvider = Provider<bool>((ref) => !geekBuild);
++
++/// Starts companion services only while the companion entry is visible. One
++/// watcher owns initiative, always-on input, phone-session bridging and the
++/// floating overlay bridge, so hiding the entry does not leave orphaned
++/// subscriptions behind.
++final companionBackgroundServicesProvider = Provider<void>((ref) {
++  if (!ref.watch(companionFeatureVisibleProvider)) return;
++  ref.watch(companionInitiativeProvider);
++  ref.watch(companionAlwaysOnOwnerProvider);
++  if (Platform.isAndroid) ref.watch(companionPhoneSessionsBridgeProvider);
++  if (ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
++    ref.watch(petOverlayBridgeProvider);
++  }
++});
 diff --git a/app/lib/companion/companion_keeper.dart b/app/lib/companion/companion_keeper.dart
 index 794a3ee46a0cd61d2824e08b0bfb72dcdb07d219..01fd45b353abc4fe35ef588a6069c3ab5d45ab5e 100644
 --- a/app/lib/companion/companion_keeper.dart
@@ -46259,6 +47539,134 @@ index 24b6c16893c2fce6a8c56fa55b7f904a53f8bb70..8dc1dddb3416b987cbfffe5e21142157
    Future<bool> openLiveSettings() async {
      try {
        return await _methods.invokeMethod<bool>('openLiveSettings') ?? false;
+diff --git a/app/lib/performance/refresh_rate.dart b/app/lib/performance/refresh_rate.dart
+index b33f380b04f1d73da38c55455ae7979fca6eb66c..7f3ea56c426000be35703970a53dd2f6dbee6182 100644
+--- a/app/lib/performance/refresh_rate.dart
++++ b/app/lib/performance/refresh_rate.dart
+@@ -2,11 +2,27 @@ import 'dart:async';
+ import 'dart:io' show Platform;
+ 
+ import 'package:clock/clock.dart';
++import 'package:flutter/gestures.dart';
++import 'package:flutter/scheduler.dart';
+ import 'package:flutter/services.dart';
+ import 'package:flutter/widgets.dart';
+ 
+ import 'performance_policy.dart';
+ 
++/// Marks a low-priority ambient animation (breathing cursor/dot, slow idle sprite)
++/// so [RefreshRateService] ignores frames driven exclusively by passive tickers.
++class PassiveMotionHandle {
++  bool _active = false;
++
++  void setActive(bool active) {
++    if (_active == active) return;
++    _active = active;
++    RefreshRateService.instance._adjustPassiveTickers(active ? 1 : -1);
++  }
++
++  void dispose() => setActive(false);
++}
++
+ /// Tells the platform when the app wants the screen's fastest refresh rate.
+ ///
+ /// [RefreshRateMode.auto]: while Flutter is producing frames at animation cadence
+@@ -64,19 +80,49 @@ class RefreshRateService {
+   Duration _lastFrame = Duration.zero;
+   Duration _renewedAt = Duration.zero;
+   int _motionRun = 0;
++  int _passiveTickers = 0;
++  bool _passiveFrame = false;
++  bool _pointerMoved = false;
++  int? _activeTickersOverride;
+ 
+   RefreshRateMode get mode => _mode;
+ 
++  @visibleForTesting
++  int get passiveTickerCount => _passiveTickers;
++
+   /// Registers the frame listener and sends the initial mode. Safe to call twice.
+   void start() {
+     if (_started || _systemDecides) return;
+     _started = true;
+     // Widget tests have no platform side and must not leave timers behind; the mode is
+     // still sent so a test can assert the channel traffic.
+-    if (!_testing) WidgetsBinding.instance.addPersistentFrameCallback(_onFrame);
++    if (!_testing) {
++      WidgetsBinding.instance.addPersistentFrameCallback(_onFrame);
++      GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointerEvent);
++    }
+     _sendMode();
+   }
+ 
++  void _onPointerEvent(PointerEvent event) {
++    if (event is PointerDownEvent ||
++        event is PointerMoveEvent ||
++        event is PointerUpEvent ||
++        event is PointerScrollEvent ||
++        event is PointerPanZoomUpdateEvent) {
++      _pointerMoved = true;
++    }
++  }
++
++  void _adjustPassiveTickers(int delta) {
++    _passiveTickers = (_passiveTickers + delta).clamp(0, 1 << 20);
++  }
++
++  /// Marks the upcoming frame as triggered by a passive source (e.g. a 30 fps
++  /// animated wallpaper) so it alone does not raise 120 Hz.
++  void markPassiveFrame() {
++    _passiveFrame = true;
++  }
++
+   static bool get _testing => Platform.environment.containsKey('FLUTTER_TEST');
+ 
+   /// HarmonyOS native voting requires periodic renewals while motion continues.
+@@ -99,7 +145,17 @@ class RefreshRateService {
+   }
+ 
+   void _onFrame(Duration timeStamp) {
++    final passiveFrame = _passiveFrame;
++    final pointerMoved = _pointerMoved;
++    _passiveFrame = false;
++    _pointerMoved = false;
+     if (_mode != RefreshRateMode.auto) return;
++    final activeTickers = _activeTickersOverride ?? SchedulerBinding.instance.transientCallbackCount;
++    // Ignore frames driven solely by ambient breathers or 30 fps wallpapers so they
++    // never start or hold 120 Hz, without resetting _motionRun between touch samples.
++    if (!pointerMoved && activeTickers <= _passiveTickers && (_passiveTickers > 0 || passiveFrame)) {
++      return;
++    }
+     _motionRun = timeStamp - _lastFrame <= motionGap ? _motionRun + 1 : 0;
+     _lastFrame = timeStamp;
+     if (_motionRun < motionFrames) return;
+@@ -149,7 +205,15 @@ class RefreshRateService {
+ 
+   /// Test seam: a frame, since tests don't register the listener.
+   @visibleForTesting
+-  void frameForTest(Duration timeStamp) => _onFrame(timeStamp);
++  void frameForTest(Duration timeStamp, {int? activeTickers, bool pointerMoved = false}) {
++    _activeTickersOverride = activeTickers;
++    if (pointerMoved) _pointerMoved = true;
++    try {
++      _onFrame(timeStamp);
++    } finally {
++      _activeTickersOverride = null;
++    }
++  }
+ 
+   /// Test seam: forget the listener, the timer and the current mode.
+   @visibleForTesting
+@@ -162,5 +226,9 @@ class RefreshRateService {
+     _lastFrame = Duration.zero;
+     _renewedAt = Duration.zero;
+     _motionRun = 0;
++    _passiveTickers = 0;
++    _passiveFrame = false;
++    _pointerMoved = false;
++    _activeTickersOverride = null;
+   }
+ }
 diff --git a/app/lib/phone/phone_channel.dart b/app/lib/phone/phone_channel.dart
 index f1a3bcfda024996ffdf45b2a4016d6cea6cbe5ee..892930acab23ee06282ef3a8da723c66419bd160 100644
 --- a/app/lib/phone/phone_channel.dart
@@ -47505,6 +48913,132 @@ index 0000000000000000000000000000000000000000..80c637f28bc538c0eccfb7058e2af362
 +  await server.close();
 +  return port;
 +}
+diff --git a/app/lib/runtime/android_background_turns.dart b/app/lib/runtime/android_background_turns.dart
+index eda9fa1bb5553a9bd5c1faac2c7b7cbebbba3df3..406c01468ef04622566b3be1f799bfbca0c1982a 100644
+--- a/app/lib/runtime/android_background_turns.dart
++++ b/app/lib/runtime/android_background_turns.dart
+@@ -11,23 +11,17 @@ import '../state/phone_state.dart';
+ import 'phone_session_lifecycle.dart';
+ import 'runtime_state.dart';
+ 
+-/// Follow the local engine in both shells, but only after an opt-in.
++/// Report live local turns to Android for DshService WakeLock gating and optional background protection.
+ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
+   if (ref.watch(operatingSystemProvider) != 'android') return;
+-  // A local parked screen can outlive the user's selection of a different host in the shell.
++  // A local parked screen or in-flight local reply can outlive selecting another host in the shell.
+   ref.watch(_phoneSessionLifecycleProvider);
+-  if (!ref.watch(activeHostProvider).isLocal) return;
+-  final enabled = ref.watch(
+-    backgroundProtectionProvider.select((value) {
+-      final protection = value.value;
+-      return protection != null && protection.supported && (protection.audioEnabled || protection.locationEnabled);
+-    }),
+-  );
+-  if (!enabled) return;
+   final client = ref.watch(localConnectionProvider.select((value) => value.value?.client));
+   if (client == null) return;
+   final bridge = ref.watch(runtimeBridgeProvider);
+-  Future<void> report(bool running) async {
++  var isLocal = ref.read(activeHostProvider).isLocal;
++
++  Future<void> reportTurn(bool running) async {
+     try {
+       await bridge.setTurnRunning(running);
+     } on MissingPluginException {
+@@ -37,22 +31,39 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
+     }
+   }
+ 
++  Future<void> reportLocalWork(bool running) async {
++    try {
++      await bridge.setLocalWorkRunning(running);
++    } on MissingPluginException {
++      // An older native host.
++    } on PlatformException {
++      // Without this signal, the native enhancement stays idle.
++    }
++  }
++
+   final mux = client.mux;
+   MuxGeneration? generation;
+   final running = <String>{};
+   Set<String>? touched;
+-  var reported = false;
++  var reportedTurn = false;
++  var reportedLocalWork = false;
+   void publish() {
+-    final next = running.isNotEmpty;
+-    if (reported == next) return;
+-    reported = next;
+-    unawaited(report(next));
++    final hasWork = running.isNotEmpty;
++    if (reportedLocalWork != hasWork) {
++      reportedLocalWork = hasWork;
++      unawaited(reportLocalWork(hasWork));
++    }
++    final nextTurn = isLocal && hasWork;
++    if (reportedTurn != nextTurn) {
++      reportedTurn = nextTurn;
++      unawaited(reportTurn(nextTurn));
++    }
+   }
+ 
+   Future<void> snapshot(MuxGeneration expected, Set<String> changes) async {
+     try {
+       final sessions = await client.listSessions();
+-      if (!ref.mounted || !identical(mux.generation, expected)) return;
++      if (!ref.mounted || !identical(mux.generation, expected) || !identical(touched, changes)) return;
+       running.addAll(sessions.where((s) => s.running && !changes.contains(s.sessionId)).map((s) => s.sessionId));
+       publish();
+     } on DshException {
+@@ -62,6 +73,14 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
+     }
+   }
+ 
++  void refreshSnapshot() {
++    final current = mux.generation;
++    if (current == null) return;
++    final changes = <String>{};
++    touched = changes;
++    unawaited(snapshot(current, changes));
++  }
++
+   void syncGeneration() {
+     final current = mux.generation;
+     if (identical(current, generation)) return;
+@@ -69,13 +88,16 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
+     running.clear();
+     touched = null;
+     publish();
+-    if (current != null) {
+-      final changes = <String>{};
+-      touched = changes;
+-      unawaited(snapshot(current, changes));
+-    }
++    if (current != null) refreshSnapshot();
+   }
+ 
++  ref.listen<bool>(activeHostProvider.select((host) => host.isLocal), (_, next) {
++    if (isLocal == next) return;
++    isLocal = next;
++    publish();
++    if (isLocal) refreshSnapshot();
++  });
++
+   final states = mux.states.listen((_) => syncGeneration());
+   final events = mux.hostEventReceipts.listen((receipt) {
+     if (!receipt.provenance.current) return;
+@@ -97,7 +119,8 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
+   ref.onDispose(() {
+     unawaited(events.cancel());
+     unawaited(states.cancel());
+-    if (reported) unawaited(report(false));
++    if (reportedTurn) unawaited(reportTurn(false));
++    if (reportedLocalWork) unawaited(reportLocalWork(false));
+   });
+   syncGeneration();
+ });
 diff --git a/app/lib/runtime/build_flags.dart b/app/lib/runtime/build_flags.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..cbe979af7e7470197579b2a5a85004a76deefff6
@@ -48125,7 +49659,7 @@ index 0000000000000000000000000000000000000000..bd642354e9a63934e3b955d49e9b47dd
 +  }
 +}
 diff --git a/app/lib/runtime/runtime_bridge.dart b/app/lib/runtime/runtime_bridge.dart
-index ae73d3aa4f51f64370aede6069dbaeca088d4e3e..540d4c9d82d0057c2d4a37688539820e2551abf9 100644
+index ae73d3aa4f51f64370aede6069dbaeca088d4e3e..ae3537fe79ce80e37e96a5ec08476d9ef26fca5f 100644
 --- a/app/lib/runtime/runtime_bridge.dart
 +++ b/app/lib/runtime/runtime_bridge.dart
 @@ -545,7 +545,7 @@ class BackgroundSettingsInfo {
@@ -48137,6 +49671,17 @@ index ae73d3aa4f51f64370aede6069dbaeca088d4e3e..540d4c9d82d0057c2d4a37688539820e
    final bool uiAndSkills;
  
    /// Installed plugins with their settings, `cordis.patch.yml` and `.env`.
+@@ -816,6 +816,10 @@ class RuntimeBridge {
+   /// iOS and Android: report a local turn to the native background protection owner.
+   Future<void> setTurnRunning(bool running) => _methods.invokeMethod<void>('turnRunning', {'running': running});
+ 
++  /// Android: report any active local turn regardless of selected shell host so DshService holds WakeLock.
++  Future<void> setLocalWorkRunning(bool running) =>
++      _methods.invokeMethod<void>('localWorkRunning', {'running': running});
++
+   /// Deletes the runtime with everything in /root except [keep].
+   Future<void> reset({ResetKeep keep = const ResetKeep()}) => _methods.invokeMethod<void>('reset', {'keep': keep.wire});
+ 
 diff --git a/app/lib/runtime/runtime_state.dart b/app/lib/runtime/runtime_state.dart
 index 2699ac35037a64aaa6c11cbfc9aa5263c2f40e3e..de330a1ce54f3dbce7c3e9948134ada0e36fb9be 100644
 --- a/app/lib/runtime/runtime_state.dart
@@ -50123,7 +51668,7 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..067647af22d48a0b53be897f0e3f37cb
          _update(name, requestId, (j) => j.copyWith(phase: PluginInstallPhase.removing));
          final removed = await client.removeBundle(name);
 diff --git a/app/lib/state/plugins/plugin_market.dart b/app/lib/state/plugins/plugin_market.dart
-index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..ab8e357bec5b1da176b0de1936b7eb8f5fc17b70 100644
+index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..cc0b81826aedf92b74f0a38629e6cb7ad9e535b9 100644
 --- a/app/lib/state/plugins/plugin_market.dart
 +++ b/app/lib/state/plugins/plugin_market.dart
 @@ -98,7 +98,7 @@ class MarketEntry {
@@ -50171,16 +51716,196 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..ab8e357bec5b1da176b0de1936b7eb8f
  /// beside it, read from [officialMarketBases]. Wherever it was read, the
  /// index is the Worker's (this URL resolves its links).
  const officialIndexUrl = 'https://go.chimneys.ai/market/index.json';
-@@ -252,7 +252,7 @@ Future<MarketCatalog> _officialCatalog(String index, MarketSidecar sidecar) asyn
+@@ -212,33 +212,51 @@ Future<_OfficialCopy?> _readOfficialCopy() async {
+   try {
+     final json =
+         jsonDecode((await SharedPreferences.getInstance()).getString(_officialCopyKey)!) as Map<String, Object?>;
+-    return (
++    final copy = (
+       index: json['index']! as String,
+       indexTag: json['indexTag'] as String?,
+       sidecar: json['sidecar']! as String,
+       sidecarTag: json['sidecarTag'] as String?,
+       at: DateTime.parse(json['at']! as String),
+     );
++    jsonDecode(copy.index);
++    jsonDecode(copy.sidecar);
++    return copy;
+   } catch (_) {
+     return null; // none yet, or unreadable: as if none
+   }
+ }
+ 
+-Future<void> _writeOfficialCopy(_OfficialCopy copy) async {
+-  try {
+-    await (await SharedPreferences.getInstance()).setString(
+-      _officialCopyKey,
+-      jsonEncode({
+-        'index': copy.index,
+-        'indexTag': copy.indexTag,
+-        'sidecar': copy.sidecar,
+-        'sidecarTag': copy.sidecarTag,
+-        'at': copy.at.toUtc().toIso8601String(),
+-      }),
+-    );
+-  } catch (_) {
+-    // No preferences (tests without a mock): the next session asks again.
+-  }
++final _officialWriteQueues = <String, Future<void>>{};
++int _officialWriteGeneration = 0;
++
++Future<void> _writeOfficialCopy(_OfficialCopy copy, {int? generation}) {
++  if (generation != null && generation < _officialWriteGeneration) return Future<void>.value();
++  if (generation != null) _officialWriteGeneration = generation;
++  final key = _officialCopyKey;
++  final previous = _officialWriteQueues[key] ?? Future<void>.value();
++  final next = previous.then((_) async {
++    try {
++      await (await SharedPreferences.getInstance()).setString(
++        key,
++        jsonEncode({
++          'index': copy.index,
++          'indexTag': copy.indexTag,
++          'sidecar': copy.sidecar,
++          'sidecarTag': copy.sidecarTag,
++          'at': copy.at.toUtc().toIso8601String(),
++        }),
++      );
++    } catch (_) {
++      // No preferences (tests without a mock): the next session asks again.
++    }
++  });
++  late final Future<void> cleanup;
++  cleanup = next.whenComplete(() {
++    if (identical(_officialWriteQueues[key], cleanup)) _officialWriteQueues.remove(key);
++  });
++  _officialWriteQueues[key] = cleanup;
++  return next;
+ }
+ 
+ Future<MarketCatalog> _officialCatalog(String index, MarketSidecar sidecar) async {
+@@ -246,24 +264,44 @@ Future<MarketCatalog> _officialCatalog(String index, MarketSidecar sidecar) asyn
+   return MarketCatalog(await Isolate.run(() => parseMarketIndexText(index, url)), listings: sidecar.plugins);
+ }
+ 
++Future<MarketFile> _officialFile(
++  MarketFileFetcher get,
++  Uri url,
++  String? etag, {
++  required String? local,
++}) async {
++  final file = await get(url, etag: etag);
++  if (file.text != null || local != null) return file;
++  // A 304 without local content cannot answer anything; ask unconditionally once.
++  return get(url);
++}
++
+ /// Both files from [base]. A sidecar that is missing or not schema 1 leaves
+ /// the plugins without a tier; one that can't be fetched fails the read, so a
+ /// network problem doesn't pass for 暂无. The pair is kept when every plugin
  /// has its listing for the pinned version (the edge may briefly serve one
  /// file newer than the other).
- Future<MarketCatalog> _readOfficial(String base, MarketFileFetcher get, _OfficialCopy? copy) async {
+-Future<MarketCatalog> _readOfficial(String base, MarketFileFetcher get, _OfficialCopy? copy) async {
 -  final sidecarFile = get(Uri.parse('${base}dsh-go.json'), etag: copy?.sidecarTag);
-+  final sidecarFile = get(Uri.parse('${base}dsh-geek.json'), etag: copy?.sidecarTag);
++Future<MarketCatalog> _readOfficial(String base, MarketFileFetcher get, _OfficialCopy? copy, int generation) async {
++  final sidecarFile = _officialFile(
++    get,
++    Uri.parse('${base}dsh-geek.json'),
++    copy?.sidecarTag,
++    local: copy?.sidecar,
++  );
    unawaited(sidecarFile.then((_) {}, onError: (Object _) {}));
-   final indexFile = await get(Uri.parse('${base}index.json'), etag: copy?.indexTag);
-   final index = indexFile.text ?? copy!.index;
-@@ -345,7 +345,7 @@ List<MarketEntry> marketSection(MarketCatalog official, MarketSection section, M
+-  final indexFile = await get(Uri.parse('${base}index.json'), etag: copy?.indexTag);
+-  final index = indexFile.text ?? copy!.index;
++  final indexFile = await _officialFile(get, Uri.parse('${base}index.json'), copy?.indexTag, local: copy?.index);
++  final index = indexFile.text ?? copy?.index;
++  if (index == null) {
++    throw MarketFetchException(appL10n.stateMarketHttpError(HttpStatus.notModified), statusCode: HttpStatus.notModified);
++  }
+   String? sidecarText;
+   String? sidecarTag;
+   var sidecar = MarketSidecar.empty;
+   try {
+     final file = await sidecarFile;
+-    sidecarText = file.text ?? copy!.sidecar;
++    sidecarText = file.text ?? copy?.sidecar;
+     sidecarTag = file.etag;
+-    sidecar = parseMarketSidecarText(sidecarText);
++    if (sidecarText != null) sidecar = parseMarketSidecarText(sidecarText);
+   } on MarketIndexException {
+     sidecarText = null;
+   } on MarketFetchException catch (error) {
+@@ -271,36 +309,58 @@ Future<MarketCatalog> _readOfficial(String base, MarketFileFetcher get, _Officia
+   }
+   final catalog = await _officialCatalog(index, sidecar);
+   if (sidecarText != null && catalog.entries.every((e) => e.listing != null)) {
+-    await _writeOfficialCopy((
+-      index: index,
+-      indexTag: indexFile.etag,
+-      sidecar: sidecarText,
+-      sidecarTag: sidecarTag,
+-      at: DateTime.now(),
+-    ));
++    await _writeOfficialCopy(
++      (index: index, indexTag: indexFile.etag, sidecar: sidecarText, sidecarTag: sidecarTag, at: DateTime.now()),
++      generation: generation,
++    );
+   }
+   return catalog;
+ }
+ 
++final Map<(MarketFileFetcher, bool), Future<MarketCatalog>> _officialInFlight = {};
++int _officialGeneration = 0;
++
+ /// The official catalog: the copy on the phone while it is younger than
+ /// [officialMarketFresh] (unless [refresh]); else both files from the first
+ /// of [officialMarketBases] that serves them, sending the copy's ETags (304:
+ /// still current); else, offline, the copy at any age. Without a copy, an
+ /// index published nowhere (404) is an empty market and other failures fail.
+-Future<MarketCatalog> fetchOfficialMarket({MarketFileFetcher get = fetchMarketFile, bool refresh = false}) async {
++Future<MarketCatalog> fetchOfficialMarket({MarketFileFetcher get = fetchMarketFile, bool refresh = false}) {
++  final key = (get, refresh);
++  final pending = _officialInFlight[key];
++  if (pending != null) return pending;
++  late final Future<MarketCatalog> future;
++  future = _fetchOfficialMarket(get, refresh, ++_officialGeneration).whenComplete(() {
++    if (identical(_officialInFlight[key], future)) _officialInFlight.remove(key);
++  });
++  _officialInFlight[key] = future;
++  return future;
++}
++
++Future<MarketCatalog> _fetchOfficialMarket(MarketFileFetcher get, bool refresh, int generation) async {
+   final copy = await _readOfficialCopy();
+   if (copy != null && !refresh && DateTime.now().difference(copy.at) < officialMarketFresh) {
+-    return _officialCatalog(copy.index, parseMarketSidecarText(copy.sidecar));
++    try {
++      return await _officialCatalog(copy.index, parseMarketSidecarText(copy.sidecar));
++    } on Object {
++      // Corrupt cached content: fall through and refresh it from the network.
++    }
+   }
+   Object? failure;
+   for (final base in officialMarketBases) {
+     try {
+-      return await _readOfficial(base, get, copy);
++      return await _readOfficial(base, get, copy, generation);
+     } on Object catch (error) {
+       failure = error;
+     }
+   }
+-  if (copy != null) return _officialCatalog(copy.index, parseMarketSidecarText(copy.sidecar));
++  if (copy != null) {
++    try {
++      return await _officialCatalog(copy.index, parseMarketSidecarText(copy.sidecar));
++    } on Object {
++      // The cached copy is unreadable; fall through to the fetch failure.
++    }
++  }
+   if (_notPublished(failure)) {
+     return MarketCatalog(MarketIndex(url: Uri.parse(officialIndexUrl), title: LocalizedText.plain('go.chimneys.ai')));
+   }
+@@ -345,7 +405,7 @@ List<MarketEntry> marketSection(MarketCatalog official, MarketSection section, M
    ];
  }
  
@@ -50189,7 +51914,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..ab8e357bec5b1da176b0de1936b7eb8f
  final appVersionProvider = Provider<AppVersion>((ref) => AppVersion.tryParse(AppInfo.version)!);
  
  /// The version [entry] needs when this app is older: it shows but doesn't
-@@ -392,6 +392,8 @@ PluginInstallRequest marketInstallRequest(MarketEntry entry, {bool replace = fal
+@@ -392,6 +452,8 @@ PluginInstallRequest marketInstallRequest(MarketEntry entry, {bool replace = fal
      title: entry.title(AppLocale.current.languageCode),
      published: latest.published,
      replaceInstalled: replace,
@@ -52663,6 +54388,64 @@ index a012a5a84214e58b2c068c91cb73b6675ad621d2..17da2764db22a5838d388396632a85e1
  /// 上下文窗口 + 本对话 token 两块(用量弹层与对话详情共用)。
  ///
  /// 页面里(默认)沿用 [SheetGroup] 自带的组标题,与页面上其他分组一致;
+diff --git a/app/lib/ui/chat/widgets/assistant_message.dart b/app/lib/ui/chat/widgets/assistant_message.dart
+index d0239202b6711a3f0a29e05e160bdc0d5eb0592b..8a8c724c543074c3bdc8974872d1a40ce5fc5705 100644
+--- a/app/lib/ui/chat/widgets/assistant_message.dart
++++ b/app/lib/ui/chat/widgets/assistant_message.dart
+@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../../l10n/l10n.dart';
++import '../../../performance/refresh_rate.dart';
+ import '../../../speech/read_aloud.dart';
+ import '../../speech/speech_ui.dart';
+ import '../../common/expand_reveal.dart';
+@@ -522,6 +523,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
+   ).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
+   Timer? _wait;
+   bool _shown = false;
++  final _passive = PassiveMotionHandle();
+ 
+   @override
+   void initState() {
+@@ -530,12 +532,18 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
+   }
+ 
+   void _syncBreath() {
+-    if (!_shown) return;
++    final tickersEnabled = TickerMode.valuesOf(context).enabled;
++    if (!_shown) {
++      _passive.setActive(false);
++      return;
++    }
+     if (AppMotion.reduced(context)) {
+       _breath.stop();
+       _breath.value = 1;
+-    } else if (!_breath.isAnimating) {
+-      unawaited(_breath.repeat(reverse: true));
++      _passive.setActive(false);
++    } else {
++      if (!_breath.isAnimating) unawaited(_breath.repeat(reverse: true));
++      _passive.setActive(tickersEnabled);
+     }
+   }
+ 
+@@ -559,6 +567,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
+     super.didUpdateWidget(old);
+     if (old.text == widget.text) return;
+     _breath.stop();
++    _passive.setActive(false);
+     if (_shown) setState(() => _shown = false);
+     _arm();
+   }
+@@ -566,6 +575,7 @@ class _StallDotState extends State<_StallDot> with SingleTickerProviderStateMixi
+   @override
+   void dispose() {
+     _wait?.cancel();
++    _passive.dispose();
+     _breath.dispose();
+     super.dispose();
+   }
 diff --git a/app/lib/ui/chat/widgets/composer_permission_pill.dart b/app/lib/ui/chat/widgets/composer_permission_pill.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..f1b419a936d0cce54e7dc61176ec16d54287e79e
@@ -53159,6 +54942,152 @@ index 9cff9beb1dd1c6722e51bb4b367fcc51d3393560..55d58eb82ca4f6fc63c3357195b7c5e9
                    ),
                  ),
                _PendingSlot(label: pendingLabel, icon: pendingIcon, actions: pendingActions),
+diff --git a/app/lib/ui/chat/widgets/whale_tail.dart b/app/lib/ui/chat/widgets/whale_tail.dart
+index 5bec93e019febef064af95369edca32e0522e627..5951688959b7853dde7f313c3deca73886f9edb4 100644
+--- a/app/lib/ui/chat/widgets/whale_tail.dart
++++ b/app/lib/ui/chat/widgets/whale_tail.dart
+@@ -9,6 +9,8 @@ import 'package:flutter/scheduler.dart';
+ import 'package:flutter/services.dart';
+ import 'package:flutter/widgets.dart';
+ 
++import '../../../performance/refresh_rate.dart';
++
+ /// DeepSeek 官方蓝。浅色玻璃上约 3.9–4.3:1(图形的 3:1 线以上)。
+ const deepSeekBlue = Color(0xFF4D6BFE);
+ 
+@@ -139,8 +141,10 @@ class WhaleTail extends StatefulWidget {
+ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixin {
+   late final Ticker _ticker = createTicker(_onTick);
+   final _repaint = ValueNotifier<int>(0);
++  final _passive = PassiveMotionHandle();
+   WhaleAtlas? _atlas = WhaleSprites.cached;
+   bool _reduced = false;
++  bool _tickersEnabled = true;
+ 
+   /// 交叉淡变的时长。
+   static const _blend = Duration(milliseconds: 320);
+@@ -185,6 +189,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
+   void didChangeDependencies() {
+     super.didChangeDependencies();
+     _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
++    _tickersEnabled = TickerMode.valuesOf(context).enabled;
+     _sync();
+   }
+ 
+@@ -203,6 +208,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
+ 
+   @override
+   void dispose() {
++    _passive.dispose();
+     _ticker.dispose();
+     _repaint.dispose();
+     super.dispose();
+@@ -232,6 +238,11 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
+       _ticker.stop();
+       _repaint.value++;
+     }
++    _syncPassive();
++  }
++
++  void _syncPassive() {
++    _passive.setActive(_ticker.isActive && _tickersEnabled && widget.level <= 1 && _from == null);
+   }
+ 
+   void _onTick(Duration elapsed) {
+@@ -254,6 +265,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
+         _mix = 1;
+         _phase.remove(_from);
+         _from = null;
++        _syncPassive();
+       }
+     }
+     _repaint.value++;
+diff --git a/app/lib/ui/common/status_dot.dart b/app/lib/ui/common/status_dot.dart
+index e7e9fa77ad584ad9a2f07f0af76a2fd0f80fd886..161243ec271fd318632dd8275d3cedfa67405e11 100644
+--- a/app/lib/ui/common/status_dot.dart
++++ b/app/lib/ui/common/status_dot.dart
+@@ -4,6 +4,7 @@
+ 
+ import 'package:flutter/material.dart';
+ 
++import '../../performance/refresh_rate.dart';
+ import '../theme/motion.dart';
+ import '../theme/semantic_colors.dart';
+ 
+@@ -56,6 +57,7 @@ class StatusDot extends StatefulWidget {
+ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMixin {
+   AnimationController? _pulse;
+   Animation<double>? _opacity;
++  final _passive = PassiveMotionHandle();
+ 
+   @override
+   void didChangeDependencies() {
+@@ -70,6 +72,7 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
+   }
+ 
+   void _sync() {
++    final tickersEnabled = TickerMode.valuesOf(context).enabled;
+     if (widget.tone == StatusTone.busy && !AppMotion.reduced(context)) {
+       final pulse = _pulse ??= AnimationController(
+         vsync: this,
+@@ -77,15 +80,20 @@ class _StatusDotState extends State<StatusDot> with SingleTickerProviderStateMix
+       );
+       _opacity ??= pulse.drive(Tween(begin: 1.0, end: 0.35).chain(CurveTween(curve: AppMotion.std)));
+       if (!pulse.isAnimating) pulse.repeat(reverse: true);
+-    } else if (_pulse case final pulse?) {
+-      pulse
+-        ..stop()
+-        ..value = 0;
++      _passive.setActive(tickersEnabled);
++    } else {
++      if (_pulse case final pulse?) {
++        pulse
++          ..stop()
++          ..value = 0;
++      }
++      _passive.setActive(false);
+     }
+   }
+ 
+   @override
+   void dispose() {
++    _passive.dispose();
+     _pulse?.dispose();
+     super.dispose();
+   }
+diff --git a/app/lib/ui/common/streaming_cursor.dart b/app/lib/ui/common/streaming_cursor.dart
+index 2cec93cf5cd56f595d06dbad355c4d8d7402d1fc..213fa7001e855f5967a976ef7fffef1a4944331f 100644
+--- a/app/lib/ui/common/streaming_cursor.dart
++++ b/app/lib/ui/common/streaming_cursor.dart
+@@ -4,6 +4,7 @@
+ 
+ import 'package:flutter/material.dart';
+ 
++import '../../performance/refresh_rate.dart';
+ import '../theme/motion.dart';
+ 
+ /// 流式输出末尾的呼吸竖线光标。
+@@ -34,6 +35,7 @@ class _StreamingCursorState extends State<StreamingCursor> with SingleTickerProv
+   late final Animation<double> _opacity = _controller.drive(
+     Tween(begin: 1.0, end: 0.25).chain(CurveTween(curve: AppMotion.std)),
+   );
++  final _passive = PassiveMotionHandle();
+ 
+   @override
+   void didChangeDependencies() {
+@@ -45,10 +47,12 @@ class _StreamingCursorState extends State<StreamingCursor> with SingleTickerProv
+     } else if (!_controller.isAnimating) {
+       _controller.repeat(reverse: true);
+     }
++    _passive.setActive(_controller.isAnimating && TickerMode.valuesOf(context).enabled);
+   }
+ 
+   @override
+   void dispose() {
++    _passive.dispose();
+     _controller.dispose();
+     super.dispose();
+   }
 diff --git a/app/lib/ui/common/third_party_licenses.dart b/app/lib/ui/common/third_party_licenses.dart
 index ef4f4b516ce5b5ec71c6001feb0ba74528126a0c..61113bd9f599a09cb5b94804be8540413171e8a6 100644
 --- a/app/lib/ui/common/third_party_licenses.dart
@@ -53918,6 +55847,138 @@ index 273c7cceba44f66ced54944ff4a00cb50a0b9b33..e4f434dd21e8502f3f33fe0a4a243fc4
  class ForumShareCard extends ConsumerWidget {
    const ForumShareCard({super.key, required this.link, this.label});
  
+diff --git a/app/lib/ui/fx/gooey/liquid.dart b/app/lib/ui/fx/gooey/liquid.dart
+index e1269e8aebb7af20a0818f821190aadd3cb2e5ac..a56e45628aed0f79a4bde13657c7f0e57f64f0de 100644
+--- a/app/lib/ui/fx/gooey/liquid.dart
++++ b/app/lib/ui/fx/gooey/liquid.dart
+@@ -76,6 +76,11 @@ class Liquid extends StatefulWidget {
+   static double slopeFor(double contrast, double blur, double devicePixelRatio) =>
+       math.max(contrast, blur * devicePixelRatio / 0.39);
+ 
++  /// Records whether the most recent [_RenderLiquid._paintLiquid] call used the
++  /// zero-`saveLayer` static fast path (debug/test builds only).
++  @visibleForTesting
++  static bool debugLastPaintUsedStaticFastPath = false;
++
+   @override
+   State<Liquid> createState() => _LiquidState();
+ }
+@@ -564,7 +569,115 @@ class _RenderLiquid extends RenderProxyBox {
+     super.paint(context, offset);
+   }
+ 
++  RRect? _staticRRect() {
++    if (!_engine.asleep) return null;
++    LiquidBlob? single;
++    for (final blob in _engine.blobs) {
++      if (!blob.box.hasSize) continue;
++      if (single != null) return null;
++      single = blob;
++    }
++    if (single == null) return null;
++    final body = single.body;
++    if (body != null) {
++      if (body.hasTail || body.stretch != 0 || body.bending) return null;
++      if (body.w <= 0 || body.h <= 0) return null;
++      // Stay on the goo filter when sharp corners would be noticeably rounded by blur.
++      if (_blur > 0 && body.paintR < _blur) return null;
++      return RRect.fromRectAndRadius(
++        Rect.fromCenter(center: Offset(body.cx, body.cy), width: body.w, height: body.h),
++        Radius.circular(body.paintR),
++      );
++    }
++    final size = single.box.size;
++    if (size.width <= 0 || size.height <= 0) return null;
++    final f = MatrixUtils.transformRect(single.box.getTransformTo(this), Offset.zero & size);
++    final rrect = _blobRRect(f, single.radius, size.width);
++    if (_blur > 0 &&
++        (rrect.tlRadiusX < _blur ||
++            rrect.trRadiusX < _blur ||
++            rrect.brRadiusX < _blur ||
++            rrect.blRadiusX < _blur)) {
++      return null;
++    }
++    return rrect;
++  }
++
++  static RRect _blobRRect(Rect f, BorderRadius radius, double baseW) {
++    final s = baseW > 0 ? f.width / baseW : 1.0;
++    var tl = math.max(0.0, radius.topLeft.x * s);
++    var tr = math.max(0.0, radius.topRight.x * s);
++    var br = math.max(0.0, radius.bottomRight.x * s);
++    var bl = math.max(0.0, radius.bottomLeft.x * s);
++    if (tl == tr && tr == br && br == bl) {
++      return RRect.fromRectAndRadius(f, Radius.circular(pillRadius(tl, f.width, f.height)));
++    }
++    final k = [
++      1.0,
++      f.width / math.max(1e-6, tl + tr),
++      f.width / math.max(1e-6, bl + br),
++      f.height / math.max(1e-6, tl + bl),
++      f.height / math.max(1e-6, tr + br),
++    ].reduce(math.min);
++    return RRect.fromRectAndCorners(
++      f,
++      topLeft: Radius.circular(tl * k),
++      topRight: Radius.circular(tr * k),
++      bottomRight: Radius.circular(br * k),
++      bottomLeft: Radius.circular(bl * k),
++    );
++  }
++
++  void _paintStatic(Canvas canvas, Offset offset, RRect rrect) {
++    canvas
++      ..save()
++      ..translate(offset.dx, offset.dy);
++    for (var i = _shadows.length - 1; i >= 0; i--) {
++      final s = _shadows[i];
++      if (s.inset) continue;
++      final shadowRect = (s.spread == 0 ? rrect : rrect.inflate(s.spread)).shift(s.offset);
++      if (shadowRect.width <= 0 || shadowRect.height <= 0) continue;
++      final paint = Paint()..color = s.color;
++      if (s.blur > 0) paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, s.blur / 2);
++      canvas.drawRRect(shadowRect, paint);
++    }
++    canvas.drawRRect(rrect, Paint()..color = _fill);
++    for (final s in _shadows) {
++      if (!s.inset) continue;
++      final paint = Paint()..color = s.color;
++      if (s.blur > 0) paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, s.blur / 2);
++      final cut = (s.spread == 0 ? rrect : rrect.deflate(s.spread)).shift(s.offset);
++      canvas
++        ..save()
++        ..clipRRect(rrect);
++      if (cut.width <= 0 || cut.height <= 0) {
++        canvas.drawRRect(rrect, paint);
++      } else {
++        final pad = s.blur * 3 + s.offset.dx.abs() + s.offset.dy.abs() + s.spread.abs() + 8;
++        final band = Path()
++          ..fillType = PathFillType.evenOdd
++          ..addRect(rrect.outerRect.inflate(pad))
++          ..addRRect(cut);
++        canvas.drawPath(band, paint);
++      }
++      canvas.restore();
++    }
++    canvas.restore();
++  }
++
+   void _paintLiquid(Canvas canvas, Offset offset) {
++    if (_staticRRect() case final rrect?) {
++      assert(() {
++        Liquid.debugLastPaintUsedStaticFastPath = true;
++        return true;
++      }());
++      _paintStatic(canvas, offset, rrect);
++      return;
++    }
++    assert(() {
++      Liquid.debugLastPaintUsedStaticFastPath = false;
++      return true;
++    }());
+     final passes = _passes ??= _build();
+     // The filter region: the group's box plus the goo's reach and some slack.
+     final region = (Offset.zero & size).inflate((_blur * 3 + _filterPadding).ceilToDouble());
 diff --git a/app/lib/ui/modes/mode_switch.dart b/app/lib/ui/modes/mode_switch.dart
 index 40dc61ffe61831d12c66fdcb5a50fe5f62b0ce03..a819ce7462446ad2a1b69133b027d9116bbc5a9f 100644
 --- a/app/lib/ui/modes/mode_switch.dart
@@ -54222,10 +56283,19 @@ index db5cea1d5a82fc2e958f501489c1ba87682c5df2..25c262f2bf13cda68b06a93271af554c
  /// Calls [routeGuardProbePath] on [base] with no cookie and no credentials.
  Future<RouteGuard> probeRouteGuard(
 diff --git a/app/lib/ui/plugins/islands/island_handle.dart b/app/lib/ui/plugins/islands/island_handle.dart
-index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da92061424f752280 100644
+index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..04c22ff266dbc70a82c2f6630a09f66b6a002979 100644
 --- a/app/lib/ui/plugins/islands/island_handle.dart
 +++ b/app/lib/ui/plugins/islands/island_handle.dart
-@@ -171,18 +171,18 @@ class IslandHandle extends ChangeNotifier {
+@@ -150,6 +150,8 @@ class IslandHandle extends ChangeNotifier {
+ 
+   DateTime lastSeen = DateTime.now();
+   bool paused = false;
++  bool _wantPaused = false;
++  bool _attached = false;
+ 
+   IslandTheme _theme;
+ 
+@@ -171,18 +173,18 @@ class IslandHandle extends ChangeNotifier {
    /// context for a confirmation and a route).
    Stream<IslandMessage> get requests => _requests.stream;
  
@@ -54247,7 +56317,7 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
    }
  
    static const rightPaneTabSlot = 'sidebar.right.pane.tab';
-@@ -214,7 +214,7 @@ class IslandHandle extends ChangeNotifier {
+@@ -214,7 +216,7 @@ class IslandHandle extends ChangeNotifier {
            ),
          ),
          // Before the first load: Android only injects channels on load.
@@ -54256,7 +56326,24 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
        ].map((f) => f.catchError((Object _) {})),
      );
      _webViewId = _identifierOf(controller);
-@@ -268,13 +268,13 @@ class IslandHandle extends ChangeNotifier {
+@@ -228,7 +230,15 @@ class IslandHandle extends ChangeNotifier {
+       }
+       return;
+     }
+-    if (id != null) await _platform.attach(id, dark: _theme.dark, textZoom: _theme.textZoom);
++    if (id != null) {
++      await _platform.attach(id, dark: _theme.dark, textZoom: _theme.textZoom);
++      if (_phase == IslandPhase.closed) return;
++      _attached = true;
++      if (_wantPaused && !paused) {
++        paused = true;
++        await _platform.pause(id);
++      }
++    }
+     if (_phase != IslandPhase.loading) return;
+     _readyTimer = Timer(recipe?.ready ?? IslandTiming.ready, () => _fail(IslandFailure.timeout));
+     await controller.loadRequest(_loadUrl).catchError((Object _) => _fail(IslandFailure.load));
+@@ -268,13 +278,13 @@ class IslandHandle extends ChangeNotifier {
        final config = await initConfig();
        await controller.runJavaScript(await _assets.openBridge);
        await controller.runJavaScript(await _assets.runtime);
@@ -54272,7 +56359,7 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
    Future<Map<String, Object?>> initConfig() async => {
      'slot': spec.slot,
      'slots': ?recipe?.slots,
-@@ -383,7 +383,7 @@ class IslandHandle extends ChangeNotifier {
+@@ -383,7 +393,7 @@ class IslandHandle extends ChangeNotifier {
      final id = _webViewId;
      if (id != null && sent.dark != theme.dark) await _platform.setDark(id, theme.dark);
      if (id != null && sent.textZoom != theme.textZoom) await _platform.setTextZoom(id, theme.textZoom);
@@ -54281,7 +56368,7 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
    }
  
    /// Room the frame keeps clear at the top and bottom (logical px).
-@@ -391,7 +391,7 @@ class IslandHandle extends ChangeNotifier {
+@@ -391,7 +401,7 @@ class IslandHandle extends ChangeNotifier {
      if (insets == _insets) return;
      _insets = insets;
      await _run(
@@ -54290,7 +56377,7 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
      );
    }
  
-@@ -406,7 +406,7 @@ class IslandHandle extends ChangeNotifier {
+@@ -406,7 +416,7 @@ class IslandHandle extends ChangeNotifier {
    Future<Object?> inspect() async {
      try {
        final raw = await controller.runJavaScriptReturningResult(
@@ -54299,6 +56386,59 @@ index 2a5425a2b6768fe1dde67a648ebd9d35d7e5e56e..4a794aa0682cc573102f135da9206142
        );
        final text = raw is String ? raw : '$raw';
        final decoded = jsonDecode(text);
+@@ -417,15 +427,20 @@ class IslandHandle extends ChangeNotifier {
+   }
+ 
+   Future<void> pause() async {
+-    if (paused || _webViewId == null) return;
++    _wantPaused = true;
++    if (_phase == IslandPhase.closed || paused || !_attached) return;
++    final id = _webViewId;
++    if (id == null) return;
+     paused = true;
+-    await _platform.pause(_webViewId!);
++    await _platform.pause(id);
+   }
+ 
+   Future<void> resume() async {
+-    if (!paused || _webViewId == null) return;
++    _wantPaused = false;
++    if (_phase == IslandPhase.closed || !paused) return;
+     paused = false;
+-    await _platform.resume(_webViewId!);
++    final id = _webViewId;
++    if (id != null && _attached) await _platform.resume(id);
+   }
+ 
+   /// Destroys the WebView once no view shows it (the views drop their
+diff --git a/app/lib/ui/plugins/islands/island_host.dart b/app/lib/ui/plugins/islands/island_host.dart
+index 5a4a1fca164ac7c8a15583c3987078e365f63603..3bc766a88291d598d9848a06b93ed6c5d2d8f6c8 100644
+--- a/app/lib/ui/plugins/islands/island_host.dart
++++ b/app/lib/ui/plugins/islands/island_host.dart
+@@ -137,6 +137,7 @@ class IslandHost extends ChangeNotifier {
+           ..visible = visible
+           ..lastSeen = DateTime.now();
+     _live[spec.key] = handle;
++    if (!visible || _background) unawaited(handle.pause());
+     notifyListeners();
+     await handle.start();
+     return handle;
+@@ -173,6 +174,7 @@ class IslandHost extends ChangeNotifier {
+     handle.views++;
+     handle.lastSeen = DateTime.now();
+     _hiddenTimers.remove(handle.spec.key)?.cancel();
++    if (handle.visible && !_background) unawaited(handle.resume());
+     notifyListeners();
+   }
+ 
+@@ -182,6 +184,7 @@ class IslandHost extends ChangeNotifier {
+     handle.lastSeen = DateTime.now();
+     if (handle.views == 0) {
+       handle.visible = false;
++      unawaited(handle.pause());
+       // Turning off an overlay must stop its scripts and sound, not keep a
+       // hidden live page around for the normal page-island grace period.
+       final grace = handle.spec.form == IslandForm.probe || handle.spec.form == IslandForm.overlay
 diff --git a/app/lib/ui/plugins/islands/island_messages.dart b/app/lib/ui/plugins/islands/island_messages.dart
 index 77b65bce2187bac783877081a048cda089ab0557..3aa749fbba3c49e4c8e71c15aaad8e2804b2b040 100644
 --- a/app/lib/ui/plugins/islands/island_messages.dart
@@ -60031,6 +62171,347 @@ index a4202bf64a655b32692b54561ba07b2b030dfbbc..d3e0c9598cfcf7e14ecb0e02e21379d7
    static const starProject = DshGlyphs.star;
    static const important = DshGlyphs.sealWarning;
    static const theme = DshGlyphs.palette;
+diff --git a/app/lib/ui/theme/backdrop.dart b/app/lib/ui/theme/backdrop.dart
+index e3eb1672f73fdf4e46aac61daacfe47c67748aca..789f85a38929042ccfcf47d014af965be009277a 100644
+--- a/app/lib/ui/theme/backdrop.dart
++++ b/app/lib/ui/theme/backdrop.dart
+@@ -105,6 +105,7 @@ class _AppBackdropState extends State<AppBackdrop> {
+                     glowSecondary: widget.glow ? s.glowSecondary : null,
+                     picture: picture,
+                     pack: pack,
++                    pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
+                   ),
+                 ),
+               ),
+@@ -226,23 +227,27 @@ class BackdropLiveView extends StatelessWidget {
+   final BackdropLive live;
+ 
+   @override
+-  Widget build(BuildContext context) => CustomPaint(size: Size.infinite, painter: _LiveOnlyPainter(live));
++  Widget build(BuildContext context) => CustomPaint(
++    size: Size.infinite,
++    painter: _LiveOnlyPainter(live, MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0),
++  );
+ }
+ 
+ class _LiveOnlyPainter extends CustomPainter {
+-  _LiveOnlyPainter(this.live) : super(repaint: live.frames);
++  _LiveOnlyPainter(this.live, this.pixelRatio) : super(repaint: live.frames);
+ 
+   final BackdropLive live;
++  final double pixelRatio;
+ 
+   @override
+   void paint(Canvas canvas, Size size) {
+     final frame = live.frames.value;
+     if (frame == null || size.isEmpty) return;
+-    _BackdropPainter.paintLive(canvas, size, live, frame);
++    _BackdropPainter.paintLive(canvas, size, live, frame, pixelRatio: pixelRatio);
+   }
+ 
+   @override
+-  bool shouldRepaint(_LiveOnlyPainter old) => old.live != live;
++  bool shouldRepaint(_LiveOnlyPainter old) => old.live != live || old.pixelRatio != pixelRatio;
+ }
+ 
+ /// [video] laid over a page [area] large, as the bake lays its still: the screen-shaped part of
+@@ -300,8 +305,9 @@ class _ClipLayer extends StatelessWidget {
+         ),
+       );
+       if (video.sigma > 0) {
++        final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+         videoFrame = ImageFiltered(
+-          imageFilter: ui.ImageFilter.blur(sigmaX: video.sigma, sigmaY: video.sigma, tileMode: ui.TileMode.clamp),
++          imageFilter: WallpaperBake.blurFilter(video.sigma, dpr, tileMode: ui.TileMode.clamp),
+           child: videoFrame,
+         );
+       }
+@@ -972,6 +978,7 @@ class BackdropVeil extends StatelessWidget {
+     final scope = _BackdropScope.of(context);
+     final area = frame?.area ?? MediaQuery.sizeOf(context);
+     final origin = frame?.origin ?? Offset.zero;
++    final pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+     final band = CustomPaint(
+       size: Size.infinite,
+       painter: _VeilPainter(
+@@ -989,6 +996,7 @@ class BackdropVeil extends StatelessWidget {
+           // The backdrop's own, its decoded picture with it; a band with no backdrop over it
+           // still gets the theme's glows and texture.
+           pack: scope == null ? _PackLook.of(context) : scope.pack,
++          pixelRatio: pixelRatio,
+         ),
+       ),
+     );
+@@ -1171,8 +1179,9 @@ class _VeilPainter extends CustomPainter {
+ 
+     canvas.saveLayer(rect, Paint());
+     canvas.clipRect(rect);
+-    // The whole backdrop from the page's top, so the band lines up with it.
+-    backdrop.paint(canvas, size);
++    // Paint only the veil band of the backdrop so live animated blurs filter the strip,
++    // not the whole screen.
++    backdrop.paintRegion(canvas, size, rect);
+     canvas.drawRect(
+       rect,
+       Paint()
+@@ -1205,11 +1214,23 @@ class _BackdropPainter extends CustomPainter {
+     Offset origin = Offset.zero,
+     BackdropPicture? picture,
+     _PackLook? pack,
++    double pixelRatio = 1.0,
+   }) {
+     // A cross-fade, a moving picture's next frame, the pack's picture landing or moving.
+     final extra = <Listenable?>[picture?.live?.frames, pack?.picture].nonNulls.toList();
+     final signals = extra.isEmpty ? picture?.fade : Listenable.merge([picture?.fade, ...extra]);
+-    return _BackdropPainter._(top, bottom, glowPrimary, glowSecondary, area, origin, picture, pack, signals);
++    return _BackdropPainter._(
++      top,
++      bottom,
++      glowPrimary,
++      glowSecondary,
++      area,
++      origin,
++      picture,
++      pack,
++      pixelRatio,
++      signals,
++    );
+   }
+ 
+   _BackdropPainter._(
+@@ -1221,6 +1242,7 @@ class _BackdropPainter extends CustomPainter {
+     this.origin,
+     this.picture,
+     this.pack,
++    this.pixelRatio,
+     this.signals,
+   ) : super(repaint: signals);
+ 
+@@ -1241,12 +1263,20 @@ class _BackdropPainter extends CustomPainter {
+   /// What the theme pack adds to the gradient.
+   final _PackLook? pack;
+ 
++  /// Screen density used to downscale high-sigma live blurs to match baked density.
++  final double pixelRatio;
++
+   /// What this repaints on, for a [_VeilPainter] to repaint with it.
+   final Listenable? signals;
+ 
+   @override
+-  void paint(Canvas canvas, Size canvasSize) {
++  void paint(Canvas canvas, Size canvasSize) => paintRegion(canvas, canvasSize, null);
++
++  /// Paints the backdrop, optionally restricting live blur work to [band] (in canvas coords).
++  void paintRegion(Canvas canvas, Size canvasSize, Rect? band) {
+     final size = area ?? canvasSize;
++    final visible = band?.shift(origin).intersect(Offset.zero & size);
++    if (visible != null && visible.isEmpty) return;
+     if (area != null) {
+       // Only the band: CustomPaint does not clip what is drawn outside it.
+       canvas.save();
+@@ -1255,19 +1285,21 @@ class _BackdropPainter extends CustomPainter {
+     }
+     final picture = this.picture;
+     if (picture == null) {
+-      _gradient(canvas, size);
++      _gradient(canvas, size, region: visible);
+     } else {
+       final t = picture.fade.value;
+-      if (t < 1) _layer(canvas, size, picture.from);
++      if (t < 1) _layer(canvas, size, picture.from, region: visible);
+       if (t > 0) {
+         final fading = t < 1;
+-        if (fading) canvas.saveLayer(Offset.zero & size, Paint()..color = Color.fromRGBO(0, 0, 0, t));
++        if (fading) {
++          canvas.saveLayer(visible ?? (Offset.zero & size), Paint()..color = Color.fromRGBO(0, 0, 0, t));
++        }
+         final live = picture.live;
+         final frame = live?.frames.value;
+         if (frame == null) {
+-          _layer(canvas, size, picture.image);
++          _layer(canvas, size, picture.image, region: visible);
+         } else {
+-          paintLive(canvas, size, live!, frame);
++          paintLive(canvas, size, live!, frame, region: visible, pixelRatio: pixelRatio);
+         }
+         if (fading) canvas.restore();
+       }
+@@ -1275,9 +1307,9 @@ class _BackdropPainter extends CustomPainter {
+     if (area != null) canvas.restore();
+   }
+ 
+-  void _layer(Canvas canvas, Size size, ui.Image? image) {
++  void _layer(Canvas canvas, Size size, ui.Image? image, {Rect? region}) {
+     if (image == null) {
+-      _gradient(canvas, size);
++      _gradient(canvas, size, region: region);
+       return;
+     }
+     // Baked to the screen's shape; covers whatever else this is asked to fill.
+@@ -1289,14 +1321,24 @@ class _BackdropPainter extends CustomPainter {
+   }
+ 
+   /// One frame of a moving picture, as the bake would have drawn it: the page's gradient under
+-  /// it, its window blurred, the tone over it.
+-  static void paintLive(Canvas canvas, Size size, BackdropLive live, ui.Image frame) {
++  /// it, its window blurred, the tone over it. When [region] is given, crops blur input to
++  /// [region] inflated by `3 * sigma` so narrow veils never blur the full screen.
++  static void paintLive(
++    Canvas canvas,
++    Size size,
++    BackdropLive live,
++    ui.Image frame, {
++    Rect? region,
++    double pixelRatio = 1.0,
++  }) {
+     final rect = Offset.zero & size;
++    final target = region == null ? rect : region.intersect(rect);
++    if (target.isEmpty) return;
+     final veil = ui.Gradient.linear(rect.topLeft, rect.bottomLeft, [live.veilTop, live.veilBottom]);
+     canvas
+       ..save()
+-      ..clipRect(rect)
+-      ..drawRect(rect, Paint()..shader = veil);
++      ..clipRect(target)
++      ..drawRect(target, Paint()..shader = veil);
+     final w = frame.width.toDouble();
+     final h = frame.height.toDouble();
+     // The screen's shape, like the bake; covers whatever else this is asked to fill.
+@@ -1307,10 +1349,19 @@ class _BackdropPainter extends CustomPainter {
+       live.window.bottom * h,
+     );
+     final window = _cover(shown.size, size, 0).shift(shown.topLeft);
+-    _fill(canvas, frame, window, size, live.sigma, Paint()..filterQuality = FilterQuality.medium);
++    _fill(
++      canvas,
++      frame,
++      window,
++      size,
++      live.sigma,
++      Paint()..filterQuality = FilterQuality.medium,
++      region: region == null ? null : target,
++      pixelRatio: pixelRatio,
++    );
+     if (live.tone > 0) {
+       canvas.drawRect(
+-        rect,
++        target,
+         Paint()
+           ..shader = veil
+           ..color = Color.fromRGBO(0, 0, 0, live.tone),
+@@ -1329,24 +1380,41 @@ class _BackdropPainter extends CustomPainter {
+     return Rect.fromLTWH((picture.width - w) / 2, (picture.height - h) / 2 * (1 + alignY), w, h);
+   }
+ 
+-  /// [window] of [image] over the whole of [size] with [paint], blurred to [sigma] (dp). The
+-  /// caller clips to the page.
+-  static void _fill(Canvas canvas, ui.Image image, Rect window, Size size, double sigma, Paint paint) {
++  /// [window] of [image] over [size] (or cropped to [region]) with [paint], blurred to [sigma] (dp).
++  static void _fill(
++    Canvas canvas,
++    ui.Image image,
++    Rect window,
++    Size size,
++    double sigma,
++    Paint paint, {
++    Rect? region,
++    double pixelRatio = 1.0,
++  }) {
+     final scale = size.width / window.width;
+     final bounds = Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
+-    // Past the page's edges the blur takes the picture itself, where there is more of it.
+-    final src = sigma > 0 ? window.inflate(3 * sigma / scale).intersect(bounds) : window;
++    final target = region == null
++        ? window
++        : Rect.fromLTRB(
++            window.left + region.left / scale,
++            window.top + region.top / scale,
++            window.left + region.right / scale,
++            window.top + region.bottom / scale,
++          );
++    // Past the target edges the blur takes the picture itself, where there is more of it.
++    final src = sigma > 0 ? target.inflate(3 * sigma / scale).intersect(bounds) : target.intersect(bounds);
++    if (src.isEmpty) return;
+     final dst = Rect.fromLTRB(
+       (src.left - window.left) * scale,
+       (src.top - window.top) * scale,
+       (src.right - window.left) * scale,
+       (src.bottom - window.top) * scale,
+     );
+-    if (sigma > 0) paint.imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
++    if (sigma > 0) paint.imageFilter = WallpaperBake.blurFilter(sigma, pixelRatio);
+     canvas.drawImageRect(image, src, dst, paint);
+   }
+ 
+-  void _gradient(Canvas canvas, Size size) {
++  void _gradient(Canvas canvas, Size size, {Rect? region}) {
+     final rect = Offset.zero & size;
+     final pack = this.pack;
+     final gradient = switch (pack?.gradient ?? ThemeBackdropGradient.vertical) {
+@@ -1405,6 +1473,8 @@ class _BackdropPainter extends CustomPainter {
+           align: pack.imageAlign,
+           repeat: pack.imageRepeat,
+           opacity: opacity,
++          region: region,
++          pixelRatio: pixelRatio,
+         );
+       }
+     }
+@@ -1433,13 +1503,17 @@ class _BackdropPainter extends CustomPainter {
+     required ThemeBackdropAlign align,
+     required bool repeat,
+     double opacity = 1,
++    Rect? region,
++    double pixelRatio = 1.0,
+   }) {
+     final paint = Paint()
+       ..color = Color.fromRGBO(0, 0, 0, opacity)
+       ..filterQuality = FilterQuality.medium;
++    final target = region == null ? page : region.intersect(page);
++    if (target.isEmpty) return;
+     canvas
+       ..save()
+-      ..clipRect(page);
++      ..clipRect(target);
+     if (repeat) {
+       // In dp, so a tile is as large in the hand on every screen.
+       final tiles = ImageShader(
+@@ -1450,14 +1524,23 @@ class _BackdropPainter extends CustomPainter {
+         filterQuality: FilterQuality.medium,
+       );
+       paint.shader = tiles;
+-      if (sigma > 0) paint.imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
+-      // Wider than the page, so the blur's own edge falls outside it.
+-      canvas.drawRect(page.inflate(3 * sigma), paint);
++      if (sigma > 0) paint.imageFilter = WallpaperBake.blurFilter(sigma, pixelRatio);
++      // Wider than the target, so the blur's own edge falls outside it.
++      canvas.drawRect(target.inflate(3 * sigma), paint);
+       // What was drawn keeps what it needs of it.
+       tiles.dispose();
+     } else {
+       final window = _cover(Size(image.width.toDouble(), image.height.toDouble()), page.size, _alignY(align));
+-      _fill(canvas, image, window, page.size, sigma, paint);
++      _fill(
++        canvas,
++        image,
++        window,
++        page.size,
++        sigma,
++        paint,
++        region: region == null ? null : target,
++        pixelRatio: pixelRatio,
++      );
+     }
+     canvas.restore();
+   }
+@@ -1499,5 +1582,6 @@ class _BackdropPainter extends CustomPainter {
+       old.area != area ||
+       old.origin != origin ||
+       old.picture != picture ||
+-      old.pack != pack;
++      old.pack != pack ||
++      old.pixelRatio != pixelRatio;
+ }
 diff --git a/app/lib/ui/update/update_sheet.dart b/app/lib/ui/update/update_sheet.dart
 index 21ef4b424ff145999fb752980e208ea34a40bcec..c044278e724fdb0dedf6a3ac65f4d15a235a5336 100644
 --- a/app/lib/ui/update/update_sheet.dart
@@ -60679,6 +63160,63 @@ index 880af6a4d885c97f5d2d1b0b853005d073baefee..1b12876570c73bcaa156c8b428522ea3
    bool stop() => cancelled?.call() ?? false;
    var finished = 0;
    var last = DateTime.fromMillisecondsSinceEpoch(0);
+diff --git a/app/lib/wallpaper/wallpaper_frames.dart b/app/lib/wallpaper/wallpaper_frames.dart
+index af161bbffcd0e936e40d5c72d3e3d37ff38d9f4f..251875f82d612a3609f6b687373837e1bebfd111 100644
+--- a/app/lib/wallpaper/wallpaper_frames.dart
++++ b/app/lib/wallpaper/wallpaper_frames.dart
+@@ -17,6 +17,8 @@ import 'package:flutter/foundation.dart';
+ import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
++import '../performance/refresh_rate.dart';
++
+ /// A picture file and how large its frames are decoded.
+ @immutable
+ class FrameSource {
+@@ -143,6 +145,7 @@ class FrameLoop extends ChangeNotifier implements ValueListenable<ui.Image?> {
+       _frame = next.image;
+       final side = math.max(next.image.width, next.image.height);
+       _done = !loop || codec.frameCount < 2 || (maxSide != null && side > maxSide!);
++      if (!_done && last != null) RefreshRateService.instance.markPassiveFrame();
+       notifyListeners();
+       // What was drawn with it keeps the pixels alive; the handle goes now.
+       last?.dispose();
+diff --git a/app/lib/wallpaper/wallpaper_render.dart b/app/lib/wallpaper/wallpaper_render.dart
+index 8a54211b95ede90e480cf8a4d68d0af269494da5..200546dbb33841173a76a493de4dffa7bd58aee1 100644
+--- a/app/lib/wallpaper/wallpaper_render.dart
++++ b/app/lib/wallpaper/wallpaper_render.dart
+@@ -140,6 +140,31 @@ abstract final class WallpaperBake {
+   /// resolution, so it bakes smaller (never under 0.75 px per dp for that reason).
+   static double densityAt(double k, double sigma) => sigma <= 6 ? k : math.min(k, math.max(0.75, k * 6 / sigma));
+ 
++  /// Downscale factor (<= 1.0) for live blurs above σ = 6 dp, matching [densityAt].
++  static double blurScale(double dpr, double sigma) {
++    if (sigma <= 6 || dpr <= 0) return 1.0;
++    return (densityAt(dpr, sigma) / dpr).clamp(0.25, 1.0);
++  }
++
++  /// Live Gaussian blur filter; downscales input before blurring when [sigma] > 6 dp.
++  static ui.ImageFilter blurFilter(double sigma, double dpr, {ui.TileMode? tileMode}) {
++    final scale = blurScale(dpr, sigma);
++    if (scale >= 0.99) {
++      return ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: tileMode);
++    }
++    final scaled = sigma * scale;
++    final inv = 1 / scale;
++    final down = Float64List.fromList([scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
++    final up = Float64List.fromList([inv, 0, 0, 0, 0, inv, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
++    return ui.ImageFilter.compose(
++      outer: ui.ImageFilter.matrix(up, filterQuality: FilterQuality.medium),
++      inner: ui.ImageFilter.compose(
++        outer: ui.ImageFilter.blur(sigmaX: scaled, sigmaY: scaled, tileMode: tileMode),
++        inner: ui.ImageFilter.matrix(down, filterQuality: FilterQuality.medium),
++      ),
++    );
++  }
++
+   /// What a playing [w] decodes its frames from: the file as it is ([WallpaperFrame.plays]
+   /// has seen to its size).
+   static FrameSource motionSource(CustomWallpaper w) =>
 diff --git a/app/ohos/AppScope/app.json5 b/app/ohos/AppScope/app.json5
 index 755d3cc2625734377850e1dad598929877c9794e..021be8ff659194f86d9eb0ff2b2881dad44ce992 100644
 --- a/app/ohos/AppScope/app.json5
@@ -61916,6 +64454,52 @@ index 38ec11351b06dc4733f870839ebf8773bdf8b459..3ff19fab8a9834c83d1d27f03a389c2b
            final body = Map<String, Object?>.from(jsonDecode(await utf8.decoder.bind(request).join()) as Map);
            visionRequests.add(body);
            final behavior = visionBehavior;
+diff --git a/app/test/companion/companion_background_test.dart b/app/test/companion/companion_background_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..6682aef652c29ccae15c04eaed4a13fa399cf7c5
+--- /dev/null
++++ b/app/test/companion/companion_background_test.dart
+@@ -0,0 +1,40 @@
++import 'package:dsh_app/companion/companion_background.dart';
++import 'package:dsh_app/companion/companion_initiative_owner.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  test('hidden companion entry starts no background services', () {
++    var started = 0;
++    final container = ProviderContainer(
++      overrides: [
++        companionFeatureVisibleProvider.overrideWithValue(false),
++        companionInitiativeProvider.overrideWith((ref) {
++          started++;
++          throw StateError('initiative should not start while hidden');
++        }),
++      ],
++    );
++    addTearDown(container.dispose);
++
++    container.read(companionBackgroundServicesProvider);
++    expect(started, 0);
++  });
++
++  test('visible companion entry starts initiative once through the gate', () {
++    var started = 0;
++    final container = ProviderContainer(
++      overrides: [
++        companionFeatureVisibleProvider.overrideWithValue(true),
++        companionInitiativeProvider.overrideWith((ref) {
++          started++;
++          throw StateError('reached initiative');
++        }),
++      ],
++    );
++    addTearDown(container.dispose);
++
++    expect(() => container.read(companionBackgroundServicesProvider), throwsA(anything));
++    expect(started, 1);
++  });
++}
 diff --git a/app/test/companion/companion_easter_egg_test.dart b/app/test/companion/companion_easter_egg_test.dart
 index fbd060765e87f1236741f18b711df23fa8ae6e19..cc4b1523976a6d59ae8e9e5a84c20236bc413956 100644
 --- a/app/test/companion/companion_easter_egg_test.dart
@@ -63203,6 +65787,86 @@ index 6cb789ecd2b62789f5289fd78466162d8c33f643..41193ceeb16702f58ae38e181a6b9b68
  ];
  
  ForumTopicListPage sampleTopicPage({bool more = false}) =>
+diff --git a/app/test/fx/gooey/liquid_widget_test.dart b/app/test/fx/gooey/liquid_widget_test.dart
+index eaa36993c2c76de46ac859b650c5dcdfc72f7859..f7d45ee3797959c3362edc0ac7d52f1bb83c3b08 100644
+--- a/app/test/fx/gooey/liquid_widget_test.dart
++++ b/app/test/fx/gooey/liquid_widget_test.dart
+@@ -186,6 +186,75 @@ void main() {
+     // 30 still frames after it settles the ticker stops.
+     await _frames(tester, 40);
+     expect(SchedulerBinding.instance.transientCallbackCount, 0);
++    expect(Liquid.debugLastPaintUsedStaticFastPath, isFalse);
++    tester.renderObject(find.byType(Liquid)).markNeedsPaint();
++    await tester.pump();
++    image = await _shot(tester);
++    expect(Liquid.debugLastPaintUsedStaticFastPath, isTrue);
++    expect(await _pixel(tester, image, const Offset(190, 20)), _is(_fill));
++    expect(await _pixel(tester, image, const Offset(30, 20)), _is(_page));
++    image.dispose();
++  });
++
++  testWidgets('static pill paints without the goo filter layers', (tester) async {
++    await tester.pumpWidget(slider(0));
++    final image = await _shot(tester);
++    expect(Liquid.debugLastPaintUsedStaticFastPath, isTrue);
++    expect(await _pixel(tester, image, const Offset(30, 20)), _is(_fill));
++    expect(await _pixel(tester, image, const Offset(150, 20)), _is(_page));
++    image.dispose();
++  });
++
++  testWidgets('two static pills keep the goo filter', (tester) async {
++    Widget item(double left) => Positioned(
++      left: left,
++      top: 5,
++      child: LiquidItem(
++        radius: BorderRadius.circular(999),
++        child: const SizedBox(width: 60, height: 30),
++      ),
++    );
++    await tester.pumpWidget(_app(
++      Liquid(
++        fill: _fill,
++        blur: LiquidTabs.blur,
++        child: SizedBox(
++          width: 240,
++          height: 40,
++          child: Stack(children: [item(10), item(160)]),
++        ),
++      ),
++    ));
++    final image = await _shot(tester);
++    expect(Liquid.debugLastPaintUsedStaticFastPath, isFalse);
++    expect(await _pixel(tester, image, const Offset(40, 20)), _is(_fill));
++    expect(await _pixel(tester, image, const Offset(190, 20)), _is(_fill));
++    expect(await _pixel(tester, image, const Offset(120, 20)), _is(_page));
++    image.dispose();
++  });
++
++  testWidgets('static pill with sharp corners keeps the goo filter', (tester) async {
++    await tester.pumpWidget(_app(
++      Liquid(
++        fill: _fill,
++        blur: 6,
++        child: SizedBox(
++          width: 120,
++          height: 40,
++          child: Center(
++            child: LiquidItem(
++              radius: BorderRadius.circular(2),
++              child: const SizedBox(width: 80, height: 30),
++            ),
++          ),
++        ),
++      ),
++    ));
++    final image = await _shot(tester);
++    expect(Liquid.debugLastPaintUsedStaticFastPath, isFalse);
++    expect(await _pixel(tester, image, const Offset(60, 20)), _is(_fill));
++    expect(await _pixel(tester, image, const Offset(10, 20)), _is(_page));
++    image.dispose();
+   });
+ 
+   testWidgets('reduced motion: move stays glued to its piece', (tester) async {
 diff --git a/app/test/links/app_links_test.dart b/app/test/links/app_links_test.dart
 index dcd0e7e08217bada7b651d77b644d3f49bac24b6..6509321b797e568c20e3dbd20ae772b265ae74ae 100644
 --- a/app/test/links/app_links_test.dart
@@ -64132,6 +66796,99 @@ index 7732554bd3dbb2fe6482bdec8f93de8f7a77a215..6fa45d20f352a36eaec9742d1f8360d7
      _expectBundle(shared.bytes, status: status, log: _memoryLog, hasNativeFacts: false);
      expect(fixture.native.infoReads, 1);
      expect(fixture.native.logReads, 1);
+diff --git a/app/test/performance/refresh_rate_test.dart b/app/test/performance/refresh_rate_test.dart
+index 7ad52f075be4de8318ec93e31f01363dfa55ee20..d65658f19b102613d70d2e2bb22bd330c1d6eb1a 100644
+--- a/app/test/performance/refresh_rate_test.dart
++++ b/app/test/performance/refresh_rate_test.dart
+@@ -4,6 +4,10 @@ import 'dart:io' show Platform;
+ import 'package:dsh_app/performance/performance_state.dart';
+ import 'package:dsh_app/performance/refresh_rate.dart';
+ import 'package:dsh_app/state/android_features.dart';
++import 'package:dsh_app/ui/common/status_dot.dart';
++import 'package:dsh_app/ui/common/streaming_cursor.dart';
++import 'package:dsh_app/ui/theme/theme.dart';
++import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
+@@ -216,6 +220,77 @@ void main() {
+       await tester.pump();
+       expect(calls, ['setRefreshRateMode auto', 'setRefreshRateMode max', 'setRefreshRateMode system']);
+     });
++
++    testWidgets('passive-only tickers and passive wallpaper frames never activate 120 Hz', (tester) async {
++      final calls = record();
++      final service = RefreshRateService.instance..start();
++      final handle = PassiveMotionHandle()..setActive(true);
++      addTearDown(handle.dispose);
++      expect(service.passiveTickerCount, 1);
++
++      var at = Duration.zero;
++      for (var i = 0; i < 12; i++) {
++        at += cadence;
++        service.frameForTest(at, activeTickers: 1, pointerMoved: false);
++      }
++      await tester.pump();
++      expect(calls, ['setRefreshRateMode auto']);
++
++      // Passive frame mark (e.g. animated wallpaper at 30 fps) never activates 120 Hz alone.
++      handle.setActive(false);
++      for (var i = 0; i < 12; i++) {
++        at += const Duration(milliseconds: 33);
++        service.markPassiveFrame();
++        service.frameForTest(at, activeTickers: 0, pointerMoved: false);
++      }
++      await tester.pump();
++      expect(calls, ['setRefreshRateMode auto']);
++
++      // Real scroll/pointer motion or an additional active ticker still boosts 120 Hz cleanly.
++      handle.setActive(true);
++      for (var i = 0; i < RefreshRateService.motionFrames + 1; i++) {
++        at += cadence;
++        service.frameForTest(at, activeTickers: 2, pointerMoved: false);
++      }
++      await tester.pump();
++      expect(calls, ['setRefreshRateMode auto', 'setFrameActive true']);
++      await tester.pump(RefreshRateService.idleAfter);
++      expect(calls.last, 'setFrameActive false');
++
++      at += blink;
++      for (var i = 0; i < RefreshRateService.motionFrames + 1; i++) {
++        at += cadence;
++        service.frameForTest(at, activeTickers: 1, pointerMoved: true);
++      }
++      await tester.pump();
++      expect(calls.last, 'setFrameActive true');
++      await tester.pump(RefreshRateService.idleAfter);
++      expect(calls.last, 'setFrameActive false');
++    });
++
++    testWidgets('StreamingCursor and StatusDot(busy) register passive handles gated by TickerMode', (tester) async {
++      final service = RefreshRateService.instance;
++      Widget tree({required bool tickerEnabled}) => MaterialApp(
++        theme: buildLightTheme(),
++        home: TickerMode(
++          enabled: tickerEnabled,
++          child: const Row(
++            children: [
++              StreamingCursor(),
++              StatusDot(tone: StatusTone.busy),
++            ],
++          ),
++        ),
++      );
++      await tester.pumpWidget(tree(tickerEnabled: true));
++      expect(service.passiveTickerCount, 2);
++
++      await tester.pumpWidget(tree(tickerEnabled: false));
++      expect(service.passiveTickerCount, 0);
++
++      await tester.pumpWidget(const SizedBox.shrink());
++      expect(service.passiveTickerCount, 0);
++    });
+   });
+ 
+   group('on HarmonyOS', () {
 diff --git a/app/test/pets/overlay/overlay_settings_tile_test.dart b/app/test/pets/overlay/overlay_settings_tile_test.dart
 index 439a916c7bfe8563283afd9e6df6a5e61e1712d2..12d6e2af360b785c1a893e86b26632e04953f9da 100644
 --- a/app/test/pets/overlay/overlay_settings_tile_test.dart
@@ -65043,10 +67800,18 @@ index f67e272b743932fd61075df1084e216f84b4fee8..c7b867977de53afe72881d0af404dd65
    });
  }
 diff --git a/app/test/plugins/market_official_cache_test.dart b/app/test/plugins/market_official_cache_test.dart
-index ebcefa97dc092eeb85b16e835642ec0b64193f76..811ef7a6ebec55b72bbd6346550f975225d89d95 100644
+index ebcefa97dc092eeb85b16e835642ec0b64193f76..2973f8ab33871eca54d4fa35d820619d1160d4eb 100644
 --- a/app/test/plugins/market_official_cache_test.dart
 +++ b/app/test/plugins/market_official_cache_test.dart
-@@ -23,7 +23,7 @@ class _Server {
+@@ -4,6 +4,7 @@
+ // offline uses the copy. And over real HTTP: a 304, and the 302 that sends
+ // released apps from go.chimneys.ai to the bucket.
+ 
++import 'dart:async';
+ import 'dart:convert';
+ import 'dart:io';
+ 
+@@ -23,7 +24,7 @@ class _Server {
    _Server() {
      for (final base in [_dl, _go]) {
        files['${base}index.json'] = jsonEncode(officialIndexJson());
@@ -65055,7 +67820,7 @@ index ebcefa97dc092eeb85b16e835642ec0b64193f76..811ef7a6ebec55b72bbd6346550f9752
      }
    }
  
-@@ -65,27 +65,27 @@ void main() {
+@@ -65,27 +66,27 @@ void main() {
      test('comes from the public bucket and answers for six hours without a request', () async {
        final server = _Server();
        final first = await fetchOfficialMarket(get: server.get);
@@ -65089,7 +67854,7 @@ index ebcefa97dc092eeb85b16e835642ec0b64193f76..811ef7a6ebec55b72bbd6346550f9752
        // The 304s renewed it.
        server.requests.clear();
        await fetchOfficialMarket(get: server.get);
-@@ -120,22 +120,22 @@ void main() {
+@@ -120,22 +121,22 @@ void main() {
        await _age(const Duration(days: 30));
        server.down.addAll([_dl, _go]);
        final offline = await fetchOfficialMarket(get: server.get);
@@ -65118,7 +67883,105 @@ index ebcefa97dc092eeb85b16e835642ec0b64193f76..811ef7a6ebec55b72bbd6346550f9752
        expect(server.requests, hasLength(2));
      });
  
-@@ -189,8 +189,8 @@ void main() {
+@@ -151,6 +152,97 @@ void main() {
+       await container.read(officialMarketProvider.future);
+       expect(server.requests, hasLength(2));
+     });
++
++    test('an abnormal 304 without a local copy retries unconditionally once', () async {
++      final server = _Server();
++      var calls = 0;
++      Future<MarketFile> get(Uri url, {String? etag}) async {
++        calls++;
++        // First index + sidecar both answer 304 with no validator and no local copy.
++        if (calls <= 2) return (text: null, etag: etag);
++        return server.get(url, etag: etag);
++      }
++
++      final catalog = await fetchOfficialMarket(get: get);
++      expect(catalog.entries, hasLength(5));
++      expect(calls, 4);
++      expect(server.requests, hasLength(2));
++      expect((await SharedPreferences.getInstance()).getString('market.official'), isNotNull);
++    });
++
++    test('a corrupt cached pair is ignored and replaced from the network', () async {
++      final prefs = await SharedPreferences.getInstance();
++      await prefs.setString(
++        'market.official',
++        jsonEncode({
++          'index': '{"format":2}',
++          'indexTag': '"bad"',
++          'sidecar': '{"schema":1,"plugins":{}}',
++          'sidecarTag': '"bad"',
++          'at': DateTime.now().toUtc().toIso8601String(),
++        }),
++      );
++      final server = _Server();
++      final catalog = await fetchOfficialMarket(get: server.get);
++      expect(catalog.entries, hasLength(5));
++      expect(server.requests, hasLength(2));
++      final cached = jsonDecode(prefs.getString('market.official')!) as Map<String, Object?>;
++      expect(jsonDecode(cached['index']! as String), officialIndexJson());
++    });
++
++    test('concurrent refreshes for the same source share one request pair', () async {
++      final server = _Server();
++      final gate = Completer<void>();
++      var calls = 0;
++      Future<MarketFile> get(Uri url, {String? etag}) async {
++        calls++;
++        if (calls == 1) await gate.future;
++        return server.get(url, etag: etag);
++      }
++
++      final first = fetchOfficialMarket(get: get, refresh: true);
++      final second = fetchOfficialMarket(get: get, refresh: true);
++      gate.complete();
++      final results = await Future.wait([first, second]);
++      expect(calls, 2);
++      expect(identical(results[0], results[1]), isTrue);
++
++      await fetchOfficialMarket(get: server.get, refresh: true);
++      expect(server.requests, hasLength(4), reason: 'a different source is not merged');
++    });
++
++    test('a slow older response cannot overwrite a newer cached pair', () async {
++      Map<String, Object?> titled(String title) {
++        final index = officialIndexJson();
++        index['title'] = {'en': title, 'zh': title};
++        return index;
++      }
++
++      final slow = _Server();
++      slow.files['${_dl}index.json'] = jsonEncode(titled('SLOW'));
++      final fast = _Server();
++      fast.files['${_dl}index.json'] = jsonEncode(titled('FAST'));
++      final started = Completer<void>();
++      final release = Completer<void>();
++      Future<MarketFile> slowGet(Uri url, {String? etag}) async {
++        if (url.path.endsWith('index.json')) {
++          started.complete();
++          await release.future;
++        }
++        return slow.get(url, etag: etag);
++      }
++
++      final slowFuture = fetchOfficialMarket(get: slowGet, refresh: true);
++      await started.future;
++      await fetchOfficialMarket(get: fast.get, refresh: true);
++      release.complete();
++      final slowCatalog = await slowFuture;
++      expect(slowCatalog.index.title.resolve('en'), 'SLOW');
++
++      final cached = jsonDecode((await SharedPreferences.getInstance()).getString('market.official')!) as Map<String, Object?>;
++      expect(cached['index'] as String, contains('"FAST"'));
++      expect(cached['index'] as String, isNot(contains('"SLOW"')));
++    });
+   });
+ 
+   group('over HTTP', () {
+@@ -189,8 +281,8 @@ void main() {
        final worker = await serve((request) {
          request.response.redirect(Uri.parse('http://127.0.0.1:${bucket.port}${request.uri}'), status: HttpStatus.found);
        });
@@ -67221,6 +70084,91 @@ index ac1e3ea2dace8a541650537df8e0f50690a2b123..4827ecb603a7379a54f42d58bccd5ab9
 -/// The `.dshgo` text of [richConversation], with its picture.
 +/// The `.dshgeek` text of [richConversation], with its picture.
  String richFileText() => encodeConversationFile(richConversation(), [richAsset()]);
+diff --git a/app/test/runtime/android_background_turns_test.dart b/app/test/runtime/android_background_turns_test.dart
+index ebd95e63878fccaf2463199932284b6e934d809e..e1eced4c853098d4abda2e87aae653d60c662a31 100644
+--- a/app/test/runtime/android_background_turns_test.dart
++++ b/app/test/runtime/android_background_turns_test.dart
+@@ -48,9 +48,13 @@ class _Selected extends ActiveHostController {
+ 
+ class _Bridge extends RuntimeBridge {
+   final signals = <bool>[];
++  final localWorkSignals = <bool>[];
+ 
+   @override
+   Future<void> setTurnRunning(bool running) async => signals.add(running);
++
++  @override
++  Future<void> setLocalWorkRunning(bool running) async => localWorkSignals.add(running);
+ }
+ 
+ List<SessionSummary> _running(String id) => [
+@@ -100,8 +104,10 @@ void main() {
+     selected.select(const HostRef.ssh('remote'));
+     await container.pump();
+     expect(bridge.signals, [true, false, true, false]);
++    expect(bridge.localWorkSignals, [true, false, true]);
+     await host.proof(client, running: true);
+     expect(bridge.signals, [true, false, true, false]);
++    expect(bridge.localWorkSignals, [true, false, true]);
+ 
+     selected.select(HostRef.local);
+     await container.pump();
+@@ -111,5 +117,55 @@ void main() {
+     client.snapshots[1].complete(_running('task'));
+     await container.pump();
+     expect(bridge.signals, [true, false, true, false, true, false]);
++    expect(bridge.localWorkSignals, [true, false, true, false]);
++  });
++
++  test('reports live local turn edges even when audio and location opt-ins are off', () async {
++    final host = await CompanionSignalTestHost.start();
++    addTearDown(host.close);
++    final client = _Client(await host.connect());
++    final bridge = _Bridge();
++    final container = ProviderContainer(
++      overrides: [
++        operatingSystemProvider.overrideWithValue('android'),
++        activeHostProvider.overrideWith(_Selected.new),
++        localConnectionProvider.overrideWith(() => _Local(client)),
++        runtimeBridgeProvider.overrideWithValue(bridge),
++        backgroundProtectionProvider.overrideWith(
++          (ref) => const BackgroundProtection(supported: true, audioEnabled: false, locationEnabled: false),
++        ),
++      ],
++    );
++    addTearDown(container.dispose);
++    container.listen(androidBackgroundTurnsProvider, (_, _) {});
++    await container.read(localConnectionProvider.future);
++    await container.pump();
++    expect(client.snapshots, hasLength(1));
++    client.snapshots[0].complete(const []);
++    await container.pump();
++    expect(bridge.signals, isEmpty);
++    expect(bridge.localWorkSignals, isEmpty);
++
++    await host.proof(client, session: 'turn-1', running: true);
++    expect(bridge.signals, [true]);
++    expect(bridge.localWorkSignals, [true]);
++
++    // Switching to a remote host while a local turn is still running clears turnRunning
++    // for local-only enhancements, yet preserves localWorkRunning until the local turn ends.
++    final selected = container.read(activeHostProvider.notifier);
++    selected.select(const HostRef.ssh('remote'));
++    await container.pump();
++    expect(bridge.signals, [true, false]);
++    expect(bridge.localWorkSignals, [true]);
++
++    await host.proof(client, session: 'turn-1');
++    expect(bridge.signals, [true, false]);
++    expect(bridge.localWorkSignals, [true, false]);
++
++    // Returning to local after the local turn finished does not re-emit turnRunning(true).
++    selected.select(HostRef.local);
++    await container.pump();
++    expect(bridge.signals, [true, false]);
++    expect(bridge.localWorkSignals, [true, false]);
+   });
+ }
 diff --git a/app/test/session/conversation_panel_test.dart b/app/test/session/conversation_panel_test.dart
 index cbb770138177e381f5c5679916937538a86272bc..ea1ae37083180b48a92cb16a743399a5b8268de6 100644
 --- a/app/test/session/conversation_panel_test.dart
@@ -70613,6 +73561,25 @@ index fb940d45d3c6ca0773fc5b018085c49d637a4fe8..bd09d7820cd971cddbfdcfa583d3318f
      server.stallAfter = null;
      await downloadVoiceFiles([job('model.onnx', model)], onProgress: (_) {});
      expect(server.requests.last.$2, 'bytes=50000-');
+diff --git a/app/test/wallpaper/wallpaper_render_test.dart b/app/test/wallpaper/wallpaper_render_test.dart
+index b28e108b2441febb3c56bc3704731771e977818b..70e163848dff78ae5974fabcf4b102329aa8da94 100644
+--- a/app/test/wallpaper/wallpaper_render_test.dart
++++ b/app/test/wallpaper/wallpaper_render_test.dart
+@@ -217,4 +217,14 @@ void main() {
+       expect(guarded.colorScheme.primary, look.guard(scheme.primary));
+     }
+   });
++
++  test('WallpaperBake.blurScale and blurFilter downscale high-sigma live blurs', () {
++    expect(WallpaperBake.blurScale(3.0, 0), 1.0);
++    expect(WallpaperBake.blurScale(3.0, 6.0), 1.0);
++    expect(WallpaperBake.blurScale(3.0, 12.0), lessThan(1.0));
++    expect(WallpaperBake.blurScale(3.0, 20.0), lessThan(WallpaperBake.blurScale(3.0, 12.0)));
++    expect(WallpaperBake.blurFilter(4.0, 3.0).toString(), contains('ImageFilter.blur'));
++    expect(WallpaperBake.blurFilter(14.0, 3.0).toString(), contains('ImageFilter.compose'));
++    expect(WallpaperBake.blurFilter(14.0, 3.0).toString(), contains('matrix('));
++  });
+ }
 diff --git a/app/test/web/support/settings_page_harness.mjs b/app/test/web/support/settings_page_harness.mjs
 index 284fcbac14aef9798b2dd4d3ea8c81ccdedc6d91..d7eb113a59d5779d8ccedc66bb4c3eff43e9bea9 100644
 --- a/app/test/web/support/settings_page_harness.mjs
@@ -101976,6 +104943,454 @@ index de6eb6ae28e029cfc833f5c2f9cbb4614247d677..397f96c569bbd5c937a18f3368f9e3cc
    }
    final origin = _origin(server);
    if (origin.toString() != server) {
+diff --git a/packages/dsh_remote/lib/src/transport/control_lease.dart b/packages/dsh_remote/lib/src/transport/control_lease.dart
+index 0048269f1ebc4f9e03e2c8f95669ca9646763c2b..59552ec3287024241e0a24efa00f0bd317afed7f 100644
+--- a/packages/dsh_remote/lib/src/transport/control_lease.dart
++++ b/packages/dsh_remote/lib/src/transport/control_lease.dart
+@@ -3,6 +3,7 @@
+ // Adapted from ds-harness-remote 77604776 packages/webrtc/src/control-lease.ts.
+ 
+ import 'dart:async';
++import 'dart:math' as math;
+ 
+ import '../protocol/control.dart';
+ import '../util/bytes.dart';
+@@ -10,17 +11,32 @@ import '../util/bytes.dart';
+ /// Socket traffic does not renew authorization. Only a matching, timely ack
+ /// confirms the ticket. Both elapsed and wall time bound background suspension.
+ class ControlLease {
+-  ControlLease(this.connectionId, this._ticket, this._request, this._expired);
++  ControlLease(
++    this.connectionId,
++    this._ticket,
++    this._request,
++    this._expired, {
++    int Function()? monotonicMs,
++    int Function()? wallClockMs,
++  }) : _monotonicMs = monotonicMs,
++       _wallClockMs = wallClockMs;
++
++  static const int _renewIntervalMs = 25000;
++  static const int _ackTimeoutMs = 30000;
+ 
+   final String connectionId;
+   final bool Function(JsonMap payload) _request;
+   final void Function() _expired;
++  final int Function()? _monotonicMs;
++  final int Function()? _wallClockMs;
+   final Stopwatch _clock = Stopwatch()..start();
+ 
+   // start/ack set the deadline; stop/expiry retire it. A new tunnel creates a
+   // new lease, never reuses this ticket or its request sequence.
+   String _ticket;
++  bool _active = false;
+   bool _confirmed = false;
++  bool _awaitingControl = false;
+   int _sequence = 0;
+   int _deadlineMono = 0;
+   int _deadlineWall = 0;
+@@ -28,17 +44,22 @@ class ControlLease {
+   ({String id, int mono, int wall})? _sent;
+   Timer? _timer;
+ 
++  int _monoNow() => _monotonicMs?.call() ?? _clock.elapsedMilliseconds;
++  int _wallNow() => _wallClockMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
++
+   void start() {
+-    final mono = _clock.elapsedMilliseconds;
++    final mono = _monoNow();
++    final wall = _wallNow();
++    _active = true;
++    _awaitingControl = false;
+     _deadlineMono = mono + controlLeaseMs;
+-    _deadlineWall = DateTime.now().millisecondsSinceEpoch + controlLeaseMs;
+-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
++    _deadlineWall = wall + controlLeaseMs;
+     tick(force: true);
+   }
+ 
+   bool get isValid {
+-    if (_timer == null) return false;
+-    if (_clock.elapsedMilliseconds >= _deadlineMono || DateTime.now().millisecondsSinceEpoch >= _deadlineWall) {
++    if (!_active) return false;
++    if (_monoNow() >= _deadlineMono || _wallNow() >= _deadlineWall) {
+       stop();
+       _expired();
+       return false;
+@@ -51,22 +72,35 @@ class ControlLease {
+ 
+   /// Losing a socket retires its outstanding request, not the authorization
+   /// deadline. Recovery hello must finish before another request can be sent.
+-  void controlLost() => _sent = null;
++  void controlLost() {
++    _sent = null;
++    _awaitingControl = true;
++    _schedule();
++  }
+ 
+   void tick({bool force = false}) {
+     if (!isValid) return;
+-    final mono = _clock.elapsedMilliseconds;
+-    final wall = DateTime.now().millisecondsSinceEpoch;
++    final mono = _monoNow();
++    final wall = _wallNow();
+     final sent = _sent;
+-    if (sent != null && mono - sent.mono < 30000 && wall - sent.wall < 30000) return;
+-    if (!force && _lastRequest != null && mono - _lastRequest! < 25000) return;
++    if (sent != null && mono - sent.mono < _ackTimeoutMs && wall - sent.wall < _ackTimeoutMs) {
++      _schedule();
++      return;
++    }
++    if (!force && (_awaitingControl || (_lastRequest != null && mono - _lastRequest! < _renewIntervalMs))) {
++      _schedule();
++      return;
++    }
+     final request = (id: '${++_sequence}', mono: mono, wall: wall);
+     _sent = request;
+     if (_request({'connectionId': connectionId, 'requestId': request.id, 'ticket': _ticket})) {
+       _lastRequest = mono;
++      _awaitingControl = false;
+     } else {
+       _sent = null;
++      _awaitingControl = true;
+     }
++    _schedule();
+   }
+ 
+   /// Returns true only if this ack reauthorized this exact tunnel. Late acks
+@@ -75,19 +109,44 @@ class ControlLease {
+     if (!isValid || ack['connectionId'] != connectionId) return false;
+     final sent = _sent;
+     if (sent == null || sent.id != ack['requestId']) return false;
+-    if (_clock.elapsedMilliseconds - sent.mono >= 30000 || DateTime.now().millisecondsSinceEpoch - sent.wall >= 30000) {
++    if (_monoNow() - sent.mono >= _ackTimeoutMs || _wallNow() - sent.wall >= _ackTimeoutMs) {
+       return false;
+     }
+     _sent = null;
++    _awaitingControl = false;
+     _ticket = ack['ticket']! as String;
+     _confirmed = true;
+     final leaseMs = ack['leaseMs']! as int;
+     _deadlineMono = sent.mono + leaseMs;
+     _deadlineWall = sent.wall + leaseMs;
++    _schedule();
+     return true;
+   }
+ 
++  void _schedule() {
++    _timer?.cancel();
++    _timer = null;
++    if (!_active) return;
++    final mono = _monoNow();
++    final wall = _wallNow();
++    var delayMs = math.min(_deadlineMono - mono, _deadlineWall - wall);
++    final sent = _sent;
++    if (sent != null) {
++      final sentTimeoutMs = math.min((sent.mono + _ackTimeoutMs) - mono, (sent.wall + _ackTimeoutMs) - wall);
++      final renewMs = _lastRequest == null ? 0 : (_lastRequest! + _renewIntervalMs) - mono;
++      delayMs = math.min(delayMs, math.max(sentTimeoutMs, renewMs));
++    } else if (!_awaitingControl) {
++      final renewMs = _lastRequest == null ? 0 : (_lastRequest! + _renewIntervalMs) - mono;
++      delayMs = math.min(delayMs, renewMs);
++    }
++    _timer = Timer(Duration(milliseconds: math.max(1, delayMs)), () {
++      _timer = null;
++      tick();
++    });
++  }
++
+   void stop() {
++    _active = false;
+     _timer?.cancel();
+     _timer = null;
+     _sent = null;
+diff --git a/packages/dsh_remote/lib/src/transport/relay_transport.dart b/packages/dsh_remote/lib/src/transport/relay_transport.dart
+index bbae09781d7cb7ef9f17d1e0f38e3e2d8f7d3b45..00f5a3d5e67b59cc92d6e82ea669053a1047fa05 100644
+--- a/packages/dsh_remote/lib/src/transport/relay_transport.dart
++++ b/packages/dsh_remote/lib/src/transport/relay_transport.dart
+@@ -315,8 +315,12 @@ class RelayTransport implements LeaseAwareTransport {
+       _recoverAuthentication();
+       return;
+     }
+-    // dart:io reports an empty Close frame as a synthetic 1005.
+-    final semantics = classifyControlClose(code == WebSocketStatus.noStatusReceived ? null : code, reason);
++    // dart:io reports an empty Close frame as a synthetic 1005, and a socket
++    // that failed under the WebSocket (Wi-Fi ↔ cellular, a reset) as its own
++    // 1002 with a null reason; a received Close frame always has a reason,
++    // maybe empty. Neither is the Server's verdict: an abnormal closure.
++    final serverCode = socket.closeReason == null || code == WebSocketStatus.noStatusReceived ? null : code;
++    final semantics = classifyControlClose(serverCode, socket.closeReason);
+     final semanticCode = semantics.replaced
+         ? 'CONNECTION_REPLACED'
+         : semantics.serverShutdown
+diff --git a/packages/dsh_remote/test/control_lease_test.dart b/packages/dsh_remote/test/control_lease_test.dart
+index b183a7c1762940be2fc08d2b08911ddfa4ace77e..91dd61324888f44e9f2b4304a17d64c71cccc528 100644
+--- a/packages/dsh_remote/test/control_lease_test.dart
++++ b/packages/dsh_remote/test/control_lease_test.dart
+@@ -1,7 +1,31 @@
++import 'dart:async';
++
+ import 'package:dsh_remote/src/protocol/control.dart';
+ import 'package:dsh_remote/src/transport/control_lease.dart';
+ import 'package:test/test.dart';
+ 
++class _ManualTimer implements Timer {
++  _ManualTimer(this.delay, this._callback);
++  final Duration delay;
++  final void Function() _callback;
++  bool _active = true;
++
++  @override
++  bool get isActive => _active;
++
++  @override
++  int get tick => 0;
++
++  @override
++  void cancel() => _active = false;
++
++  void fire() {
++    if (!_active) return;
++    _active = false;
++    _callback();
++  }
++}
++
+ void main() {
+   test('only a matching lease ack confirms and rotates a recovery ticket', () {
+     final requests = <Map<String, Object?>>[];
+@@ -56,4 +80,110 @@ void main() {
+     expect(lease.isValid, isFalse);
+     expect(lease.recoveryTicket, isNull);
+   });
++
++  test('schedules one-shot timers to exact renewal, ack-timeout, and expiry deadlines without 1Hz polling', () {
++    var mono = 0;
++    var wall = 1000000;
++    var periodicTimers = 0;
++    final timers = <_ManualTimer>[];
++    final requests = <Map<String, Object?>>[];
++    var expired = 0;
++
++    runZoned(
++      () {
++        final lease = ControlLease(
++          'connection',
++          'initial',
++          (payload) {
++            requests.add(payload);
++            return true;
++          },
++          () => expired++,
++          monotonicMs: () => mono,
++          wallClockMs: () => wall,
++        );
++        lease.start();
++        expect(periodicTimers, 0);
++        expect(requests, hasLength(1));
++        expect(timers.single.delay, const Duration(milliseconds: 30000));
++
++        // Ack after 100ms reschedules a single timer for the remaining 24.9s renew window.
++        mono += 100;
++        wall += 100;
++        expect(lease.acknowledge({...requests.single, 'ticket': 't1', 'leaseMs': controlLeaseMs}), isTrue);
++        expect(timers.first.isActive, isFalse);
++        expect(timers.last.delay, const Duration(milliseconds: 24900));
++
++        // Renewal fires at exact 25s without intermediate 1s ticks.
++        mono += 24900;
++        wall += 24900;
++        timers.last.fire();
++        expect(requests, hasLength(2));
++        expect(timers.last.delay, const Duration(milliseconds: 30000));
++
++        // Unacknowledged request retries after exact 30s ack timeout.
++        mono += 30000;
++        wall += 30000;
++        timers.last.fire();
++        expect(requests, hasLength(3));
++        expect(timers.last.delay, const Duration(milliseconds: 30000));
++
++        // Control loss parks until expiry deadline rather than spinning every 1ms/1s.
++        lease.controlLost();
++        expect(timers.last.delay, const Duration(milliseconds: controlLeaseMs - 55000));
++
++        // Wall-clock advance across OS sleep (monotonic paused) expires immediately on check/wakeup.
++        wall += controlLeaseMs;
++        expect(lease.isValid, isFalse);
++        expect(expired, 1);
++        expect(timers.last.isActive, isFalse);
++      },
++      zoneSpecification: ZoneSpecification(
++        createTimer: (self, parent, zone, duration, callback) {
++          final timer = _ManualTimer(duration, callback);
++          timers.add(timer);
++          return timer;
++        },
++        createPeriodicTimer: (self, parent, zone, period, callback) {
++          periodicTimers++;
++          return parent.createPeriodicTimer(zone, period, callback);
++        },
++      ),
++    );
++  });
++
++  test('monotonically expires on exact lease deadline when unrenewed', () {
++    var mono = 0;
++    var wall = 500000;
++    final timers = <_ManualTimer>[];
++    var expired = 0;
++
++    runZoned(
++      () {
++        final lease = ControlLease(
++          'connection',
++          'initial',
++          (_) => false,
++          () => expired++,
++          monotonicMs: () => mono,
++          wallClockMs: () => wall,
++        );
++        lease.start();
++        expect(timers.single.delay, const Duration(milliseconds: controlLeaseMs));
++        mono += controlLeaseMs;
++        wall += controlLeaseMs;
++        timers.single.fire();
++        expect(expired, 1);
++        expect(lease.isValid, isFalse);
++        expect(timers, hasLength(1), reason: 'no timer re-armed after expiry');
++      },
++      zoneSpecification: ZoneSpecification(
++        createTimer: (self, parent, zone, duration, callback) {
++          final timer = _ManualTimer(duration, callback);
++          timers.add(timer);
++          return timer;
++        },
++      ),
++    );
++  });
+ }
+diff --git a/packages/dsh_remote/test/control_socket_break_test.dart b/packages/dsh_remote/test/control_socket_break_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..91a29302a0d498114342d9010805ccb58dee2412
+--- /dev/null
++++ b/packages/dsh_remote/test/control_socket_break_test.dart
+@@ -0,0 +1,115 @@
++// A Control socket that breaks under the WebSocket (Wi-Fi ↔ cellular, a reset)
++// is an outage the client keeps retrying. dart:io reports such a break as its
++// own 1002 with no close reason; a Close frame the Server sent always carries a
++// reason and keeps the Server's verdict.
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++import 'dart:typed_data';
++
++import 'package:crypto/crypto.dart';
++import 'package:dsh_remote/src/transport/relay_transport.dart';
++import 'package:dsh_remote/src/transport/transport.dart';
++import 'package:test/test.dart';
++
++String _frame(String type, Map<String, Object?> payload) => jsonEncode({
++  'v': 1,
++  'id': 'f-$type',
++  'type': type,
++  'timestamp': DateTime.now().millisecondsSinceEpoch,
++  'payload': payload,
++});
++
++const _ack = {
++  'protocol': 1,
++  'serverVersion': 'test',
++  'connectionSessionId': 'cs1',
++  'heartbeatIntervalMs': 25000,
++  'maxControlFrameBytes': 65536,
++  'maxRelayFrameBytes': 262144,
++  'capabilities': ['transport.relay'],
++};
++
++/// One unmasked Server text frame (payloads here stay below 64 KiB).
++List<int> _text(String text) {
++  final payload = utf8.encode(text);
++  final length = payload.length < 126 ? [payload.length] : [126, payload.length >> 8, payload.length & 0xff];
++  return [0x81, ...length, ...payload];
++}
++
++/// Closing with SO_LINGER {on, 0 s} sends a TCP reset instead of a FIN.
++void _reset(Socket socket) {
++  final linger = Uint8List(Platform.isWindows ? 4 : 8)..[0] = 1;
++  final option = Platform.isLinux || Platform.isAndroid ? 13 : 0x80;
++  socket.setRawOption(RawSocketOption(RawSocketOption.levelSocket, option, linger));
++  socket.destroy();
++}
++
++void main() {
++  final servers = <HttpServer>[];
++  tearDown(() async {
++    for (final server in servers) {
++      await server.close(force: true);
++    }
++    servers.clear();
++  });
++
++  /// Connects a relay tunnel over a raw upgraded socket, then lets [breakIt]
++  /// act on that socket and returns why the tunnel closed.
++  Future<RemoteTransportClosed> closedAfter(void Function(Socket socket) breakIt) async {
++    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
++    servers.add(server);
++    final accepted = Completer<Socket>();
++    server.listen((request) async {
++      final key = request.headers.value('sec-websocket-key')!;
++      final accept = base64.encode(sha1.convert(utf8.encode('${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11')).bytes);
++      request.response
++        ..statusCode = HttpStatus.switchingProtocols
++        ..headers.set(HttpHeaders.connectionHeader, 'Upgrade')
++        ..headers.set(HttpHeaders.upgradeHeader, 'websocket')
++        ..headers.set('Sec-WebSocket-Accept', accept)
++        ..headers.contentLength = 0;
++      final socket = await request.response.detachSocket();
++      socket.listen((_) {
++        if (accepted.isCompleted) return;
++        socket
++          ..add(_text(_frame('hello.ack', _ack)))
++          ..add(_text(_frame('connect.accepted', {'connectionId': 'c1'})));
++        accepted.complete(socket);
++      }, onError: (Object _) {});
++    });
++    final transport = await RelayTransport.connect(
++      url: Uri.parse('ws://127.0.0.1:${server.port}/ws/v1/connect'),
++      deviceId: 'phone',
++      accessToken: 'token',
++      hostDeviceId: 'host',
++      timeout: const Duration(seconds: 5),
++    );
++    addTearDown(transport.close);
++    final closed = Completer<RemoteTransportClosed>();
++    transport.listen(onData: (_, _) {}, onHandshake: (_, _) {}, onClosed: closed.complete);
++    breakIt(await accepted.future);
++    return closed.future.timeout(const Duration(seconds: 5));
++  }
++
++  test('a reset Control socket is retried', () async {
++    final closed = await closedAfter(_reset);
++    expect(closed.code, 'CONNECTION_FAILED');
++    expect(closed.retryable, isTrue);
++  });
++
++  test('bytes that end the WebSocket without a Close frame are retried', () async {
++    // A reserved opcode fails inside dart:io exactly like a socket error does.
++    final closed = await closedAfter((socket) => socket.add(const [0x83, 0x00]));
++    expect(closed.closeCode, WebSocketStatus.protocolError);
++    expect(closed.code, 'CONNECTION_FAILED');
++    expect(closed.retryable, isTrue);
++  });
++
++  test('a Close frame the Server sent keeps its classification', () async {
++    final closed = await closedAfter((socket) => socket.add(const [0x88, 0x02, 0x03, 0xEA]));
++    expect(closed.closeCode, WebSocketStatus.protocolError);
++    expect(closed.code, 'CONNECTION_FAILED');
++    expect(closed.retryable, isFalse);
++  });
++}
 diff --git a/packages/dsh_remote/test/device_pairing_test.dart b/packages/dsh_remote/test/device_pairing_test.dart
 index 258b587aa901a990fd37af8115668778f1ee656f..8732d0c88dc3c2545456002308d3a570be486a21 100644
 --- a/packages/dsh_remote/test/device_pairing_test.dart

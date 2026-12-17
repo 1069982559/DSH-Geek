@@ -27,7 +27,7 @@ class ReplaceEngine {
         var dst = new DexPool(ops);
         String ns = "Lio/github/ccch1mneyyy/dsh_app/runtime/";
         var expected = new HashSet<>(List.of(";", "$Companion;", "$Failure;", "$Response;", "$$ExternalSyntheticLambda0;"));
-        int gates = 0, messages = 0, storageController = 0, storagePlugin = 0, storageBridge = 0;
+        int gates = 0, messages = 0, storageController = 0;
         for (ClassDef c : src.getClasses()) {
             if (c.getType().startsWith(ns + "TermuxEngine")) {
                 if (!expected.remove(c.getType().substring((ns + "TermuxEngine").length()))) throw new IllegalStateException(c.getType());
@@ -88,55 +88,6 @@ class ReplaceEngine {
                 for (Method m : c.getMethods()) {
                     if (m.getName().equals("onMethodCall")) {
                         var impl = new MutableMethodImplementation(m.getImplementation());
-                        var insns = impl.getInstructions();
-                        int phone = -1;
-                        for (int i = 0; i < insns.size(); i++) {
-                            if (insns.get(i) instanceof BuilderInstruction21c ins && ins.getOpcode() == Opcode.CONST_STRING &&
-                                ins.getReference().toString().equals("phoneStorage")) { phone = i; break; }
-                        }
-                        if (phone >= 0) for (int i = phone + 1; i < insns.size(); i++) {
-                            if (insns.get(i) instanceof BuilderInstruction21t branch && branch.getOpcode() == Opcode.IF_NEZ) {
-                                var target = impl.newLabelForIndex(i + 1);
-                                impl.replaceInstruction(i, new BuilderInstruction10t(Opcode.GOTO, target));
-                                storagePlugin++;
-                                break;
-                            }
-                        }
-                        // The GEEK dispatch above owns the method names it knows and rejects every
-                        // other name. Route the three storage calls past that dispatch into the
-                        // normal RuntimePlugin branch, which already implements them with the
-                        // attached Activity and the app context.
-                        var calls = impl.getInstructions();
-                        int firstSwitch = -1, normalMethod = -1, methodReads = 0;
-                        for (int i = 0; i < calls.size(); i++) {
-                            var op = calls.get(i).getOpcode();
-                            if (firstSwitch < 0 && (op == Opcode.SPARSE_SWITCH || op == Opcode.PACKED_SWITCH)) {
-                                firstSwitch = i;
-                            }
-                            if (calls.get(i) instanceof BuilderInstruction22c ins && ins.getOpcode() == Opcode.IGET_OBJECT &&
-                                ins.getReference().toString().equals("Lio/flutter/plugin/common/MethodCall;->method:Ljava/lang/String;")) {
-                                methodReads++;
-                                if (methodReads == 2) normalMethod = i;
-                            }
-                        }
-                        if (firstSwitch >= 0 && normalMethod >= 0) {
-                            var normal = impl.newLabelForIndex(normalMethod);
-                            var field = new ImmutableFieldReference("Lio/flutter/plugin/common/MethodCall;", "method", "Ljava/lang/String;");
-                            var equals = new ImmutableMethodReference("Ljava/lang/String;", "equals",
-                                List.of("Ljava/lang/Object;"), "Z");
-                            int at = firstSwitch;
-                            for (String name : List.of("storageStatus", "requestStorage", "openAllFilesAccess")) {
-                                impl.addInstruction(at++, new BuilderInstruction22c(Opcode.IGET_OBJECT, 3, 1, field));
-                                impl.addInstruction(at++, new BuilderInstruction21c(Opcode.CONST_STRING, 4,
-                                    new ImmutableStringReference(name)));
-                                impl.addInstruction(at++, new BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 4, 0, 0, 0, equals));
-                                impl.addInstruction(at++, new BuilderInstruction11x(Opcode.MOVE_RESULT, 20));
-                                impl.addInstruction(at++, new BuilderInstruction21t(Opcode.IF_NEZ, 20, normal));
-                                storageBridge++;
-                            }
-                            // The GEEK switch cases compare against the method string in v4.
-                            impl.addInstruction(at++, new BuilderInstruction22c(Opcode.IGET_OBJECT, 4, 1, field));
-                        }
                         // Prepend the native stdio JSON-RPC channel. The donor keeps all
                         // existing runtime and storage methods; only native* requests
                         // are consumed by NativeBridge before the original dispatch.
@@ -146,9 +97,13 @@ class ReplaceEngine {
                                     "Lio/flutter/plugin/common/MethodChannel$Result;"), "Z");
                         var original = impl.newLabelForIndex(0);
                         int at0 = 0;
-                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 27));
-                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 2, 28));
-                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 3, 29));
+                        // At method entry the three parameters sit in the last three
+                        // registers; v0..v3 are not live yet and are safe temporaries.
+                        int entryRegs = impl.getRegisterCount();
+                        int thisReg = entryRegs - 3, callReg = entryRegs - 2, resultReg = entryRegs - 1;
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, thisReg));
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 2, callReg));
+                        impl.addInstruction(at0++, new BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 3, resultReg));
                         impl.addInstruction(at0++, new BuilderInstruction22c(Opcode.IGET_OBJECT, 0, 1, methodsField));
                         impl.addInstruction(at0++, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 2, 3, 0, 0, dispatch));
                         impl.addInstruction(at0++, new BuilderInstruction11x(Opcode.MOVE_RESULT, 0));
@@ -164,8 +119,8 @@ class ReplaceEngine {
             }
             dst.internClass(c);
         }
-        if (!expected.isEmpty() || gates != 1 || messages != 1 || storageController != 1 || storagePlugin != 1 || storageBridge != 3)
-            throw new IllegalStateException("Unexpected donor classes/gates/ready/storage markers");
+        if (!expected.isEmpty() || gates != 1 || messages != 1 || storageController != 1)
+            throw new IllegalStateException("Unexpected donor classes/gates/ready markers");
         var f = new FileDataStore(new File(args[1]));
         try { dst.writeTo(f); } finally { f.close(); }
     }

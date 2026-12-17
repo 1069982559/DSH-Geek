@@ -37,6 +37,8 @@
       name: '@deepseek-ai/dsh-api-remotes'
     - id: plugin-inventory
       name: '@deepseek-ai/dsh-host-plugin-inventory'
+    - id: settings-controller
+      name: '@deepseek-ai/dsh-api-settings-controller'
     - id: session-controller
       name: '@deepseek-ai/dsh-api-session-controller'
     - id: job-controller
@@ -45,8 +47,6 @@
       name: '@deepseek-ai/dsh-api-terminal-controller'
     - id: workspace-files
       name: '@deepseek-ai/dsh-api-workspace-files'
-    - id: settings-controller
-      name: '@deepseek-ai/dsh-api-settings-controller'
     - id: workspace-controller
       name: '@deepseek-ai/dsh-api-workspace-controller'
     - id: session-stats

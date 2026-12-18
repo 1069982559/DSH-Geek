@@ -1,0 +1,56 @@
+DSH Geek 0.1.2 performance comparison table refresh (2026-12-18)
+================================================================
+
+Goal:
+- Update README.md / README.en.md Geek-vs-Go metrics table with historical
+  DSH Go 2.0.0 + Geek 0.1.1 data and fresh Geek 0.1.2 test1 measurements.
+
+Clean test1 condition:
+- An old test session (session-4d395473..., 2.1-2.6 MB zstd, workspace
+  dsh-go-engine-root-workspace) was actively appending and caused Node OOM
+  during initial re-run (run-long / run-long2). Moved session + projcache to
+  /data/local/tmp/bench/backup-session-4d395473; clean final APK rerun below.
+- Geek 0.1.2 installed (versionCode 72 / versionName 0.1.2, termux.7, Node
+  24.24.0); screen awake/unlocked; same /data/local/tmp/bench scripts.
+
+DSH Geek 0.1.2 current test1 results (v88):
+- run-long: ready_since_launch 16,952 ms; idle 2 ticks / 61.915 s = 0.032%
+  single core; end PSS App 327,825 + Node 183,161 = 510,986 kB (499.0 MiB),
+  2 processes; App threads 67/fds 215, Node threads 11/fds 22.
+- run-stack: ready_since_launch 16,220 ms; ready_since_tap 10,829 ms;
+  45 s PSS App 330,693 + Node 181,367 = 512,060 kB (500.1 MiB), 2 processes.
+- HOME background 120 s: PSS App 243,355 + Node 183,804 = 427,159 kB
+  (417.1 MiB), 2 processes, App threads 66/fds 181, Node threads 11/fds 22;
+  following 60 s CPU 2 ticks = 0.033%.
+- Standalone Node startup: v24.24.0, 15 reps after 3 warmups, median 258 ms,
+  min 227 ms, max 270 ms.
+- APK: 210,476,367 B (200.7 MiB).
+- Raw test1 dirs pulled to RK /tmp/bench-results/final012-{long,stack} and
+  archived /tmp/bench-results/v88-012-bench.tar.gz; app force-stopped.
+
+Historical reference values used in table:
+- DSH Go 2.0.0 (v73, test1, same scripts, Node v24.22.3):
+  run-long 2x: ready 14,281/13,962 ms (mean 14.12 s), idle 131/118 ticks per
+  ~61.9 s (2.113%/1.905%, mean 2.01%), total PSS 523,190/518,209 kB (mean
+  508.5 MiB), 4 processes.
+  run-stack 3x from /tmp/bench-results/go-{1,2,3}: ready 14,553/13,963/14,154
+  ms (mean 14.22 s), tap->ready 9,101/8,470/8,666 ms (mean 8.75 s), 45 s PSS
+  669,499/670,394/665,402 kB (mean 652.8 MiB; range 649.8-654.7).
+  HOME 120 s PSS 464,682 kB (453.8 MiB); following 60 s CPU 39 ticks = 0.65%.
+  APK 287,809,158 B (274.5 MiB); Node startup median 93 ms (10 reps).
+- DSH Geek 0.1.1 (v73/v76, test1, Node v24.24.0):
+  run-long 2x: ready 18,368/16,815 ms (mean 17.59 s), idle 1.209%/1.177%
+  (mean 1.19%), total PSS 517,568/528,064 kB (mean 510.6 MiB).
+  run-stack single: ready 16.52 s, tap->ready 11.21 s, 45 s PSS 530,439 kB
+  (518.0 MiB). HOME 120 s PSS 427,006 kB (417.0 MiB); 60 s CPU 64 ticks =
+  1.07%. APK v73 280,853,839 B (267.9 MiB; v0.1.1 public release was
+  402,812,309 B). Node startup median 276 ms; Node low-level v73 historical
+  values (SHA-256, JS loop, write, read) recorded in README table.
+
+Derived comparisons (0.1.2 vs Go 2.0.0):
+- foreground idle CPU -98.4%; run-long PSS -1.9%; run-stack 45 s PSS -23.4%;
+  HOME PSS -8.1%; HOME CPU -95%; APK -26.9%; processes -50%.
+- cold start still slower: run-long +2.8 s, run-stack +2.0 s, tap->ready +2.1 s;
+  Node startup 258 ms vs 93 ms.
+- 0.1.2 vs 0.1.1: idle CPU 1.19% -> 0.032%; APK 280,853,839 -> 210,476,367 B
+  (-25.1%; -47.7% vs public 0.1.1 release 402,812,309 B).

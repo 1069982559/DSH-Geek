@@ -62,22 +62,34 @@ DSH is a layered agent platform: clients connect to the engine over HTTP + WebSo
 
 ## Performance and resource usage
 
-The following preserves the historical benchmark on test1 (Android 15 arm64) using the same scripts for DSH Geek 0.1.1 (`dsh-termux 0.3.0-rc.2-termux.3`, Node 24.24.0) and DSH Go 2.0.0 (Node 24.22.3):
+The comparison below uses the same test1 (Android 15 arm64) and `/data/local/tmp/bench` scripts. DSH Go 2.0.0 and DSH Geek 0.1.1 are historical measurements (v73/v76); DSH Geek 0.1.2 was re-run on 2026-12-18 (v88, `dsh-termux 0.3.0-rc.2-termux.7`, Node 24.24.0; Go uses Node 24.22.3):
+
+| Metric | DSH Go 2.0.0 (historical) | DSH Geek 0.1.1 (historical) | DSH Geek 0.1.2 (current) |
+|---|---:|---:|---:|
+| Resident processes while engine runs | 4 (app, reminder, engine Node, phone relay) | 2 (app, engine Node) | **2 (app, engine Node)** |
+| Idle CPU (run-long 60 s window) | 2.01% of one core (1.91–2.11%) | 1.19% of one core (1.18–1.21%) | **0.032% of one core (2 ticks/61.9 s)** |
+| Total PSS at end of run-long | 508.5 MiB (506.1–510.9) | 510.6 MiB (505.4–515.7) | **499.0 MiB (510,986 kB)** |
+| run-stack 45 s total PSS | 652.8 MiB (3-run mean, 649.8–654.7) | 518.0 MiB (single) | **500.1 MiB (512,060 kB)** |
+| Total PSS after 120 s in background (HOME) | 453.8 MiB (464,682 kB) | 417.0 MiB (427,006 kB) | **417.1 MiB (427,159 kB)** |
+| 60 s background CPU after HOME | 0.65% of one core (39 ticks/60 s) | 1.07% of one core (64 ticks/60 s) | **0.033% of one core (2 ticks/60 s)** |
+| Cold start to port ready (run-long) | 14.12 s (14.0–14.3, 2-run mean) | 17.59 s (16.8–18.4, 2-run mean) | **16.95 s (single)** |
+| run-stack cold start to ready | 14.22 s (3-run mean: 13.96–14.55) | 16.52 s (single) | **16.22 s (single)** |
+| run-stack tap to ready | 8.75 s (3-run mean: 8.47–9.10) | 11.21 s (single) | **10.83 s (single)** |
+| Installed APK | 274.5 MiB (287,809,158 B) | 267.9 MiB (280,853,839 B, v73 measurement) | **200.7 MiB (210,476,367 B)** |
+| Standalone Node startup median | 93 ms (10 reps) | 276 ms (10 reps) | **258 ms (15 reps)** |
+
+Compared with DSH Go 2.0.0, DSH Geek 0.1.2 has half the resident processes, about 98.4% lower foreground idle CPU, about 1.9% lower run-long total PSS, about 23.4% lower run-stack 45 s PSS, about 8.1% lower background PSS and about 95% lower background CPU, and a 26.9% smaller single APK. Cold start to port ready remains about 2.8 s slower (16.95 s vs 14.12 s), and standalone Node startup remains slower than Go (258 ms vs 93 ms) though improved from 276 ms on 0.1.1. Versus 0.1.1, 0.1.2 cuts foreground idle CPU from 1.19% to 0.032%; the APK is 25.1% smaller than the v73 measured package in the table and 47.7% smaller than the 0.1.1 public release package (402,812,309 B). Raw records: `archive/receipts/v73-geek-vs-go.txt`, `v76-b10-device.txt`, `v88-perf-table-0.1.2.txt`.
+
+### Historical Node runtime benchmarks (v73; Geek 0.1.1 / Go 2.0.0)
+
+0.1.2 still uses Node 24.24.0; these four low-level benchmarks were not re-run:
 
 | Metric | DSH Go 2.0.0 | DSH Geek 0.1.1 |
 |---|---:|---:|
-| Resident processes while engine runs | 4 (app, reminder, engine Node, phone relay) | **2 (app, engine Node)** |
-| Idle CPU in 120 s foreground window | 2.01% of one core (1.91–2.11%) | **1.19% of one core (1.18–1.21%)** |
-| Total PSS in 120 s foreground window | 508.5 MiB (506.1–510.9) | 510.6 MiB (505.4–515.7) |
-| Total PSS after 120 s in background (HOME) | 453.8 MiB | **417.0 MiB (-8.1%)** |
-| 60 s background CPU after HOME (single sample) | 0.65% of one core | 1.07% of one core |
-| Cold start to port ready (from launch) | 14.1–14.6 s | 16.5–17.6 s |
-| Installed APK | 274.5 MiB (287,809,158 B) | **267.9 MiB (280,853,839 B, -2.4%)** |
-| Standalone Node startup median | 93 ms | 276 ms |
-
-Building on DSH Go, DSH Geek further reduces background load and memory usage: **half the resident processes, about 40% lower foreground idle CPU, about 8% lower background memory, fewer threads/FDs and a smaller APK**. Foreground total PSS is roughly on par with Go; Go is faster at standalone Node startup and cold-start port readiness (Geek's Node cross build has snapshots and the built-in code cache disabled upstream). Raw records: `archive/receipts/v73-geek-vs-go.txt`.
-
-DSH Geek 0.1.2 upgrades to `dsh-termux 0.3.0-rc.2-termux.7`, fixes watcher polling and trims payload plus AOT debug symbols: on the same test1/scripts, idle CPU is **2 ticks / 61.812 s = 0.032% of one core**, foreground total PSS **499.4 MiB**, **2 resident processes**, APK **200.7 MiB (210,476,367 B, -47.7% vs the 0.1.1 release)**, and cold start to port ready is about **16.5–17.2 s**. Records: `archive/receipts/v85-optional-experimental-prune.txt`, `v86-aot-strip.txt`.
+| Node SHA-256 256 MiB wall | ~184–188 ms | ~184–188 ms |
+| JS loop CPU | ~340–349 ms | ~341–391 ms |
+| Node 256 MiB write | 305.8 MB/s | 274.4 MB/s |
+| Node 256 MiB read | 623.1 MB/s | 621.8 MB/s |
 
 ## Download and install
 

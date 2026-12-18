@@ -421,8 +421,11 @@ app/lib/plugins/native/native_files.dart
 app/lib/plugins/native/native_model.dart
 app/lib/plugins/native/native_state.dart
 app/lib/plugins/native/native_surface.dart
+app/lib/plugins/seams/adapters/cordis_adapter.dart
 app/lib/plugins/seams/adapters/dsh_ui_panel_adapter.dart
 app/lib/plugins/seams/seat_inventory.dart
+app/lib/plugins/seams/seat_models.dart
+app/lib/plugins/seams/seat_planner.dart
 app/lib/plugins/seams/seat_state.dart
 app/lib/plugins/seams/slot_catalog.dart
 app/lib/remote/ssh/remote_bootstrap.dart
@@ -576,6 +579,7 @@ app/lib/ui/plugins/native/native_taps.dart
 app/lib/ui/plugins/plugin_actions.dart
 app/lib/ui/plugins/plugin_detail_sheet.dart
 app/lib/ui/plugins/plugins_screen.dart
+app/lib/ui/plugins/seats/cordis_island_seat.dart
 app/lib/ui/providers/new_chat_defaults_card.dart
 app/lib/ui/providers/providers_page.dart
 app/lib/ui/remote/host_switcher.dart
@@ -813,6 +817,7 @@ app/test/plugins/plugin_update_consent_owner_test.dart
 app/test/plugins/plugins_screen_test.dart
 app/test/plugins/plugins_state_test.dart
 app/test/plugins/seams/adapters_test.dart
+app/test/plugins/seams/fixtures/slot-catalog-0.3.0-rc.4.json
 app/test/plugins/seams/seat_planner_test.dart
 app/test/plugins/seams/slot_catalog_test.dart
 app/test/plugins/support/fake_plugin_host.dart

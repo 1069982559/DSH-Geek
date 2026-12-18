@@ -6,7 +6,7 @@
 
 DSH Geek 是为 Android 构建的 **DSH（DeepSeek Harness）应用**。它不只是安卓上的 Agent 客户端，也可以直接当作 **Termux** 使用：内置终端、Bash、Node 和完整 Termux 软件源环境。
 
-当前公开主线版本：**0.1.6**（ARM64 · Android 10+）。
+当前公开主线版本：**0.1.7**（ARM64 · Android 10+）。
 
 [下载最新版](https://github.com/1069982559/DSH-Geek/releases/latest) · [适配情况](ADAPTATION.md) · [从源码构建](BUILDING.md)
 
@@ -31,7 +31,7 @@ Android 通过包名隔离应用数据和权限。Termux 的 bootstrap、`$PREFI
 
 ### 一个完整的 DSH 应用
 
-- 后端是官方 DSH 引擎的 Termux/Android 分发 **`dsh-termux`**（基于 `@deepseek-ai/dsh` 0.3.0-rc.2）。
+- 后端是官方 DSH 引擎的 Termux/Android 分发 **`dsh-termux`**（基于 `@deepseek-ai/dsh` 0.3.0-rc.4）。
 - 原生 Flutter 界面，覆盖对话、会话、工作区、文件、终端、模型渠道、技能、子代理、自动化、插件和设置。
 - 支持工具权限审批、工作区写沙箱、手机存储映射、官方 DSH Web 网页界面和 Termux OpenSSH 远程主机。
 - 直接运行在 Termux 私有 prefix 内，**没有 PRoot、虚拟机或 Linux 虚拟层**。
@@ -78,6 +78,8 @@ DSH 是一个分层的 Agent 平台：客户端通过 HTTP + WebSocket 连接引
 | 安装 APK | 274.5 MiB（287,809,158 B） | 267.9 MiB（280,853,839 B，v73 实测） | **200.7 MiB（210,476,367 B）** |
 | 独立 Node 启动中位数 | 93 ms（10 次） | 276 ms（10 次） | **258 ms（15 次）** |
 
+DSH Geek 0.1.7 接入官方 DSH 0.3.0-rc.4 引擎（`dsh-termux 0.3.0-rc.4-termux.1`），插槽目录对齐 rc.4（152 个官方键，含 `app-cast.overlay`），Cordis 动态插件按 `dyn/<pluginId>` 与 `<pluginId>.<packageId>` 匹配并遵守 active 占用；同步岛屿查找、配方与 ui.json schema。
+
 DSH Geek 0.1.6 插件市场只显示使用标准 DSH 协议（未启用 DSH Go 原生适配）的插件；读取 `dsh-go.json` 的 `dshGo.adapted` 标记过滤，不展示 DSH Go 适配分区、风险、截图等 sidecar 信息。
 
 DSH Geek 0.1.4 修复本地原生 RPC 下嵌套投影映射解码导致上下文占用环不显示；输入框下方权限在工作区内修改时简写为「工作区」并避免溢出。
@@ -99,9 +101,9 @@ DSH Geek 0.1.2 相对 DSH Go 2.0.0：常驻进程减半，前台空闲 CPU 低�
 
 ## 下载与安装
 
-- 当前版本：**0.1.6**
+- 当前版本：**0.1.7**
 - 平台：**Android 10+（API 29+）**，**arm64-v8a**
-- Release 文件：`dsh-geek-0.1.6-arm64.apk`、`SHA256SUMS`、`update.json`
+- Release 文件：`dsh-geek-0.1.7-arm64.apk`、`SHA256SUMS`、`update.json`
 - 首次启动需要联网完成 Termux 软件源和运行时的首次准备。
 - 再次强调：**安装前请先卸载官方 Termux 并备份其数据**；DSH Geek 与官方 Termux 不能共存。
 
@@ -109,7 +111,7 @@ DSH Geek 0.1.2 相对 DSH Go 2.0.0：常驻进程减半，前台空闲 CPU 低�
 
 ## 参考项目与致谢
 
-- **DSH 官方**：[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) — 官方 DSH 引擎、协议与插件基线（`@deepseek-ai/dsh` 0.3.0-rc.2）。
+- **DSH 官方**：[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) — 官方 DSH 引擎、协议与插件基线（`@deepseek-ai/dsh` 0.3.0-rc.4）。
 - **dsh-termux**：[`1069982559/dsh-termux`](https://github.com/1069982559/dsh-termux) — 为 Termux/Android 构建的 DSH 引擎分发。
 - **Termux**：[`termux/termux-app`](https://github.com/termux/termux-app) — 终端模拟器、bootstrap 与软件源生态。
 - **DSH Go**：[`ccch1mneyyy/dsh-Go`](https://github.com/ccch1mneyyy/dsh-Go) — 最初的社区 Android DSH 前端与工程基础，DSH Geek 的前端和早期实现建立在其工作之上。

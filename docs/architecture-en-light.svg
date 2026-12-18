@@ -5,7 +5,7 @@
 </defs>
 <rect width="1000" height="660" rx="24" fill="#f5f8fd"/>
 <text x="40" y="42" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="20" font-weight="700" fill="#16233b">DSH Geek · Architecture</text>
-<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#5d6f8c">Android ARM64 · v0.1.6</text>
+<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#5d6f8c">Android ARM64 · v0.1.7</text>
 <rect x="30" y="64" width="940" height="170" rx="18" fill="#ffffff" stroke="#d7e0ef" stroke-width="1.5" filter="url(#shadow)"/>
 <text x="52" y="94" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#3d63dd">Android App · com.termux</text>
 <text x="948" y="94" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#5d6f8c">Independently signed · cannot coexist with official Termux</text>
@@ -28,7 +28,7 @@
 <text x="948" y="308" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" fill="#5d6f8c">Bash · Node 24 · pkg / apt · Git · Python · rg · jq · tmux · OpenSSH</text>
 <rect x="50" y="326" width="900" height="222" rx="16" fill="#f7f9ff" stroke="#c7d3e6" stroke-width="1.2"/>
 <text x="72" y="358" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="16" font-weight="700" fill="#16233b">DSH Engine · dsh-termux</text>
-<text x="928" y="358" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" fill="#5d6f8c">official @deepseek-ai/dsh 0.3.0-rc.2 · Cordis · geek-native profile</text>
+<text x="928" y="358" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" fill="#5d6f8c">official @deepseek-ai/dsh 0.3.0-rc.4 · Cordis · geek-native profile</text>
 <rect x="68" y="378" width="196" height="112" rx="12" fill="#ffffff" stroke="#3d63dd" stroke-opacity="0.55" stroke-width="1.2"/>
 <rect x="68" y="378" width="196" height="4" rx="2" fill="#3d63dd"/>
 <text x="80" y="406" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="11.5" font-weight="700" fill="#16233b">Official DSH services</text>

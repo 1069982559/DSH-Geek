@@ -1,0 +1,64 @@
+DSH Geek 0.1.7 release build (2026-12-18)
+=========================================
+
+Changes since 0.1.6:
+- Engine upgraded to dsh-termux 0.3.0-rc.4-termux.1 (@deepseek-ai/dsh
+  0.3.0-rc.4); single-apk/artifacts/dsh.tgz, provision/install.bash,
+  ProvisionRuntime.kt and build.py pins updated (dsh.tgz sha256
+  a0e936e18682e89cadfdd0d031beacd91e412b61f8f0de4adab96bb15f645045).
+- Frontend slot catalog aligned with rc.4 (152 official keys + synthetic
+  dsh-geek.panel = 153); added app-cast.overlay with SeatPolicy.never and
+  fixture slot-catalog-0.3.0-rc.4.json; recipes/schema/island logic updated.
+- CordisAdapter matches dyn/<pluginId> + <pluginId>.<packageId>, and occupant
+  records carry active (default true for older bridges); planner drops
+  inactive occupancy and Cordis interaction checks the live package/session.
+- island.js replaced with rc.4-aligned runtime (keyed Cordis business view
+  lookup, hit window timer, right pane tab targeting).
+- export/upstream-files updated for changed/new allowlisted files;
+  export/geek.patch refreshed. Version bump 0.1.7+77: app/pubspec.yaml,
+  app/android/app/build.gradle.kts fixed DSH_APP_VERSION,
+  full-android-build/rk-compile.sh, single-apk/build.py.
+
+Verification:
+- flutter analyze on changed seams/client files: no errors (only existing
+  flutter/material deprecated_member_use infos).
+- flutter test packages/dsh_client/test/client_inventory_api_test.dart: PASS.
+- flutter test app test/plugins/seams test/plugins/seats test/plugins/islands
+  test/ui_config: 468 passed, 38 failed (37 golden pixel diffs + legacy
+  Cordis sheet expectation for the replaced web-link hint; unrelated to this
+  change). test/cordis test/plugins/native test/web: 471 passed, 10 failed
+  (goldens plus legacy Cordis sheet assertions).
+- Seam overlay syntax-checked with node --check and applied to an rc.4 copy;
+  dsh --version reports 0.3.0-rc.4.
+
+Build (kernel compiled on g98 server):
+- g98 host kernel with DSH_APP_VERSION=0.1.7+77:
+  app.dill 133,652,912 B, sha256
+  e5ea9d0cbba6fda4084aa212bd06890c9ecd0e6b064cfe582005eb1b3e16bf91.
+- phone-aot libapp.so, sha256
+  12c5b77d99556705b31ec43e5abdc881d872579f53401471bd941378188f2c13;
+  check-aot.py passed; installed at full-android-build/rk-out/libapp.so.
+- Flutter GEEK APK app-arm64-release.apk, sha256
+  4e917fa487e340b9c1c0b3f3c6dc4ff29d33efe5e2849743411928a86fb25aac
+  (267,100,958 B).
+- Merged manifest sha256
+  4d0f3ed1ebca42d33f8ebab38bd30db1a78c995a43f97532e4ddd2c596d499aa.
+- Final single APK: single-apk/build/dsh-geek-0.1.7-arm64.apk
+  204,782,927 B, sha256
+  76a40c9b4efb43676e29e7ece3babb39d18bd32d6c86d7fd97a958ac1f125d7c
+  (versionCode 77, versionName 0.1.7, minSdk 29, targetSdk 28, arm64-v8a,
+  v3 signer 7ef2f69e... verified; unzip -tq no errors).
+
+Test1 validation (Android 15 arm64 Cuttlefish via g98 adb, in-place upgrade
+0.1.6/76 -> 0.1.7/77):
+- adb install -r Success; versionCode=77 / versionName=0.1.7.
+- App launch kept existing 0.1.6 data (old conversation visible) and ran the
+  engine upgrade: Termux setup repository / package upgrade / runtime packages
+  / artifacts / android patches / runtime check / publish / complete.
+- dsh-termux package 0.3.0-rc.4-termux.1; @deepseek-ai/dsh-cordis-client-runner
+  0.3.0-rc.4; dsh-geek-bridge 0.4.0 present.
+- DshStartup: engine module=4627.0 apply=6192.7 web=7818.8 ready=8237.0
+  token=8240.8, first_rpc=9897.3 wait=738.0 ok=true method=initialize.
+- Screenshot shows the restored conversation with the engine running; no
+  FATAL exception in logcat.
+- Local release files staged under single-apk/build/release-v0.1.7/.

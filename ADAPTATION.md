@@ -2,8 +2,8 @@
 
 本文件记录公开主线 **0.1.0** 对官方 DSH 功能及 Geek 附加功能的当前适配状态，作为独立适配清单维护，不写入主 README。
 
-- 上游基线：官方 `@deepseek-ai/dsh` 0.3.0-rc.2（DeepSeek Harness）
-- Android 后端：`dsh-termux` 0.3.0-rc.2-termux.2
+- 上游基线：官方 `@deepseek-ai/dsh` 0.3.0-rc.4（DeepSeek Harness）
+- Android 后端：`dsh-termux` 0.3.0-rc.4-termux.1
 - 状态按功能组统计，不代表代码覆盖率。
 
 ## 状态标记

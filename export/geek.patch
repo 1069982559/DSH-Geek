@@ -1090,7 +1090,7 @@ index 5ede45f90a09826378313db09dae13b419b358cd..daad5b6b04a1ffdfa3c4f1256745b85c
  
  构建、测试和许可见仓库根目录的 [README.md](../README.md)。
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..63fdaf1b4923fec03735163cc08a358c32dea8b3 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..fbfd021d734ab844d3a79d9accd004d20cf2d6dc 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -1129,7 +1129,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..63fdaf1b4923fec03735163cc08a358c
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.6+76",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.7+77",
 +        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
 +        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
@@ -10154,7 +10154,7 @@ index 0d80e23482cca2f5ccac118bc245c3066a143853..6318f4e29911de3f7d160b090b5fe88a
    pointer-events: auto;
  }
 diff --git a/app/assets/islands/island.js b/app/assets/islands/island.js
-index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a20381870646f 100644
+index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..acb6822f70766619261c9d78874ca87f111b8179 100644
 --- a/app/assets/islands/island.js
 +++ b/app/assets/islands/island.js
 @@ -1,27 +1,27 @@
@@ -10195,7 +10195,16 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
  
    var st = {
      cfg: null,
-@@ -168,12 +168,12 @@
+@@ -36,6 +36,8 @@
+     lastHit: '',
+     hitTimer: 0,
+     hitAt: 0,
++    hitWindowTimer: 0,
++    hitWindowUntil: 0,
+     sizeQueued: false,
+     reapplyQueued: false,
+     darkGuard: 0,
+@@ -168,12 +170,12 @@
      return found.length > 1 ? 'two' : found[0];
    }
  
@@ -10210,7 +10219,22 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      var cell = st.cfg && st.cfg.cell;
      if (!bridge || !bridge.occupants || !cell) return false;
      try {
-@@ -439,8 +439,8 @@
+@@ -266,7 +268,14 @@
+ 
+   function findSlot(slot) {
+     var all = outlets(slot);
++    // Cordis draws one same-named outlet per business card. A page with
++    // business keys must not show another card when this target is absent.
++    var keyedCordis = slot === 'tool.view.cordis' && document.querySelector('[data-cordis-business-view]');
+     for (var i = 0; i < all.length; i++) {
++      if (keyedCordis) {
++        var business = all[i].closest('[data-cordis-business-view]');
++        if (!business || business.getAttribute('data-cordis-business-view') !== st.cfg.cell) continue;
++      }
+       if (ownTab(all[i], slot) && rendered(all[i], 0)) return all[i];
+     }
+     return null;
+@@ -439,8 +448,8 @@
        st.frame = frame;
        markMany(all, frame);
        uninert();
@@ -10221,7 +10245,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
        return true;
      }
      var slotEl = findSlot(cfg.slot);
-@@ -452,8 +452,8 @@
+@@ -452,8 +461,8 @@
      mark(slotEl, frame);
      uninert();
      if (frame) {
@@ -10232,7 +10256,40 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      }
      return true;
    }
-@@ -658,10 +658,10 @@
+@@ -553,7 +562,10 @@
+ 
+   ['pointerdown', 'keydown', 'focusin'].forEach(function (type) {
+     document.addEventListener(type, function (e) {
+-      if (st.phase === 'ready' && inIsland(e.target)) st.touchedAt = Date.now();
++      if (st.phase === 'ready' && inIsland(e.target)) {
++        st.touchedAt = Date.now();
++        bumpHitWindow(LAYER_WINDOW);
++      }
+     }, true);
+   });
+ 
+@@ -655,13 +667,31 @@
+     post({ t: 'hit', rects: rects, dpr: window.devicePixelRatio || 1 });
+   }
+ 
++  // Track moving/animating overlay panels and portals during active interaction
++  // or animation windows, then stop completely when idle instead of polling.
++  function bumpHitWindow(ms) {
++    if (st.phase !== 'ready' || !st.cfg || st.cfg.mode !== 'overlay') return;
++    var until = Date.now() + (ms || LAYER_WINDOW);
++    if (until > st.hitWindowUntil) st.hitWindowUntil = until;
++    if (!st.hitWindowTimer) {
++      st.hitWindowTimer = setInterval(function () {
++        if (st.phase !== 'ready' || Date.now() > st.hitWindowUntil) {
++          clearInterval(st.hitWindowTimer);
++          st.hitWindowTimer = 0;
++          return;
++        }
++        reportHits();
++      }, 250);
++    }
++  }
++
    // ---- theme -----------------------------------------------------------------
  
    function themeStyle() {
@@ -10245,7 +10302,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
        document.head.appendChild(s);
      }
      return s;
-@@ -680,8 +680,8 @@
+@@ -680,8 +710,8 @@
      });
      var scheme = theme.dark ? 'dark' : 'light';
      themeStyle().textContent =
@@ -10256,7 +10313,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      enforceScheme();
    }
  
-@@ -699,16 +699,16 @@
+@@ -699,16 +729,16 @@
    function applyInsets(insets) {
      st.insets = insets || st.insets;
      var root = document.documentElement.style;
@@ -10277,7 +10334,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
        document.head.appendChild(s);
      }
      s.textContent = css;
-@@ -736,7 +736,7 @@
+@@ -736,7 +766,7 @@
    async function openSettingsSection(names) {
      // Occupancy may have been reported in another locale or before a rename.
      // This WebView's live label belongs to the exact requested package/cell.
@@ -10286,7 +10343,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      var cfg = st.cfg || {};
      if (bridge && bridge.occupants) {
        try {
-@@ -785,7 +785,7 @@
+@@ -785,7 +815,7 @@
      var tab = await waitFor(function () { return tabs()[0]; }, 1500);
      if (!tab) {
        // The client omits tab controls when there is exactly one registered tab.
@@ -10295,7 +10352,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
        return occupants.length === 1 && occupants[0].cell === cell && !!findSlot('settings.plugins.tab');
      }
      if (tabs().length !== 1) return miss('settings-plugin', 'ambiguous tab');
-@@ -851,7 +851,7 @@
+@@ -851,7 +881,7 @@
      return pressUntilCurrent('panel', row, function () { return allByExactName(sidebar(), 'nav button', names); }, 'main');
    }
  
@@ -10304,7 +10361,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
    // cell) through the client's own sidebarRight service and answers once
    // that kind is the active tab: that is the identity, and a bridge that
    // can't is not second-guessed by name. Without the bridge's openTab (an
-@@ -860,7 +860,7 @@
+@@ -860,7 +890,7 @@
    // active tab. Either way the island shows that tab's own outlet
    // ([ownTab]), not another pane's.
    async function openRightbarTab(names) {
@@ -10313,7 +10370,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      var cell = st.cfg && st.cfg.cell;
      if (bridge && bridge.openTab) {
        if (!cell) return miss('tab', 'no id');
-@@ -1051,7 +1051,7 @@
+@@ -1051,7 +1081,7 @@
    }
  
    // target: {session?, web?: <__dshAppOpen target>, then?: {settings|plugin|panel|rightbar|view}}
@@ -10322,7 +10379,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
  
    function storedSession() {
      try {
-@@ -1079,7 +1079,7 @@
+@@ -1079,7 +1109,7 @@
      step('hop');
      st.leaving = true;
      var url = new URL(location.href);
@@ -10331,7 +10388,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      location.replace(url.toString());
      return true;
    }
-@@ -1137,7 +1137,7 @@
+@@ -1137,7 +1167,7 @@
  
    // ---- probe -------------------------------------------------------------------
  
@@ -10340,7 +10397,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
    // half reports this boot graph's occupancy, then let the app destroy it.
    // The bridge reports on its own shortly after boot; report() only makes
    // it sooner, so neither its absence nor a slow answer holds the probe up.
-@@ -1148,7 +1148,7 @@
+@@ -1148,7 +1178,7 @@
    async function probe(cfg) {
      // No dependence on the client's layout (the probe is laid out off
      // screen): the bridge's API, or the boot graph, is all it needs.
@@ -10349,7 +10406,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      if (bridge && bridge.report) {
        step('report');
        try { await capped(bridge.report(), 4000); } catch (e) {}
-@@ -1174,7 +1174,7 @@
+@@ -1174,7 +1204,7 @@
    }
  
    function thirdParty(slot) {
@@ -10358,7 +10415,181 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      if (!bridge || !bridge.occupants) return -1;
      try {
        return bridge.occupants(slot).filter(function (o) { return !o.masked && !o.official; }).length;
-@@ -1300,7 +1300,7 @@
+@@ -1187,21 +1217,130 @@
+   // ---- lifecycle -----------------------------------------------------------------
+ 
+   var observing = false;
++  var SESSION_KEY = 'dsh.sessions.current';
++
++  function checkSession() {
++    var now = storedSession();
++    if (now && now !== st.selection) post({ t: 'session', id: now });
++    st.selection = now;
++  }
++
++  function watchSessionStorage() {
++    st.selection = storedSession();
++    var proto = typeof Storage !== 'undefined' && Storage.prototype;
++    if (proto && !proto.__dshIslandSessionHook) {
++      proto.__dshIslandSessionHook = true;
++      ['setItem', 'removeItem', 'clear'].forEach(function (name) {
++        var original = proto[name];
++        if (typeof original !== 'function') return;
++        proto[name] = function (key) {
++          var result = original.apply(this, arguments);
++          try {
++            if (typeof localStorage !== 'undefined' && this === localStorage && (key === SESSION_KEY || name === 'clear')) {
++              checkSession();
++            }
++          } catch (e) {}
++          return result;
++        };
++      });
++    } else if (typeof localStorage !== 'undefined' && localStorage && !localStorage.__dshIslandSessionHook) {
++      localStorage.__dshIslandSessionHook = true;
++      ['setItem', 'removeItem', 'clear'].forEach(function (name) {
++        var original = localStorage[name];
++        if (typeof original !== 'function') return;
++        localStorage[name] = function (key) {
++          var result = original.apply(this, arguments);
++          if (key === SESSION_KEY || name === 'clear') checkSession();
++          return result;
++        };
++      });
++    }
++    window.addEventListener('storage', function (e) {
++      if (!e || e.key === null || e.key === SESSION_KEY) checkSession();
++    });
++  }
++
++  function isAncestorOf(node, target) {
++    for (var p = target; p; p = p.parentElement) {
++      if (p === node) return true;
++    }
++    return false;
++  }
++
++  function inKnownIsland(node) {
++    var el = node && node.nodeType === 1 ? node : node && node.parentElement;
++    if (!el) return false;
++    if (st.frame && st.frame.contains(el)) return true;
++    var slots = st.slotEls || (st.slotEl ? [st.slotEl] : []);
++    for (var i = 0; i < slots.length; i++) {
++      if (slots[i] && slots[i].contains(el)) return true;
++    }
++    return !!(el.closest && el.closest('[' + MARK + '~="layer"]'));
++  }
++
++  function isPortalRoot(node) {
++    if (!node || node.nodeType !== 1) return false;
++    if (node === document.body) return true;
++    return !!(st.cfg && st.cfg.mode !== 'overlay' && node.getAttribute && node.getAttribute('data-slot') === 'shell.overlay');
++  }
++
++  function isWatchedSlotMutation(node) {
++    if (!st.cfg || st.cfg.stretch !== 'common') return false;
++    var el = node && node.nodeType === 1 ? node : node && node.parentElement;
++    var slotEl = el && el.closest ? el.closest('[data-slot]') : null;
++    return !!(slotEl && slotsOf(st.cfg).indexOf(slotEl.getAttribute('data-slot')) >= 0);
++  }
+ 
+   function observe() {
+     if (observing) return;
+     observing = true;
+     new MutationObserver(function (records) {
++      var needReapply = false;
++      var needMeasure = false;
++      var needHits = false;
++      var keep = st.frame || st.slotEl;
+       for (var i = 0; i < records.length; i++) {
+         var r = records[i];
+-        if (r.type === 'attributes' && r.target === document.body && r.attributeName === 'data-ds-dark-theme') {
+-          enforceScheme();
++        var t = r.target;
++        if (r.type === 'attributes') {
++          if (t === document.body && r.attributeName === 'data-ds-dark-theme') {
++            enforceScheme();
++            continue;
++          }
++          if (r.attributeName === 'inert') {
++            if (st.phase === 'ready' && keep && isAncestorOf(t, keep)) uninert();
++            continue;
++          }
++          if (inKnownIsland(t)) {
++            needMeasure = true;
++            needHits = true;
++            if (t === st.frame || t === st.slotEl) needReapply = true;
++          }
++          continue;
++        }
++        if (isPortalRoot(t)) {
++          needReapply = true;
++          needHits = true;
++          continue;
++        }
++        if (inKnownIsland(t) || isWatchedSlotMutation(t)) {
++          needReapply = true;
++          needMeasure = true;
++          needHits = true;
++          continue;
++        }
++        if (keep && (!keep.isConnected || (st.slotEl && !st.slotEl.isConnected))) {
++          needReapply = true;
++          needMeasure = true;
++          needHits = true;
+         }
+-        if (r.type === 'attributes' && r.attributeName === 'inert' && st.phase === 'ready') uninert();
+       }
+-      scheduleReapply();
+-      measure();
+-      reportHits();
++      if (needReapply) scheduleReapply();
++      if (needMeasure) measure();
++      if (needHits) {
++        reportHits();
++        bumpHitWindow(600);
++      }
+     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ds-dark-theme', 'class', 'style', 'aria-expanded', 'data-state', 'inert'] });
+     if (window.ResizeObserver) {
+       var ro = new ResizeObserver(function () { measure(); reportHits(); });
+@@ -1211,21 +1350,27 @@
+     window.addEventListener('resize', function () { measure(); reportHits(); });
+     document.addEventListener('scroll', function () { reportHits(); }, true);
+     ['pointerup', 'pointercancel'].forEach(function (type) {
+-      document.addEventListener(type, function () { reportHits(); }, true);
++      document.addEventListener(type, function () { reportHits(); bumpHitWindow(600); }, true);
+     });
+     document.addEventListener('pointermove', function () {
+       if (Date.now() - st.touchedAt <= LAYER_WINDOW) reportHits();
+     }, true);
+-    // A document keeps its form; only an overlay reports touch areas.
+-    if (st.cfg.mode === 'overlay') setInterval(reportHits, 250);
++    ['transitionrun', 'animationstart'].forEach(function (type) {
++      document.addEventListener(type, function (e) {
++        if (st.phase === 'ready' && inIsland(e.target)) {
++          reportHits();
++          bumpHitWindow(LAYER_WINDOW);
++        }
++      }, true);
++    });
++    ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'].forEach(function (type) {
++      document.addEventListener(type, function (e) {
++        if (st.phase === 'ready' && inIsland(e.target)) reportHits();
++      }, true);
++    });
+     // A plugin that selects another conversation (the official sessions
+     // service writes the stored selection): the app opens it natively.
+-    st.selection = storedSession();
+-    setInterval(function () {
+-      var now = storedSession();
+-      if (now && now !== st.selection) post({ t: 'session', id: now });
+-      st.selection = now;
+-    }, 500);
++    watchSessionStorage();
+   }
+ 
+ 
+@@ -1300,7 +1445,7 @@
      }
      var filtered = cfg.mode === 'overlay' || ['sidebar.footer.action', 'settings.plugins.tab', 'plugins.detail.section'].indexOf(cfg.slot) >= 0;
      if (filtered) {
@@ -10367,7 +10598,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
        var allowed = false;
        try {
          allowed = !!(cfg.package && typeof cfg.cell === 'string' && bridge && bridge.filter && bridge.occupants &&
-@@ -1314,8 +1314,8 @@
+@@ -1314,8 +1459,8 @@
      // List slots in a panel island: the official entries are the native
      // UI's already. The URL fragment asked the bridge at boot; ask again in
      // case the fragment got lost on the way.
@@ -10378,7 +10609,7 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      }
      // Navigate, then look for the slot; a transient popup (the client's own
      // onboarding card, a toast) can swallow a click, so try again twice.
-@@ -1346,7 +1346,7 @@
+@@ -1346,7 +1491,7 @@
        });
      }
      if (filtered) {
@@ -10387,7 +10618,20 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
          return o.package === cfg.package && o.cell === cfg.cell && o.active && !o.masked;
        });
        if (!selected) {
-@@ -1394,7 +1394,7 @@
+@@ -1382,6 +1527,7 @@
+     post({ t: 'ready', slot: cfg.slot, cell: st.viewShown || cfg.cell || null, release: release(), found: found });
+     measure();
+     reportHits();
++    bumpHitWindow(600);
+     if (st.viewPref) {
+       restoreViewPreference();
+       // The client writes its state a moment later too.
+@@ -1391,10 +1537,12 @@
+ 
+   window.addEventListener('pagehide', function () {
+     st.leaving = true;
++    if (st.hitTimer) { clearTimeout(st.hitTimer); st.hitTimer = 0; }
++    if (st.hitWindowTimer) { clearInterval(st.hitWindowTimer); st.hitWindowTimer = 0; }
      restoreViewPreference();
    });
  
@@ -10396,10 +10640,23 @@ index 178fb7d2f8f8a002db74f56d17234bcd5bc26f7a..554e665c2f4e9f77f4c1b64dce6a2038
      init: function (cfg) {
        init(cfg).catch(function (e) {
          st.phase = 'failed';
+@@ -1430,3 +1578,4 @@
+     },
+   };
+ })();
++
 diff --git a/app/assets/islands/recipes.json b/app/assets/islands/recipes.json
-index 32090a01892eb37c9dd171c0eea32cc985607eb5..b87f38a835a3509e39860c7c1da75c43a1baf05e 100644
+index 32090a01892eb37c9dd171c0eea32cc985607eb5..a144e640fd90fa34b049ad7b99ffcb7436c19820 100644
 --- a/app/assets/islands/recipes.json
 +++ b/app/assets/islands/recipes.json
+@@ -1,6 +1,6 @@
+ {
+   "version": 1,
+-  "release": "0.2.2-rc.1",
++  "release": "0.3.0-rc.4",
+   "labels": {
+     "pluginsBack": ["返回插件", "Back to plugins"],
+     "more": ["更多", "More"],
 @@ -34,7 +34,7 @@
      "conversation.session.header.actions": { "forms": ["panel"], "open": "session", "stretch": "parent", "pad": [12, 8], "session": true },
      "conversation.session.header.utilities": { "forms": ["panel"], "open": "session", "stretch": "parent", "pad": [12, 8], "session": true },
@@ -25844,7 +26101,7 @@ index 0000000000000000000000000000000000000000..a36a94d9ba4b69a028003b780de5d47c
 +}
 diff --git a/app/assets/skills/dsh-geek-ui/schema.json b/app/assets/skills/dsh-geek-ui/schema.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb2038c1867b1bf7536e1208b831f7707ec50981
+index 0000000000000000000000000000000000000000..a27c1a7922cde129285f9de7719199fb78dead31
 --- /dev/null
 +++ b/app/assets/skills/dsh-geek-ui/schema.json
 @@ -0,0 +1,234 @@
@@ -26076,9 +26333,9 @@ index 0000000000000000000000000000000000000000..bb2038c1867b1bf7536e1208b831f770
 +    "systemModifiers": ["meta", "cmd", "command", "win", "super", "os"],
 +    "reservedShortcuts": ["ctrl+a", "ctrl+c", "ctrl+v", "ctrl+x", "ctrl+y", "ctrl+z", "ctrl+shift+v", "ctrl+shift+z", "alt+f4"],
 +    "slots": {
-+      "release": "0.2.2-rc.1",
-+      "known": ["contextMenu.content", "contextMenu.icon", "conversation.approval.detail", "conversation.chat.assistant-actions", "conversation.chat.commandview", "conversation.chat.flow", "conversation.chat.message.images", "conversation.chat.node", "conversation.chat.reasoning.body", "conversation.chat.text-interaction", "conversation.chat.turnTail", "conversation.chat.user.before", "conversation.chat.user.images", "conversation.composer", "conversation.composer.bar", "conversation.composer.dock", "conversation.header", "conversation.header.leading", "conversation.hero.agentPreset", "conversation.hero.brand.mark", "conversation.hero.options", "conversation.hero.workspace", "conversation.hero.workspace.directoryFlow", "conversation.input.activity", "conversation.input.attachments", "conversation.input.dock", "conversation.input.left", "conversation.input.model", "conversation.input.model.label", "conversation.input.overlay", "conversation.input.permission", "conversation.input.plan", "conversation.input.right", "conversation.plan-review.actions", "conversation.session", "conversation.session.header", "conversation.session.header.actions", "conversation.session.header.corner", "conversation.session.header.lineage", "conversation.session.header.utilities", "conversation.session.header.views.actions", "conversation.trajectory.images", "conversation.user.text.node", "conversation.view", "deliverables.file.actions", "deliverables.review.file.actions", "main", "main.conversation", "plugins.add.actions", "plugins.bundle.activation", "plugins.bundle.config", "plugins.detail.actions", "plugins.detail.badge", "plugins.detail.section", "plugins.item", "plugins.row.config", "plugins.tab", "rightbar", "rightbar.session", "root", "settings.action", "settings.close", "settings.general.item", "settings.header", "settings.launcher", "settings.models.footer", "settings.models.provider-card", "settings.models.sign-in", "settings.onboarding", "settings.plugins.tab", "settings.section", "settings.section.icon", "settings.trigger", "shell.bottom", "shell.leading", "shell.overlay", "shell.quota-notice", "sidebar", "sidebar.brand.mark", "sidebar.brand.name", "sidebar.chat.conversation", "sidebar.footer.action", "sidebar.panellist", "sidebar.panellist.actions", "sidebar.right.pane.tab", "sidebar.right.pane.tab.title", "sidebar.right.tab.document", "sidebar.right.tab.document.action", "sidebar.right.tab.document.actions", "sidebar.right.tab.document.office.pdf", "sidebar.right.tab.document.unpreviewable", "sidebar.right.tab.files.actions", "sidebar.right.tab.guide", "sidebar.right.tab.guide.actions", "sidebar.right.tab.guide.entry", "sidebar.right.tab.menu.item", "sidebar.session.row.hover", "sidebar.session.row.leading", "sidebar.session.row.trailing", "sidebar.settings", "sidebar.toggle.badge", "sidebar.workspaces", "sidebar.workspaces.directoryFlow", "sidebar.workspaces.session.menu.item", "sidebar.workspaces.session.row.action", "tool.call.images", "tool.call.toolview", "tool.view.cordis", "workspace.toast", "dsh-geek.panel"],
-+      "unseatable": ["conversation.approval.detail", "conversation.chat.flow", "conversation.chat.message.images", "conversation.chat.reasoning.body", "conversation.chat.user.images", "conversation.composer.bar", "conversation.header", "conversation.hero.agentPreset", "conversation.hero.workspace", "conversation.hero.workspace.directoryFlow", "conversation.input.activity", "conversation.input.attachments", "conversation.input.model", "conversation.input.model.label", "conversation.input.permission", "conversation.input.plan", "conversation.session", "conversation.session.header", "conversation.session.header.corner", "conversation.session.header.lineage", "conversation.trajectory.images", "main.conversation", "plugins.bundle.activation", "rightbar", "rightbar.session", "root", "settings.close", "settings.header", "settings.launcher", "settings.models.sign-in", "settings.trigger", "shell.bottom", "shell.leading", "sidebar", "sidebar.brand.mark", "sidebar.brand.name", "sidebar.chat.conversation", "sidebar.right.pane.tab.title", "sidebar.settings", "sidebar.toggle.badge", "sidebar.workspaces", "sidebar.workspaces.directoryFlow", "workspace.toast"]
++      "release": "0.3.0-rc.4",
++      "known": ["app-cast.overlay","connectors.actions","connectors.custom","contextMenu.content","contextMenu.icon","conversation.approval.detail","conversation.chat.aside","conversation.chat.assistant-actions","conversation.chat.commandview","conversation.chat.flow","conversation.chat.markdown.fence","conversation.chat.message.images","conversation.chat.node","conversation.chat.reasoning.body","conversation.chat.selection-actions","conversation.chat.text-interaction","conversation.chat.turnTail","conversation.chat.user-actions","conversation.chat.user.before","conversation.chat.user.images","conversation.composer","conversation.composer.bar","conversation.composer.dock","conversation.header","conversation.header.leading","conversation.hero.agentPreset","conversation.hero.brand.mark","conversation.hero.frame","conversation.hero.options","conversation.hero.workspace","conversation.hero.workspace.directoryFlow","conversation.input.activity","conversation.input.attachments","conversation.input.dock","conversation.input.left","conversation.input.model","conversation.input.model.label","conversation.input.model.options","conversation.input.model.pane","conversation.input.overlay","conversation.input.permission","conversation.input.placeholder","conversation.input.plan","conversation.input.right","conversation.plan-review.actions","conversation.session","conversation.session.header","conversation.session.header.actions","conversation.session.header.corner","conversation.session.header.lineage","conversation.session.header.utilities","conversation.session.header.views.actions","conversation.session.panel.activity.icon","conversation.session.panel.activity.item.actions","conversation.session.panel.activity.item.content","conversation.session.panel.activity.item.details","conversation.session.panel.activity.item.status","conversation.session.panel.environment.row","conversation.session.panel.section","conversation.session.panel.section.actions","conversation.trajectory.images","conversation.user.text.node","conversation.view","deliverables.file.actions","deliverables.review.file.actions","devtools.bottom.tab","forge.change-request.card.actions","forge.changes.file.menu","forge.changes.toolbar","forge.diff.comment.actions","forge.diff.line.annotation","forge.review.conversation","main","main.conversation","plugins.add.actions","plugins.bundle.activation","plugins.bundle.config","plugins.detail.actions","plugins.detail.badge","plugins.detail.section","plugins.item","plugins.item.control","plugins.row.config","plugins.tab","rightbar","rightbar.session","root","settings.action","settings.close","settings.general.group","settings.general.group.data.item","settings.general.group.display.item","settings.general.group.interaction.item","settings.general.group.notifications.item","settings.general.group.updates.item","settings.general.item","settings.header","settings.launcher","settings.launcher.notifications","settings.models.footer","settings.models.provider-card","settings.models.sign-in","settings.notice","settings.onboarding","settings.remoteConnection.content","settings.remoteConnection.extensions","settings.section","settings.section.icon","settings.trigger","shell.bottom","shell.leading","shell.overlay","shell.quota-notice","sidebar","sidebar.brand.mark","sidebar.brand.name","sidebar.chat.conversation","sidebar.footer.action","sidebar.panellist","sidebar.panellist.actions","sidebar.panellist.trailing","sidebar.right.pane.tab","sidebar.right.pane.tab.title","sidebar.right.tab.document","sidebar.right.tab.document.action","sidebar.right.tab.document.actions","sidebar.right.tab.document.office.native","sidebar.right.tab.document.office.native.action","sidebar.right.tab.document.office.pdf","sidebar.right.tab.document.office.spreadsheet","sidebar.right.tab.document.unpreviewable","sidebar.right.tab.files.actions","sidebar.right.tab.guide","sidebar.right.tab.guide.actions","sidebar.right.tab.guide.entry","sidebar.right.tab.menu.item","sidebar.session.action","sidebar.session.row.hover","sidebar.session.row.leading","sidebar.session.row.trailing","sidebar.settings","sidebar.toggle.badge","sidebar.workspaces","sidebar.workspaces.directoryFlow","sidebar.workspaces.session.menu.item","sidebar.workspaces.session.row.action","sidechat.conversation","tool.call.images","tool.call.toolview","tool.view.cordis","workspace.picker.directoryFlow","workspace.toast","dsh-geek.panel"],
++      "unseatable": ["app-cast.overlay","conversation.approval.detail","conversation.chat.flow","conversation.chat.message.images","conversation.chat.reasoning.body","conversation.chat.user.images","conversation.composer.bar","conversation.header","conversation.hero.agentPreset","conversation.hero.workspace","conversation.hero.workspace.directoryFlow","conversation.input.activity","conversation.input.attachments","conversation.input.model","conversation.input.model.label","conversation.input.permission","conversation.input.plan","conversation.session","conversation.session.header","conversation.session.header.corner","conversation.session.header.lineage","conversation.trajectory.images","main.conversation","plugins.bundle.activation","rightbar","rightbar.session","root","settings.close","settings.header","settings.launcher","settings.models.sign-in","settings.trigger","shell.bottom","shell.leading","sidebar","sidebar.brand.mark","sidebar.brand.name","sidebar.chat.conversation","sidebar.right.pane.tab.title","sidebar.settings","sidebar.toggle.badge","sidebar.workspaces","sidebar.workspaces.directoryFlow","workspace.toast"]
 +    }
 +  }
 +}
@@ -79569,6 +79826,70 @@ index f00e74d61ddc41552b4888bfd6b045c15baae6c0..73ef2c1a0b96ad5ce58b96df1488adb0
          _stop();
          _issue(reason);
          _set(state.copyWith(loading: false, failure: reason));
+diff --git a/app/lib/plugins/seams/adapters/cordis_adapter.dart b/app/lib/plugins/seams/adapters/cordis_adapter.dart
+index bebfc8329eba54e2ea7d258e1de9627fd362498a..716221b6de95c73ac72a748084df32e02bace7ee 100644
+--- a/app/lib/plugins/seams/adapters/cordis_adapter.dart
++++ b/app/lib/plugins/seams/adapters/cordis_adapter.dart
+@@ -34,28 +34,51 @@ class CordisAdapter implements NativeSlotAdapter {
+ 
+   @override
+   Widget build(BuildContext context, SeatContext seat, SlotOccupant o) =>
+-      CordisSeat(occupant: o, placement: seat.placement);
++      CordisSeat(occupant: o, placement: seat.placement, sessionId: seat.sessionId);
+ 
+   /// [plugin] is the one behind [o] (its plugin or one of its packages).
+-  static bool matches(CordisPlugin plugin, SlotOccupant o) =>
+-      plugin.pluginId == o.cell ||
+-      plugin.pluginId == o.package ||
+-      plugin.packages.any((p) => p.packageId == o.cell || p.packageId == o.package);
++  /// Dynamic slots use `dyn/<pluginId>` as owner and `<pluginId>.<packageId>`
++  /// as the composite cell. Build both strings from known IDs, never split on
++  /// dots, and never let a malformed dynamic record fall back to bare IDs.
++  static bool matches(CordisPlugin plugin, SlotOccupant o) {
++    if (o.package.startsWith('dyn/')) {
++      return o.package == 'dyn/${plugin.pluginId}' &&
++          plugin.packages.any((p) => o.cell == '${plugin.pluginId}.${p.packageId}');
++    }
++    if (plugin.packages.any((p) => o.cell == '${plugin.pluginId}.${p.packageId}')) return false;
++    return plugin.pluginId == o.cell ||
++        plugin.pluginId == o.package ||
++        plugin.packages.any((p) => p.packageId == o.cell || p.packageId == o.package);
++  }
++
++  /// [matches] identifies the plugin; this also requires the live page's
++  /// winning entry and, for a dynamic-cell record, the run and package that
++  /// cell names. Stale entries stay inert. Bare records keep showing a
++  /// stopped plugin's row ("未运行"), as the sheet can still describe it.
++  static bool canInteract(CordisPlugin plugin, SlotOccupant o, {String? sessionId}) {
++    if (!matches(plugin, o) || !o.active) return false;
++    if (sessionId != null && plugin.agentId != sessionId) return false;
++    if (!o.package.startsWith('dyn/')) return true;
++    final activePackage = plugin.activePackageId;
++    return plugin.activeRunId != null && activePackage != null && o.cell == '${plugin.pluginId}.$activePackage';
++  }
+ }
+ 
+-/// The Cordis rows of one occupant; nothing until the inventory names it.
++/// The Cordis rows of one occupant; nothing until the inventory names a
++/// currently active instance.
+ class CordisSeat extends ConsumerWidget {
+-  const CordisSeat({super.key, required this.occupant, required this.placement});
++  const CordisSeat({super.key, required this.occupant, required this.placement, this.sessionId});
+ 
+   final SlotOccupant occupant;
+   final SeatPlacement placement;
++  final String? sessionId;
+ 
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+     final plugins = ref.watch(cordisInventoryProvider).value ?? const <CordisPlugin>[];
+     final rows = [
+       for (final plugin in plugins)
+-        if (CordisAdapter.matches(plugin, occupant))
++        if (CordisAdapter.canInteract(plugin, occupant, sessionId: sessionId))
+           CordisPluginRow(plugin: plugin, onTap: () => unawaited(showCordisPluginSheet(context, plugin))),
+     ];
+     if (rows.isEmpty) return const SizedBox.shrink();
 diff --git a/app/lib/plugins/seams/adapters/dsh_ui_panel_adapter.dart b/app/lib/plugins/seams/adapters/dsh_ui_panel_adapter.dart
 index 270d20ed16b7715178f4d1fc483ddcffe308aa79..c4f6399643594c90eb9b464cb642509a0e57aab3 100644
 --- a/app/lib/plugins/seams/adapters/dsh_ui_panel_adapter.dart
@@ -79594,7 +79915,7 @@ index 270d20ed16b7715178f4d1fc483ddcffe308aa79..c4f6399643594c90eb9b464cb642509a
    /// A native panel's cell (the inventory only makes them for declared,
    /// switched-on panels).
 diff --git a/app/lib/plugins/seams/seat_inventory.dart b/app/lib/plugins/seams/seat_inventory.dart
-index 39246fc847074883d7f66344172c88a9cd267050..598eca8898fe5e47f9ea342c18a9f278750b8b78 100644
+index 39246fc847074883d7f66344172c88a9cd267050..80ef01d527075242d24babd37a42223530b3e94c 100644
 --- a/app/lib/plugins/seams/seat_inventory.dart
 +++ b/app/lib/plugins/seams/seat_inventory.dart
 @@ -27,8 +27,8 @@ class SeatInventory {
@@ -79608,7 +79929,15 @@ index 39246fc847074883d7f66344172c88a9cd267050..598eca8898fe5e47f9ea342c18a9f278
  
    /// The panel id of a native occupant's [cell]; null for any other cell.
    static String? nativePanelId(String cell) =>
-@@ -115,7 +115,7 @@ class SeatInventory {
+@@ -82,6 +82,7 @@ class SeatInventory {
+               order: o.order,
+               label: o.label?.resolve(locale),
+               official: o.official,
++              active: o.active,
+             ),
+         ]),
+       ),
+@@ -115,7 +116,7 @@ class SeatInventory {
  
    /// Native panels the host's plugins declare (switched-on ones): they
    /// occupy 对话详情's 「插件」 tab (`session.tab`) and 全部功能 (`features`)
@@ -79617,7 +79946,7 @@ index 39246fc847074883d7f66344172c88a9cd267050..598eca8898fe5e47f9ea342c18a9f278
    final List<NativePanel> nativePanels;
  
    /// The native panel behind [package]'s [cell], if it is one.
-@@ -151,9 +151,9 @@ class SeatInventory {
+@@ -151,9 +152,9 @@ class SeatInventory {
    List<SlotOccupant> _native(String slot) {
      if (nativePanels.isEmpty) return const [];
      final placement = switch (slot) {
@@ -79630,6 +79959,64 @@ index 39246fc847074883d7f66344172c88a9cd267050..598eca8898fe5e47f9ea342c18a9f278
        _ => null,
      };
      if (placement == null) return const [];
+diff --git a/app/lib/plugins/seams/seat_models.dart b/app/lib/plugins/seams/seat_models.dart
+index a12752b58735770786a60c36ca41508a87ed2e5c..caa58d1a99b4be6184819d9bcbdc578ae583e864 100644
+--- a/app/lib/plugins/seams/seat_models.dart
++++ b/app/lib/plugins/seams/seat_models.dart
+@@ -19,6 +19,7 @@ class SlotOccupant {
+     this.label,
+     this.official = false,
+     this.inferred = false,
++    this.active = true,
+   });
+ 
+   /// `settings.section`.
+@@ -42,6 +43,9 @@ class SlotOccupant {
+   /// the bridge: the island's ready gate is what confirms it.
+   final bool inferred;
+ 
++  /// The live page renders this entry as the winner of its cell/rank.
++  final bool active;
++
+   @override
+   bool operator ==(Object other) =>
+       other is SlotOccupant &&
+@@ -51,13 +55,15 @@ class SlotOccupant {
+       other.order == order &&
+       other.label == label &&
+       other.official == official &&
+-      other.inferred == inferred;
++      other.inferred == inferred &&
++      other.active == active;
+ 
+   @override
+-  int get hashCode => Object.hash(slot, package, cell, order, label, official, inferred);
++  int get hashCode => Object.hash(slot, package, cell, order, label, official, inferred, active);
+ 
+   @override
+-  String toString() => 'SlotOccupant($slot, $package, cell: $cell${inferred ? ', inferred' : ''})';
++  String toString() =>
++      'SlotOccupant($slot, $package, cell: $cell${inferred ? ', inferred' : ''}${active ? '' : ', inactive'})';
+ }
+ 
+ /// Where a seat sits in the native UI.
+diff --git a/app/lib/plugins/seams/seat_planner.dart b/app/lib/plugins/seams/seat_planner.dart
+index 27064f5856875d4632adc464d7796f9a23fd917a..4178d497dae59d5d5c4f6d37bf0fceb85aa546f1 100644
+--- a/app/lib/plugins/seams/seat_planner.dart
++++ b/app/lib/plugins/seams/seat_planner.dart
+@@ -148,7 +148,11 @@ class SlotAdapterRegistry {
+     final seen = <(String, String)>{};
+     final ordered = [
+       for (final (index, o) in occupants.indexed)
+-        if (o.slot == slot && !o.official && !inventory.isOfficial(o.package) && seen.add((o.package, o.cell)))
++        if (o.slot == slot &&
++            o.active &&
++            !o.official &&
++            !inventory.isOfficial(o.package) &&
++            seen.add((o.package, o.cell)))
+           (index, o),
+     ]..sort((a, b) => a.$2.order != b.$2.order ? a.$2.order.compareTo(b.$2.order) : a.$1.compareTo(b.$1));
+ 
 diff --git a/app/lib/plugins/seams/seat_state.dart b/app/lib/plugins/seams/seat_state.dart
 index 446bbe28b18828eb7912d1bb9c0dce9f56ed26ac..300a99a2887ff2e73042d1df74c738aa37602c58 100644
 --- a/app/lib/plugins/seams/seat_state.dart
@@ -79644,20 +80031,84 @@ index 446bbe28b18828eb7912d1bb9c0dce9f56ed26ac..300a99a2887ff2e73042d1df74c738aa
  /// (`islandRouteGuardReportProvider`).
  final seatRouteGuardReportProvider = Provider.family<bool?, HostRef>((ref, host) {
 diff --git a/app/lib/plugins/seams/slot_catalog.dart b/app/lib/plugins/seams/slot_catalog.dart
-index 04c8a78681dcdbd66c8200766bd06131042634f7..d0385c178a7d904593a3a941e6f5b9cf682658db 100644
+index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155c7ef2029 100644
 --- a/app/lib/plugins/seams/slot_catalog.dart
 +++ b/app/lib/plugins/seams/slot_catalog.dart
-@@ -187,7 +187,7 @@ abstract final class Slots {
+@@ -1,15 +1,14 @@
+-// The official web client's slots (DSH 0.2.2-rc.1) and what the app does
+-// with each (docs/design/plugin-seams.md §3). Regenerate the table after a
+-// DSH upgrade as the spec's appendix A describes; a slot the table does not
+-// know is planned as [SeatPolicy.other].
++// The official client runner catalog (DSH 0.3.0-rc.4) and the app's seating
++// policies (docs/design/plugin-seams.md). Keep the extracted fixture in sync
++// on an engine upgrade; unknown slots use [SeatPolicy.other].
+ 
+ import 'package:flutter/foundation.dart';
+ 
+ /// DSH release the table was extracted from.
+-const slotCatalogRelease = '0.2.2-rc.1';
++const slotCatalogRelease = '0.3.0-rc.4';
+ 
+ /// How many occupants a slot holds (`slots.zh.md`, Cardinality).
+-enum SlotKind { single, list, keyed, chain }
++enum SlotKind { single, list, keyed, chain, hoc }
+ 
+ /// What a slot's components receive (`root`: global; `session`: always a
+ /// conversation; `sessionMaybe`: a conversation when one is open).
+@@ -102,7 +101,7 @@ class SeatPolicy {
+   static const p1Panel = SeatPolicy(priority: SeatPriority.p1, islands: {IslandForm.panel}, needsOccupancy: true);
+   static const p1MaskedPage = SeatPolicy(priority: SeatPriority.p1, islands: {IslandForm.page}, needsOccupancy: true);
+ 
+-  /// A conversation view (docs/design/plugin-ui-v3.md §3.3): a page island,
++  /// A conversation view (docs/design/plugin-seams.md): a page island,
+   /// found by the name the occupancy reports; DSH Web shows one view at a
+   /// time, so nothing official is hidden.
+   static const p1ViewPage = SeatPolicy(
+@@ -133,6 +132,7 @@ class SlotInfo {
+     this.kind,
+     this.scope, {
+     this.replacesShippedUi = false,
++    this.wrapsOwnerContent = false,
+     this.policy = SeatPolicy.other,
+     this.synthetic = false,
+   });
+@@ -143,6 +143,9 @@ class SlotInfo {
+ 
+   /// `replaceRisk: shadows-shipped-ui` in the catalog.
+   final bool replacesShippedUi;
++
++  /// `replaceRisk: wraps-owner-content`: a HOC may omit its owner children.
++  final bool wrapsOwnerContent;
+   final SeatPolicy policy;
+ 
+   /// A surface of the app's own (not a DSH slot).
+@@ -182,14 +185,19 @@ abstract final class Slots {
+   static const guideActions = 'sidebar.right.tab.guide.actions';
+   static const generalItem = 'settings.general.item';
+   static const shellOverlay = 'shell.overlay';
++
++  /// rc.4's app-cast pointer overlay: a replacement point of the shipped UI.
++  static const appCastOverlay = 'app-cast.overlay';
+   static const sidebarFooter = 'sidebar.footer.action';
++
++  /// The plugin-settings owner exists on older remote hosts.
+   static const settingsPluginsTab = 'settings.plugins.tab';
    static const pluginDetailSection = 'plugins.detail.section';
  
    /// Declarative panels (§4.3): the app's own surface, served by the bridge.
 -  static const dshGoPanel = 'dsh-go.panel';
 +  static const dshGeekPanel = 'dsh-geek.panel';
  
-   /// Where the app has a seat today (docs/design/plugin-ui-v3.md §1.2, A):
+-  /// Where the app has a seat today (docs/design/plugin-ui-v3.md §1.2, A):
++  /// Where the app has a seat today (docs/design/plugin-seams.md):
    /// a plugin's web part anywhere else is listed under 「网页版界面」 in its
-@@ -202,7 +202,7 @@ abstract final class Slots {
+   /// details instead.
+   static const seated = {
+@@ -200,9 +208,10 @@ abstract final class Slots {
+     main,
+     panelList,
      rightPaneTab,
++    // SeatPolicy.never; kept here to suppress duplicate WebPlace.rightbar rows since sidebar.right.pane.tab is seated.
      rightPaneTabTitle,
      cordisView,
 -    dshGoPanel,
@@ -79665,16 +80116,360 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..d0385c178a7d904593a3a941e6f5b9cf
      conversationView,
      sidebarFooter,
      settingsPluginsTab,
-@@ -213,7 +213,7 @@ abstract final class Slots {
+@@ -211,9 +220,9 @@ abstract final class Slots {
+   };
+ 
    /// The chat page's 「插件」 sheet: one panel island of the app's own
-   /// showing all of [chatPanel] (docs/design/plugin-ui-v3.md §3.4). Not a
+-  /// showing all of [chatPanel] (docs/design/plugin-ui-v3.md §3.4). Not a
++  /// showing all of [chatPanel] (docs/design/plugin-seams.md). Not a
    /// DSH slot: only `recipes.json` knows it.
 -  static const chatSheet = 'dsh-go.chat';
 +  static const chatSheet = 'dsh-geek.chat';
  
    /// The slots one chat-page panel island shows stacked (§3).
    static const chatPanel = [
-@@ -711,8 +711,8 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -227,14 +236,33 @@ abstract final class Slots {
+   ];
+ }
+ 
+-/// The slot, or null for one this table does not know (a newer DSH).
+-SlotInfo? slotInfo(String key) => slotCatalog[key];
++/// Current and retained remote-host slots; presence does not imply occupancy.
++SlotInfo? slotInfo(String key) => slotCatalog[key] ?? _legacySlotCatalog[key];
+ 
+ /// The policy for [key]; unknown slots get [SeatPolicy.other].
+-SeatPolicy seatPolicyOf(String key) => slotCatalog[key]?.policy ?? SeatPolicy.other;
++SeatPolicy seatPolicyOf(String key) => slotInfo(key)?.policy ?? SeatPolicy.other;
++
++/// Owners removed upstream remain usable when an older host reports them.
++const Map<String, SlotInfo> _legacySlotCatalog = {
++  'settings.plugins.tab': SlotInfo(
++    'settings.plugins.tab',
++    SlotKind.list,
++    SlotScope.root,
++    policy: SeatPolicy.p1MaskedPage,
++  ),
++};
+ 
+ /// Every slot of [slotCatalogRelease] plus the app's own surfaces.
+ const Map<String, SlotInfo> slotCatalog = {
++  'app-cast.overlay': SlotInfo(
++    'app-cast.overlay',
++    SlotKind.keyed,
++    SlotScope.root,
++    replacesShippedUi: true,
++    policy: SeatPolicy.never,
++  ),
++  'connectors.actions': SlotInfo('connectors.actions', SlotKind.list, SlotScope.root),
++  'connectors.custom': SlotInfo('connectors.custom', SlotKind.single, SlotScope.root, replacesShippedUi: true),
+   'contextMenu.content': SlotInfo('contextMenu.content', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
+   'contextMenu.icon': SlotInfo('contextMenu.icon', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
+   'conversation.approval.detail': SlotInfo(
+@@ -244,13 +272,24 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'conversation.chat.aside': SlotInfo(
++    'conversation.chat.aside',
++    SlotKind.single,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'conversation.chat.assistant-actions': SlotInfo(
+     'conversation.chat.assistant-actions',
+     SlotKind.list,
+     SlotScope.session,
+     policy: SeatPolicy.message,
+   ),
+-  'conversation.chat.commandview': SlotInfo('conversation.chat.commandview', SlotKind.keyed, SlotScope.session),
++  'conversation.chat.commandview': SlotInfo(
++    'conversation.chat.commandview',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'conversation.chat.flow': SlotInfo(
+     'conversation.chat.flow',
+     SlotKind.single,
+@@ -258,6 +297,12 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'conversation.chat.markdown.fence': SlotInfo(
++    'conversation.chat.markdown.fence',
++    SlotKind.hoc,
++    SlotScope.session,
++    wrapsOwnerContent: true,
++  ),
+   'conversation.chat.message.images': SlotInfo(
+     'conversation.chat.message.images',
+     SlotKind.single,
+@@ -279,6 +324,11 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'conversation.chat.selection-actions': SlotInfo(
++    'conversation.chat.selection-actions',
++    SlotKind.list,
++    SlotScope.session,
++  ),
+   'conversation.chat.text-interaction': SlotInfo(
+     'conversation.chat.text-interaction',
+     SlotKind.keyed,
+@@ -291,6 +341,7 @@ const Map<String, SlotInfo> slotCatalog = {
+     SlotScope.session,
+     policy: SeatPolicy.message,
+   ),
++  'conversation.chat.user-actions': SlotInfo('conversation.chat.user-actions', SlotKind.list, SlotScope.session),
+   'conversation.chat.user.before': SlotInfo('conversation.chat.user.before', SlotKind.chain, SlotScope.session),
+   'conversation.chat.user.images': SlotInfo(
+     'conversation.chat.user.images',
+@@ -329,6 +380,7 @@ const Map<String, SlotInfo> slotCatalog = {
+     policy: SeatPolicy.never,
+   ),
+   'conversation.hero.brand.mark': SlotInfo('conversation.hero.brand.mark', SlotKind.single, SlotScope.root),
++  'conversation.hero.frame': SlotInfo('conversation.hero.frame', SlotKind.hoc, SlotScope.root, wrapsOwnerContent: true),
+   'conversation.hero.options': SlotInfo('conversation.hero.options', SlotKind.list, SlotScope.session),
+   'conversation.hero.workspace': SlotInfo(
+     'conversation.hero.workspace',
+@@ -383,6 +435,13 @@ const Map<String, SlotInfo> slotCatalog = {
+     SlotScope.session,
+     policy: SeatPolicy.never,
+   ),
++  'conversation.input.model.options': SlotInfo('conversation.input.model.options', SlotKind.list, SlotScope.session),
++  'conversation.input.model.pane': SlotInfo(
++    'conversation.input.model.pane',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'conversation.input.overlay': SlotInfo(
+     'conversation.input.overlay',
+     SlotKind.list,
+@@ -396,6 +455,7 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'conversation.input.placeholder': SlotInfo('conversation.input.placeholder', SlotKind.chain, SlotScope.session),
+   'conversation.input.plan': SlotInfo(
+     'conversation.input.plan',
+     SlotKind.single,
+@@ -455,6 +515,51 @@ const Map<String, SlotInfo> slotCatalog = {
+     SlotKind.list,
+     SlotScope.root,
+   ),
++  'conversation.session.panel.activity.icon': SlotInfo(
++    'conversation.session.panel.activity.icon',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
++  'conversation.session.panel.activity.item.actions': SlotInfo(
++    'conversation.session.panel.activity.item.actions',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
++  'conversation.session.panel.activity.item.content': SlotInfo(
++    'conversation.session.panel.activity.item.content',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
++  'conversation.session.panel.activity.item.details': SlotInfo(
++    'conversation.session.panel.activity.item.details',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
++  'conversation.session.panel.activity.item.status': SlotInfo(
++    'conversation.session.panel.activity.item.status',
++    SlotKind.keyed,
++    SlotScope.session,
++  ),
++  'conversation.session.panel.environment.row': SlotInfo(
++    'conversation.session.panel.environment.row',
++    SlotKind.list,
++    SlotScope.session,
++  ),
++  'conversation.session.panel.section': SlotInfo(
++    'conversation.session.panel.section',
++    SlotKind.list,
++    SlotScope.session,
++  ),
++  'conversation.session.panel.section.actions': SlotInfo(
++    'conversation.session.panel.section.actions',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'conversation.trajectory.images': SlotInfo(
+     'conversation.trajectory.images',
+     SlotKind.single,
+@@ -472,6 +577,18 @@ const Map<String, SlotInfo> slotCatalog = {
+   'conversation.view': SlotInfo('conversation.view', SlotKind.list, SlotScope.session, policy: SeatPolicy.p1ViewPage),
+   'deliverables.file.actions': SlotInfo('deliverables.file.actions', SlotKind.list, SlotScope.session),
+   'deliverables.review.file.actions': SlotInfo('deliverables.review.file.actions', SlotKind.list, SlotScope.session),
++  'devtools.bottom.tab': SlotInfo('devtools.bottom.tab', SlotKind.list, SlotScope.root),
++  'forge.change-request.card.actions': SlotInfo('forge.change-request.card.actions', SlotKind.list, SlotScope.session),
++  'forge.changes.file.menu': SlotInfo('forge.changes.file.menu', SlotKind.list, SlotScope.session),
++  'forge.changes.toolbar': SlotInfo('forge.changes.toolbar', SlotKind.list, SlotScope.session),
++  'forge.diff.comment.actions': SlotInfo('forge.diff.comment.actions', SlotKind.list, SlotScope.session),
++  'forge.diff.line.annotation': SlotInfo('forge.diff.line.annotation', SlotKind.keyed, SlotScope.session),
++  'forge.review.conversation': SlotInfo(
++    'forge.review.conversation',
++    SlotKind.single,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'main': SlotInfo('main', SlotKind.keyed, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.p0Page),
+   'main.conversation': SlotInfo(
+     'main.conversation',
+@@ -504,7 +621,14 @@ const Map<String, SlotInfo> slotCatalog = {
+     policy: SeatPolicy.p1MaskedPage,
+   ),
+   'plugins.item': SlotInfo('plugins.item', SlotKind.list, SlotScope.root),
+-  'plugins.row.config': SlotInfo('plugins.row.config', SlotKind.keyed, SlotScope.root, policy: SeatPolicy.p0RowConfig),
++  'plugins.item.control': SlotInfo('plugins.item.control', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
++  'plugins.row.config': SlotInfo(
++    'plugins.row.config',
++    SlotKind.keyed,
++    SlotScope.root,
++    replacesShippedUi: true,
++    policy: SeatPolicy.p0RowConfig,
++  ),
+   'plugins.tab': SlotInfo('plugins.tab', SlotKind.list, SlotScope.root),
+   'rightbar': SlotInfo('rightbar', SlotKind.single, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.never),
+   'rightbar.session': SlotInfo(
+@@ -523,6 +647,20 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'settings.general.group': SlotInfo('settings.general.group', SlotKind.list, SlotScope.root),
++  'settings.general.group.data.item': SlotInfo('settings.general.group.data.item', SlotKind.list, SlotScope.root),
++  'settings.general.group.display.item': SlotInfo('settings.general.group.display.item', SlotKind.list, SlotScope.root),
++  'settings.general.group.interaction.item': SlotInfo(
++    'settings.general.group.interaction.item',
++    SlotKind.list,
++    SlotScope.root,
++  ),
++  'settings.general.group.notifications.item': SlotInfo(
++    'settings.general.group.notifications.item',
++    SlotKind.list,
++    SlotScope.root,
++  ),
++  'settings.general.group.updates.item': SlotInfo('settings.general.group.updates.item', SlotKind.list, SlotScope.root),
+   'settings.general.item': SlotInfo(
+     'settings.general.item',
+     SlotKind.list,
+@@ -543,6 +681,12 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'settings.launcher.notifications': SlotInfo(
++    'settings.launcher.notifications',
++    SlotKind.single,
++    SlotScope.root,
++    replacesShippedUi: true,
++  ),
+   'settings.models.footer': SlotInfo('settings.models.footer', SlotKind.list, SlotScope.root),
+   'settings.models.provider-card': SlotInfo('settings.models.provider-card', SlotKind.keyed, SlotScope.root),
+   'settings.models.sign-in': SlotInfo(
+@@ -552,12 +696,18 @@ const Map<String, SlotInfo> slotCatalog = {
+     replacesShippedUi: true,
+     policy: SeatPolicy.never,
+   ),
++  'settings.notice': SlotInfo('settings.notice', SlotKind.single, SlotScope.root, replacesShippedUi: true),
+   'settings.onboarding': SlotInfo('settings.onboarding', SlotKind.list, SlotScope.root),
+-  'settings.plugins.tab': SlotInfo(
+-    'settings.plugins.tab',
++  'settings.remoteConnection.content': SlotInfo(
++    'settings.remoteConnection.content',
++    SlotKind.single,
++    SlotScope.root,
++    replacesShippedUi: true,
++  ),
++  'settings.remoteConnection.extensions': SlotInfo(
++    'settings.remoteConnection.extensions',
+     SlotKind.list,
+     SlotScope.root,
+-    policy: SeatPolicy.p1MaskedPage,
+   ),
+   'settings.section': SlotInfo('settings.section', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Page),
+   'settings.section.icon': SlotInfo('settings.section.icon', SlotKind.list, SlotScope.root),
+@@ -614,6 +764,7 @@ const Map<String, SlotInfo> slotCatalog = {
+   ),
+   'sidebar.panellist': SlotInfo('sidebar.panellist', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Entry),
+   'sidebar.panellist.actions': SlotInfo('sidebar.panellist.actions', SlotKind.list, SlotScope.root),
++  'sidebar.panellist.trailing': SlotInfo('sidebar.panellist.trailing', SlotKind.list, SlotScope.root),
+   'sidebar.right.pane.tab': SlotInfo(
+     'sidebar.right.pane.tab',
+     SlotKind.keyed,
+@@ -633,11 +784,29 @@ const Map<String, SlotInfo> slotCatalog = {
+     SlotKind.list,
+     SlotScope.session,
+   ),
++  'sidebar.right.tab.document.office.native': SlotInfo(
++    'sidebar.right.tab.document.office.native',
++    SlotKind.single,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
++  'sidebar.right.tab.document.office.native.action': SlotInfo(
++    'sidebar.right.tab.document.office.native.action',
++    SlotKind.single,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'sidebar.right.tab.document.office.pdf': SlotInfo(
+     'sidebar.right.tab.document.office.pdf',
+     SlotKind.keyed,
+     SlotScope.session,
+   ),
++  'sidebar.right.tab.document.office.spreadsheet': SlotInfo(
++    'sidebar.right.tab.document.office.spreadsheet',
++    SlotKind.keyed,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'sidebar.right.tab.document.unpreviewable': SlotInfo(
+     'sidebar.right.tab.document.unpreviewable',
+     SlotKind.list,
+@@ -648,6 +817,7 @@ const Map<String, SlotInfo> slotCatalog = {
+   'sidebar.right.tab.guide.actions': SlotInfo('sidebar.right.tab.guide.actions', SlotKind.list, SlotScope.root),
+   'sidebar.right.tab.guide.entry': SlotInfo('sidebar.right.tab.guide.entry', SlotKind.keyed, SlotScope.session),
+   'sidebar.right.tab.menu.item': SlotInfo('sidebar.right.tab.menu.item', SlotKind.list, SlotScope.session),
++  'sidebar.session.action': SlotInfo('sidebar.session.action', SlotKind.hoc, SlotScope.root, wrapsOwnerContent: true),
+   'sidebar.session.row.hover': SlotInfo('sidebar.session.row.hover', SlotKind.list, SlotScope.root),
+   'sidebar.session.row.leading': SlotInfo('sidebar.session.row.leading', SlotKind.list, SlotScope.root),
+   'sidebar.session.row.trailing': SlotInfo('sidebar.session.row.trailing', SlotKind.list, SlotScope.root),
+@@ -689,6 +859,12 @@ const Map<String, SlotInfo> slotCatalog = {
+     SlotKind.list,
+     SlotScope.root,
+   ),
++  'sidechat.conversation': SlotInfo(
++    'sidechat.conversation',
++    SlotKind.single,
++    SlotScope.session,
++    replacesShippedUi: true,
++  ),
+   'tool.call.images': SlotInfo(
+     'tool.call.images',
+     SlotKind.single,
+@@ -704,6 +880,12 @@ const Map<String, SlotInfo> slotCatalog = {
+     policy: SeatPolicy.message,
+   ),
+   'tool.view.cordis': SlotInfo('tool.view.cordis', SlotKind.keyed, SlotScope.session, policy: SeatPolicy.p0Page),
++  'workspace.picker.directoryFlow': SlotInfo(
++    'workspace.picker.directoryFlow',
++    SlotKind.single,
++    SlotScope.root,
++    replacesShippedUi: true,
++  ),
+   'workspace.toast': SlotInfo(
+     'workspace.toast',
+     SlotKind.keyed,
+@@ -711,8 +893,8 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -122948,6 +123743,21 @@ index 29ff68fcec47ddb8e6c5f2a20623ce679c2bdeae..f76d97fba6c5ca9324d309da6f85dba8
  class _NotConnected extends StatelessWidget {
    const _NotConnected();
  
+diff --git a/app/lib/ui/plugins/seats/cordis_island_seat.dart b/app/lib/ui/plugins/seats/cordis_island_seat.dart
+index de01824896d3cc3f6376a66f8babb2e43fae3605..9a56dd97a12981dbc58389cc9584f3b9d3b11d06 100644
+--- a/app/lib/ui/plugins/seats/cordis_island_seat.dart
++++ b/app/lib/ui/plugins/seats/cordis_island_seat.dart
+@@ -41,7 +41,9 @@ class _CordisIslandSeatState extends ConsumerState<CordisIslandSeat> {
+     // The native item is the list this sheet was opened from: only the
+     // island of this plugin belongs here.
+     final item = plan.visible
+-        .where((i) => i.mode == SeatMode.island && CordisAdapter.matches(plugin, i.occupant))
++        .where(
++          (i) => i.mode == SeatMode.island && CordisAdapter.canInteract(plugin, i.occupant, sessionId: plugin.agentId),
++        )
+         .firstOrNull;
+     final spec = item?.island;
+     if (item == null || spec == null || spec == _fallen) return const SizedBox.shrink();
 diff --git a/app/lib/ui/providers/new_chat_defaults_card.dart b/app/lib/ui/providers/new_chat_defaults_card.dart
 index 63ba6b47ebfee1239dda5677d7a2fc8f6c7ac09b..c23882e1613798de57c5a4c87b18b90df1717679 100644
 --- a/app/lib/ui/providers/new_chat_defaults_card.dart
@@ -156383,7 +157193,7 @@ index f91719e504d9d9ff85f270465dbbe4bd558ed974..df115783eb37eb9bf5f7582eb38fbacf
  所以「alias 存在但密钥不可用」也能恢复。公开 `huks.deleteKeyItem` 只传固定 alias 和
  `HUKS_TAG_AUTH_STORAGE_LEVEL_CE`；仅 `12000011`（明确不存在）视为已经完成，权限、
 diff --git a/app/pubspec.yaml b/app/pubspec.yaml
-index bdce24bb8a9660affa1107bb4442ba6308e31848..110e7fb1c72ca1535cebd76958ef3ddc43d8ce22 100644
+index bdce24bb8a9660affa1107bb4442ba6308e31848..55b204df317914e669ced9322f14061d6b07db4a 100644
 --- a/app/pubspec.yaml
 +++ b/app/pubspec.yaml
 @@ -17,10 +17,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -156395,7 +157205,7 @@ index bdce24bb8a9660affa1107bb4442ba6308e31848..110e7fb1c72ca1535cebd76958ef3ddc
  # versionCode is the build minute, stamped by tooling/build-apk.sh (see
  # docs/release.md「构建号」). Don't bump it by hand.
 -version: 1.7.0+1
-+version: 0.1.6+1
++version: 0.1.7+1
  
  environment:
    sdk: ^3.13.4
@@ -226840,9 +227650,18 @@ index 1240eb0f20f1bc0685f0ad7f73139c11386b4238..4efbb1d4ef45d3b1ce87511f570a59a6
        ),
      );
 diff --git a/app/test/plugins/islands/island_logic_test.dart b/app/test/plugins/islands/island_logic_test.dart
-index cd7de38d4dd1265c1cd310603d8c9f3a7d2a4d25..8f594f160e069a194f00971755038d5f630863cf 100644
+index cd7de38d4dd1265c1cd310603d8c9f3a7d2a4d25..0516aa1e0a21cff6b5363a077f5dafca124040ce 100644
 --- a/app/test/plugins/islands/island_logic_test.dart
 +++ b/app/test/plugins/islands/island_logic_test.dart
+@@ -62,7 +62,7 @@ void main() {
+     final book = IslandRecipeBook.parse(File('assets/islands/recipes.json').readAsStringSync());
+ 
+     test('the shipped book reads', () {
+-      expect(book.release, '0.2.2-rc.1');
++      expect(book.release, '0.3.0-rc.4');
+       expect(book.officialSettings, containsAll(['general', 'models']));
+       expect(book.recipeFor('settings.section')!.stretch, IslandStretch.scroller);
+       expect(book.recipeFor('main')!.stretch, IslandStretch.child);
 @@ -275,7 +275,7 @@ void main() {
        expect(await probeRouteGuard(base), RouteGuard.unknown);
        await server.close(force: true);
@@ -229634,10 +230453,43 @@ index 3afb95b5c99eb124bdcee7fbc6e201f9f6d1b8f0..dfed15e93f84a681079806dfc7ca0c6d
      List<String> names(MarketFilter filter) => filterMarket(catalog, filter).map((e) => e.name).toList();
  
 diff --git a/app/test/plugins/seams/adapters_test.dart b/app/test/plugins/seams/adapters_test.dart
-index a241f88348489e37df968bf4072330a76dd27703..d2eacc3f9a239e54f308b66762bd5f3f8a2beea1 100644
+index a241f88348489e37df968bf4072330a76dd27703..171595f44275ba1678706b62f7ee19d56dd9d94a 100644
 --- a/app/test/plugins/seams/adapters_test.dart
 +++ b/app/test/plugins/seams/adapters_test.dart
-@@ -159,9 +159,9 @@ void main() {
+@@ -127,6 +127,32 @@ void main() {
+       expect(m('weather@2', 'x'), isTrue);
+       expect(m('x', 'weather@2'), isTrue);
+       expect(m('x', 'y'), isFalse);
++      expect(m('dyn/weather', 'weather.weather@2'), isTrue);
++      expect(m('dyn/weather', 'weather@2'), isFalse);
++      expect(m('dyn/other', 'weather.weather@2'), isFalse);
++      expect(m('dyn/weather', 'weather.other@1'), isFalse);
++      expect(m('weather@2', 'weather.weather@2'), isFalse);
++    });
++
++    test('a dynamic-cell record only interacts with the active package run', () {
++      CordisPlugin p({bool running = true, String package = 'weather@2'}) => CordisPlugin.fromJson({
++        'pluginId': 'weather',
++        'agentId': 'session-1',
++        'packages': [
++          {'packageId': 'weather@2'},
++          {'packageId': 'weather@3'},
++        ],
++        if (running) 'activeRun': {'pluginRunId': 'run-1', 'packageId': package},
++      })!;
++      SlotOccupant o({String cell = 'weather.weather@2', bool active = true}) =>
++          SlotOccupant(slot: Slots.cordisView, package: 'dyn/weather', cell: cell, active: active);
++      expect(CordisAdapter.canInteract(p(), o(), sessionId: 'session-1'), isTrue);
++      expect(CordisAdapter.canInteract(p(), o(), sessionId: 'session-2'), isFalse);
++      expect(CordisAdapter.canInteract(p(), o(), sessionId: null), isTrue);
++      expect(CordisAdapter.canInteract(p(running: false), o()), isFalse);
++      expect(CordisAdapter.canInteract(p(package: 'weather@3'), o()), isFalse);
++      expect(CordisAdapter.canInteract(p(package: 'weather@3'), o(cell: 'weather.weather@3')), isTrue);
++      expect(CordisAdapter.canInteract(p(), o(active: false)), isFalse);
+     });
+ 
+     testWidgets('draws the matching Cordis row, nothing otherwise', (tester) async {
+@@ -159,9 +185,9 @@ void main() {
  
    group('P2 skeletons', () {
      test('dsh-ui-panel matches native panel cells only; pet matches nothing yet', () {
@@ -229650,6 +230502,926 @@ index a241f88348489e37df968bf4072330a76dd27703..d2eacc3f9a239e54f308b66762bd5f3f
          final web = SlotOccupant(slot: slot, package: 'dsh-cost', cell: 'cost');
          expect(const DshUiPanelAdapter().slots, contains(slot));
          expect(const DshUiPanelAdapter().canRender(native, const PluginClientInfo(package: 'dsh-cost')), isTrue);
+diff --git a/app/test/plugins/seams/fixtures/slot-catalog-0.3.0-rc.4.json b/app/test/plugins/seams/fixtures/slot-catalog-0.3.0-rc.4.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..c028a82e3abb30ab52224a300541f73c0f99e41b
+--- /dev/null
++++ b/app/test/plugins/seams/fixtures/slot-catalog-0.3.0-rc.4.json
+@@ -0,0 +1,914 @@
++[
++  {
++    "key": "app-cast.overlay",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "connectors.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "connectors.custom",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "contextMenu.content",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "contextMenu.icon",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.approval.detail",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.aside",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.assistant-actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.chat.commandview",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.flow",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.markdown.fence",
++    "kind": "hoc",
++    "scope": "session",
++    "replaceRisk": "wraps-owner-content"
++  },
++  {
++    "key": "conversation.chat.message.images",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.node",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.reasoning.body",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.selection-actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.chat.text-interaction",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.chat.turnTail",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.chat.user-actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.chat.user.before",
++    "kind": "chain",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.chat.user.images",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.composer",
++    "kind": "chain",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.composer.bar",
++    "kind": "single",
++    "scope": "session-maybe",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.composer.dock",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.header",
++    "kind": "single",
++    "scope": "session-maybe",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.header.leading",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.hero.agentPreset",
++    "kind": "single",
++    "scope": "session-maybe",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.hero.brand.mark",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.hero.frame",
++    "kind": "hoc",
++    "scope": "root",
++    "replaceRisk": "wraps-owner-content"
++  },
++  {
++    "key": "conversation.hero.options",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.hero.workspace",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.hero.workspace.directoryFlow",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.activity",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.attachments",
++    "kind": "single",
++    "scope": "session-maybe",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.dock",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.left",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.model",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.model.label",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.model.options",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.model.pane",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.overlay",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.permission",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.placeholder",
++    "kind": "chain",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.input.plan",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.input.right",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.plan-review.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.header",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.header.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.header.corner",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.header.lineage",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.header.utilities",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.header.views.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.panel.activity.icon",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.panel.activity.item.actions",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.panel.activity.item.content",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.panel.activity.item.details",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.session.panel.activity.item.status",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.panel.environment.row",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.panel.section",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "conversation.session.panel.section.actions",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.trajectory.images",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.user.text.node",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "conversation.view",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "deliverables.file.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "deliverables.review.file.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "devtools.bottom.tab",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.change-request.card.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.changes.file.menu",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.changes.toolbar",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.diff.comment.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.diff.line.annotation",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "forge.review.conversation",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "main",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "main.conversation",
++    "kind": "single",
++    "scope": "session-maybe",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "plugins.add.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "plugins.bundle.activation",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "plugins.bundle.config",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "plugins.detail.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "plugins.detail.badge",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "plugins.detail.section",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "plugins.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "plugins.item.control",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "plugins.row.config",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "plugins.tab",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "rightbar",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "rightbar.session",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "root",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.action",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.close",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.general.group",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.group.data.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.group.display.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.group.interaction.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.group.notifications.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.group.updates.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.general.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.header",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.launcher",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.launcher.notifications",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.models.footer",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.models.provider-card",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.models.sign-in",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.notice",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.onboarding",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.remoteConnection.content",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "settings.remoteConnection.extensions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.section",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.section.icon",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "settings.trigger",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "shell.bottom",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "shell.leading",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "shell.overlay",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "shell.quota-notice",
++    "kind": "chain",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.brand.mark",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.brand.name",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.chat.conversation",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.footer.action",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.panellist",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.panellist.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.panellist.trailing",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.pane.tab",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.pane.tab.title",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.document",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.document.action",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.document.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.document.office.native",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.right.tab.document.office.native.action",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.right.tab.document.office.pdf",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.document.office.spreadsheet",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.right.tab.document.unpreviewable",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.files.actions",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.guide",
++    "kind": "chain",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.guide.actions",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.guide.entry",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.right.tab.menu.item",
++    "kind": "list",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.session.action",
++    "kind": "hoc",
++    "scope": "root",
++    "replaceRisk": "wraps-owner-content"
++  },
++  {
++    "key": "sidebar.session.row.hover",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.session.row.leading",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.session.row.trailing",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.settings",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.toggle.badge",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.workspaces",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.workspaces.directoryFlow",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "sidebar.workspaces.session.menu.item",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidebar.workspaces.session.row.action",
++    "kind": "list",
++    "scope": "root",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "sidechat.conversation",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "tool.call.images",
++    "kind": "single",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "tool.call.toolview",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "tool.view.cordis",
++    "kind": "keyed",
++    "scope": "session",
++    "replaceRisk": "none"
++  },
++  {
++    "key": "workspace.picker.directoryFlow",
++    "kind": "single",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  },
++  {
++    "key": "workspace.toast",
++    "kind": "keyed",
++    "scope": "root",
++    "replaceRisk": "shadows-shipped-ui"
++  }
++]
 diff --git a/app/test/plugins/seams/seat_planner_test.dart b/app/test/plugins/seams/seat_planner_test.dart
 index d53e051fcad24d4d6020972dbd8c2caccad524c0..cd69dfeeddb70a8ae9c438d493e397755eabd0d5 100644
 --- a/app/test/plugins/seams/seat_planner_test.dart
@@ -229664,19 +231436,101 @@ index d53e051fcad24d4d6020972dbd8c2caccad524c0..cd69dfeeddb70a8ae9c438d493e39775
            _o(Slots.settingsSection, 'dsh-pet', cell: 'pet'),
            _o(Slots.settingsSection, 'dsh-pet', cell: 'pet', order: 9),
 diff --git a/app/test/plugins/seams/slot_catalog_test.dart b/app/test/plugins/seams/slot_catalog_test.dart
-index f537df2d43483d1be40f1a615a751688da02cd04..018d2853f27b94e4abeda339dbe6fa1878586a74 100644
+index f537df2d43483d1be40f1a615a751688da02cd04..5014540565185749b6c665956e330fe8f67f22fe 100644
 --- a/app/test/plugins/seams/slot_catalog_test.dart
 +++ b/app/test/plugins/seams/slot_catalog_test.dart
-@@ -8,7 +8,7 @@ void main() {
-   test('every slot of 0.2.2-rc.1 plus the app surface, keyed by their own key', () {
-     expect(slotCatalogRelease, '0.2.2-rc.1');
-     expect(slotCatalog.length, 110);
+@@ -5,10 +5,10 @@ import 'package:dsh_app/plugins/seams/seams.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ void main() {
+-  test('every slot of 0.2.2-rc.1 plus the app surface, keyed by their own key', () {
+-    expect(slotCatalogRelease, '0.2.2-rc.1');
+-    expect(slotCatalog.length, 110);
 -    expect(slotCatalog.values.where((s) => s.synthetic).map((s) => s.key), [Slots.dshGoPanel]);
++  test('every slot of 0.3.0-rc.4 plus the app surface, keyed by their own key', () {
++    expect(slotCatalogRelease, '0.3.0-rc.4');
++    expect(slotCatalog.length, 153);
 +    expect(slotCatalog.values.where((s) => s.synthetic).map((s) => s.key), [Slots.dshGeekPanel]);
      for (final MapEntry(:key, :value) in slotCatalog.entries) {
        expect(value.key, key);
      }
-@@ -60,7 +60,7 @@ void main() {
+@@ -19,7 +19,11 @@ void main() {
+     // key / kind / scope / replaceRisk only. A DSH bump brings a new extract.
+     final file = File('test/plugins/seams/fixtures/slot-catalog-$slotCatalogRelease.json');
+     final rows = (jsonDecode(file.readAsStringSync()) as List).cast<Map<String, Object?>>();
+-    expect(rows.length, 109);
++    expect(rows.length, 152);
++    expect(
++      rows.map((row) => row['key']).toSet(),
++      slotCatalog.values.where((info) => !info.synthetic).map((info) => info.key).toSet(),
++    );
+     for (final row in rows) {
+       final info = slotInfo(row['key']! as String)!;
+       expect(info.kind.name, row['kind']);
+@@ -29,9 +33,62 @@ void main() {
+         _ => SlotScope.root,
+       });
+       expect(info.replacesShippedUi, row['replaceRisk'] == 'shadows-shipped-ui', reason: info.key);
++      expect(info.wrapsOwnerContent, row['replaceRisk'] == 'wraps-owner-content', reason: info.key);
+     }
+   });
+ 
++  test('older remote hosts retain their removed owner without adding it to the current catalog', () {
++    final old = (jsonDecode(
++      File('test/plugins/seams/fixtures/slot-catalog-0.2.2-rc.1.json').readAsStringSync(),
++    ) as List).cast<Map<String, Object?>>();
++    expect(old.map((row) => row['key']).where((key) => !slotCatalog.containsKey(key)), [Slots.settingsPluginsTab]);
++    final info = slotInfo(Slots.settingsPluginsTab)!;
++    expect(info.kind, SlotKind.list);
++    expect(info.scope, SlotScope.root);
++    expect(info.policy, SeatPolicy.p1MaskedPage);
++    expect(info.synthetic, isFalse);
++    expect(slotInfo('unknown.remote.slot'), isNull);
++  });
++
++  test('owner-wrapping slots keep their risk and do not acquire native islands', () {
++    final wrappers = slotCatalog.values.where((info) => info.kind == SlotKind.hoc);
++    expect(wrappers.map((info) => info.key).toSet(), {
++      'conversation.chat.markdown.fence',
++      'conversation.hero.frame',
++      'sidebar.session.action',
++    });
++    for (final info in wrappers) {
++      expect(info.wrapsOwnerContent, isTrue, reason: info.key);
++      expect(info.replacesShippedUi, isFalse, reason: info.key);
++      expect(info.policy, SeatPolicy.other, reason: info.key);
++      expect(info.policy.islands, isEmpty, reason: info.key);
++      expect(Slots.seated, isNot(contains(info.key)));
++    }
++    expect(slotInfo('conversation.chat.markdown.fence')!.needsSession, isTrue);
++    expect(slotInfo('conversation.hero.frame')!.needsSession, isFalse);
++  });
++
++  test('upstream keyed replacements retain their existing seating contracts', () {
++    expect(slotInfo('conversation.chat.commandview')!.replacesShippedUi, isTrue);
++    expect(slotInfo('plugins.item.control')!.kind, SlotKind.keyed);
++    expect(slotInfo('plugins.item.control')!.scope, SlotScope.root);
++    expect(slotInfo('plugins.item.control')!.replacesShippedUi, isTrue);
++    expect(slotInfo('plugins.item.control')!.policy, SeatPolicy.other);
++    expect(Slots.seated, isNot(contains('plugins.item.control')));
++    expect(slotInfo(Slots.rowConfig)!.replacesShippedUi, isTrue);
++    expect(slotInfo(Slots.rowConfig)!.policy, SeatPolicy.p0RowConfig);
++    expect(slotInfo(Slots.pluginDetailSection)!.kind, SlotKind.list);
++  });
++
++  test('rc.4 app-cast overlay replaces shipped UI and gets no seat', () {
++    final info = slotInfo(Slots.appCastOverlay)!;
++    expect(info.kind, SlotKind.keyed);
++    expect(info.scope, SlotScope.root);
++    expect(info.replacesShippedUi, isTrue);
++    expect(info.policy, SeatPolicy.never);
++    expect(Slots.seated, isNot(contains(Slots.appCastOverlay)));
++  });
++
+   test("rc.4's three 「更多」 menus are known, seatable at most as a web entry, and get no seat", () {
+     for (final key in [Slots.headerViewsActions, Slots.panelListActions, Slots.guideActions]) {
+       final info = slotInfo(key)!;
+@@ -60,7 +117,7 @@ void main() {
        expect(of(key), SeatPriority.p1, reason: key);
      }
      expect(of(Slots.shellOverlay), SeatPriority.p2);
@@ -229685,7 +231539,7 @@ index f537df2d43483d1be40f1a615a751688da02cd04..018d2853f27b94e4abeda339dbe6fa18
      for (final key in [
        'conversation.chat.turnTail',
        'conversation.chat.assistant-actions',
-@@ -104,7 +104,7 @@ void main() {
+@@ -104,7 +161,7 @@ void main() {
      expect(seatPolicyOf(Slots.shellOverlay).optIn, isTrue);
      expect(seatPolicyOf(Slots.bundleConfig).inference, SlotInference.bundleConfig);
      expect(seatPolicyOf(Slots.rowConfig).inference, SlotInference.rowConfig);
@@ -291771,7 +293625,7 @@ index a7aa9d5f63ae51662252a1dcb1faef003bcc2c80..f52c2d9c84d3e7983e68502ef98c8ab8
  /// whose first block is `Team message from <name>:`, or the historical
  /// `team-message` source).
 diff --git a/packages/dsh_client/lib/src/client_inventory_api.dart b/packages/dsh_client/lib/src/client_inventory_api.dart
-index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa21e1a7c7 100644
+index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..49b26a107a8e4f57417646e1cac2786043525c2c 100644
 --- a/packages/dsh_client/lib/src/client_inventory_api.dart
 +++ b/packages/dsh_client/lib/src/client_inventory_api.dart
 @@ -4,8 +4,8 @@
@@ -291807,7 +293661,43 @@ index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa
  
  /// A package's cell in a slot as the bridge reported it.
  class ClientSlotOccupant {
-@@ -266,7 +266,7 @@ class BridgePackage {
+@@ -200,6 +200,7 @@ class ClientSlotOccupant {
+     this.order = 0,
+     this.label,
+     this.official = false,
++    this.active = true,
+   });
+ 
+   /// Null without a package name.
+@@ -214,6 +215,7 @@ class ClientSlotOccupant {
+       order: asInt(map['order']) ?? 0,
+       label: LocalizedText.fromJson(map['label']),
+       official: map['official'] == true,
++      active: map['active'] != false,
+     );
+   }
+ 
+@@ -228,13 +230,18 @@ class ClientSlotOccupant {
+   /// As the bridge marked it; [ClientInventory] adds its own judgement.
+   final bool official;
+ 
+-  ClientSlotOccupant copyWith({bool? official}) => ClientSlotOccupant(
++  /// This entry is the one the live page renders for its cell. Reports from
++  /// older bridges omit it; those entries keep the previous assumption.
++  final bool active;
++
++  ClientSlotOccupant copyWith({bool? official, bool? active}) => ClientSlotOccupant(
+     slot: slot,
+     package: package,
+     cell: cell,
+     order: order,
+     label: label,
+     official: official ?? this.official,
++    active: active ?? this.active,
+   );
+ }
+ 
+@@ -266,7 +273,7 @@ class BridgePackage {
    final String? pet;
  }
  
@@ -291816,7 +293706,7 @@ index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa
  class BridgeInventory {
    const BridgeInventory({
      this.version = 1,
-@@ -296,7 +296,7 @@ class BridgeInventory {
+@@ -296,7 +303,7 @@ class BridgeInventory {
                    slot: [
                      for (final o in asListOrEmpty(list))
                        if (ClientSlotOccupant.fromJson(slot, o) case final occupant?
@@ -291825,7 +293715,7 @@ index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa
                          occupant,
                    ],
              },
-@@ -470,7 +470,7 @@ class ClientInventory {
+@@ -470,7 +477,7 @@ class ClientInventory {
  }
  
  /// Ships with DSH (the `@deepseek-ai` scope), or is the app's bridge.
@@ -291834,7 +293724,7 @@ index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa
  
  // -----------------------------------------------------------------------------
  // Calls
-@@ -492,10 +492,10 @@ extension ClientInventoryApi on DshClient {
+@@ -492,10 +499,10 @@ extension ClientInventoryApi on DshClient {
      return parseWebBootGraph(response.text);
    }
  
@@ -291847,7 +293737,7 @@ index 08d916d3bb889aa786a033b72c4f2e7e37b23b6c..0c9139b33d78228bf3a2faba1041bafa
    /// Other failures throw like [readWebBoot], or [DshProtocolException] when
    /// the body is not an inventory. Successful reads need no negotiation.
    Future<BridgeInventory?> readBridgeInventory({Duration timeout = const Duration(seconds: 10)}) async {
-@@ -512,7 +512,7 @@ extension ClientInventoryApi on DshClient {
+@@ -512,7 +519,7 @@ extension ClientInventoryApi on DshClient {
            {'path': bridgeInventoryPath, 'status': 404},
          );
        }
@@ -296139,7 +298029,7 @@ index ee9054766af9571c4b03994c0430fcbe827c1113..a85a74c47cddc39625123c8fb5949220
    });
  
 diff --git a/packages/dsh_client/test/client_inventory_api_test.dart b/packages/dsh_client/test/client_inventory_api_test.dart
-index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a680e388cd 100644
+index 928e0af535821c04a28f7400aae7fc2f75df1eae..523aaa063bf99564cdf297b607a7164ea0fe9392 100644
 --- a/packages/dsh_client/test/client_inventory_api_test.dart
 +++ b/packages/dsh_client/test/client_inventory_api_test.dart
 @@ -100,7 +100,7 @@ const _bridge = {
@@ -296151,7 +298041,28 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        {'cell': 'nameless'},
      ],
      'conversation.input.dock': [
-@@ -276,7 +276,7 @@ void main() {
+@@ -221,6 +221,20 @@ void main() {
+       expect(BridgeInventory.fromJson(null), isNull);
+     });
+ 
++    test('occupant active defaults true; false stays false', () {
++      final inventory = BridgeInventory.fromJson({
++        'bootRev': 'g1',
++        'slots': {
++          'tool.view.cordis': [
++            {'package': 'dyn/weather', 'cell': 'weather.weather@2', 'order': 0, 'active': true},
++            {'package': 'dyn/weather', 'cell': 'weather.weather@1', 'order': 1, 'active': false},
++            {'package': 'old-bridge', 'cell': 'old'},
++          ],
++        },
++      })!;
++      expect(inventory.slots!['tool.view.cordis']!.map((o) => o.active), [true, false, true]);
++    });
++
+     test('reads the bridge freshness signal independently of the reported boot rev', () {
+       final inventory = BridgeInventory.fromJson({
+         ..._bridge,
+@@ -276,7 +290,7 @@ void main() {
        expect(inventory.packages.keys.last, '@deepseek-ai/dsh-client-ui-chat');
        expect(inventory.isOfficial('@deepseek-ai/dsh-experimental-session-search'), isTrue);
        expect(inventory.isOfficial('dsh-cost-meter'), isFalse);
@@ -296160,7 +298071,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        expect(inventory.isOfficial('@deepseek-ai/never-heard-of'), isTrue);
        expect(inventory.slots, isNull);
      });
-@@ -468,7 +468,7 @@ void main() {
+@@ -468,7 +482,7 @@ void main() {
        host.bridgeBody = '<html>not found</html>';
        host.requests.clear();
        expect(await client.readBridgeInventory(), isNull);
@@ -296169,7 +298080,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        for (final capabilities in [
          <String>[],
          ['future-capability'],
-@@ -485,7 +485,7 @@ void main() {
+@@ -485,7 +499,7 @@ void main() {
          } else {
            expect(await client.readBridgeInventory(), isNull);
          }
@@ -296178,7 +298089,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
          expect(host.requests.every((r) => r.cookie?.contains(_FakeHost.cookieName) ?? false), isTrue);
          expect(host.requests.every((r) => r.query.isEmpty), isTrue);
        }
-@@ -497,7 +497,7 @@ void main() {
+@@ -497,7 +511,7 @@ void main() {
          host.capabilitiesStatus = status;
          await expectLater(
            client.readBridgeInventory(),
@@ -296187,7 +298098,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
          );
        }
        host.capabilitiesStatus = 404;
-@@ -506,7 +506,7 @@ void main() {
+@@ -506,7 +520,7 @@ void main() {
        });
        await expectLater(
          client.readBridgeInventory(),
@@ -296196,7 +298107,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        );
        host.capabilitiesBody = jsonEncode({
          'error': {'code': 'route-not-found', 'message': 'route missing'},
-@@ -517,7 +517,7 @@ void main() {
+@@ -517,7 +531,7 @@ void main() {
        host.capabilities = {'v': 2};
        await expectLater(
          client.readBridgeInventory(),
@@ -296205,7 +298116,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        );
        host.capabilities = {'v': 1, 'bridge': '0.4.0'};
        await expectLater(client.readBridgeInventory(), throwsA(isA<DshProtocolException>()));
-@@ -532,7 +532,7 @@ void main() {
+@@ -532,7 +546,7 @@ void main() {
        });
        host.requests.clear();
        expect((await client.readClientInventory()).tier, ClientInventoryTier.boot);
@@ -296214,7 +298125,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
      });
  
      test('combined inventory retains bridge freshness with an earlier or unavailable page', () async {
-@@ -548,7 +548,7 @@ void main() {
+@@ -548,7 +562,7 @@ void main() {
          expect(inventory.tier, ClientInventoryTier.bridge);
          expect(inventory.occupancyStale, isTrue);
          expect(host.requests.where((r) => r.path == bridgeInventoryPath).length, 1);
@@ -296223,7 +298134,7 @@ index 928e0af535821c04a28f7400aae7fc2f75df1eae..9cda0ee59849cfceaf03cb0bf49444a6
        }
        host.bridge = {
          ..._bridge,
-@@ -671,7 +671,7 @@ class _FakeHost {
+@@ -671,7 +685,7 @@ class _FakeHost {
          } else {
            response.statusCode = 404;
          }

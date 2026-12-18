@@ -30,7 +30,7 @@ paths = ['app/pubspec.yaml', 'app/l10n.yaml', 'app/lib', 'app/assets', 'app/shad
          'runtime/patches', 'tooling/build_number.py', 'tooling/check_runtime_bundle.py']
 for variant in ('main', 'debug', 'profile', 'arm64', 'geek'):
     paths.append('app/android/app/src/' + variant)
-for package in ('dartssh2', 'dsh_client', 'dsh_remote', 'dsh_tavern'):
+for package in ('dartssh2', 'dsh_client', 'dsh_remote'):
     paths.extend(f'packages/{package}/{p}' for p in ('pubspec.yaml', 'lib', 'assets', 'bin', 'LICENSE*'))
 
 def git_files(*args):

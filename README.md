@@ -6,7 +6,7 @@
 
 DSH Geek 是为 Android 构建的 **DSH（DeepSeek Harness）应用**。它不只是安卓上的 Agent 客户端，也可以直接当作 **Termux** 使用：内置终端、Bash、Node 和完整 Termux 软件源环境。
 
-当前公开主线版本：**0.1.2**（ARM64 · Android 10+）。
+当前公开主线版本：**0.1.3**（ARM64 · Android 10+）。
 
 [下载最新版](https://github.com/1069982559/DSH-Geek/releases/latest) · [适配情况](ADAPTATION.md) · [从源码构建](BUILDING.md)
 
@@ -78,6 +78,8 @@ DSH 是一个分层的 Agent 平台：客户端通过 HTTP + WebSocket 连接引
 | 安装 APK | 274.5 MiB（287,809,158 B） | 267.9 MiB（280,853,839 B，v73 实测） | **200.7 MiB（210,476,367 B）** |
 | 独立 Node 启动中位数 | 93 ms（10 次） | 276 ms（10 次） | **258 ms（15 次）** |
 
+DSH Geek 0.1.3 移除部分上游代码：移除伙伴小屋、轻量伙伴、酒馆及其入口、资源与依赖，保留语音通话与朗读；输入框下方改为左侧模型选择、居中会话权限、右侧上下文占用环。
+
 DSH Geek 0.1.2 相对 DSH Go 2.0.0：常驻进程减半，前台空闲 CPU 低约 98.4%，run-long 总 PSS 低约 1.9%，run-stack 45 秒总 PSS 低约 23.4%，按 HOME 后台 PSS 低约 8.1%、后台 CPU 低约 95%，单 APK 小 26.9%。冷启到端口就绪仍慢约 2.8 秒（16.95 s vs 14.12 s），独立 Node 启动仍慢于 Go（258 ms vs 93 ms），但较 0.1.1 的 276 ms 改善。相对 0.1.1，0.1.2 的前台空闲 CPU 由 1.19% 降至 0.032%，APK 较表中 v73 实测包缩小 25.1%（较 0.1.1 正式发布包 402,812,309 B 缩小 47.7%）。原始记录见 `archive/receipts/v73-geek-vs-go.txt`、`v76-b10-device.txt`、`v88-perf-table-0.1.2.txt`。
 
 ### 历史 Node 运行时基准（v73；Geek 0.1.1 / Go 2.0.0）
@@ -93,9 +95,9 @@ DSH Geek 0.1.2 相对 DSH Go 2.0.0：常驻进程减半，前台空闲 CPU 低�
 
 ## 下载与安装
 
-- 当前版本：**0.1.2**
+- 当前版本：**0.1.3**
 - 平台：**Android 10+（API 29+）**，**arm64-v8a**
-- Release 文件：`dsh-geek-0.1.2-arm64.apk`、`SHA256SUMS`、`update.json`
+- Release 文件：`dsh-geek-0.1.3-arm64.apk`、`SHA256SUMS`、`update.json`
 - 首次启动需要联网完成 Termux 软件源和运行时的首次准备。
 - 再次强调：**安装前请先卸载官方 Termux 并备份其数据**；DSH Geek 与官方 Termux 不能共存。
 

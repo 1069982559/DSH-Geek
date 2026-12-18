@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '71')
-    root.set(NS+'versionName', '0.1.1')
+    root.set(NS+'versionCode', '72')
+    root.set(NS+'versionName', '0.1.2')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -131,10 +131,14 @@ def build(w, host):
     sp.run(['clang', '--target=aarch64-linux-android29', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
             '-fPIE', '-pie', ROOT/'provision/supervisor.c', '-o', supervisor], check=True)
     apk, aligned, signed = (w/name for name in ['unsigned.apk', 'aligned.apk', 'signed.apk'])
+    with ZipFile(GEEK) as g:
+        (w/'libapp.so').write_bytes(g.read('lib/arm64-v8a/libapp.so'))
+    sp.run([os.environ.get('LLVM_STRIP', 'llvm-strip'), '--strip-all', str(w/'libapp.so')], check=True)
     # Preserve the donor ZIP payloads without recompressing hundreds of MB of
     # native libraries. zipalign rebuilds offsets after the surgical replacement.
     shutil.copyfile(GEEK, apk)
     sp.run(['zip', '-q', '-d', apk, 'AndroidManifest.xml', 'resources.arsc', 'classes2.dex',
+             'lib/arm64-v8a/libapp.so',
              'assets/bionic/engine.zip',
              'assets/termux-engine.js',
             'assets/flutter_assets/assets/pets/*',
@@ -172,6 +176,7 @@ def build(w, host):
             z.writestr(ZipInfo(name), data, compress)
         for path, data in replace_icons.items():
             z.writestr(ZipInfo(path), data, ZIP_DEFLATED)
+        z.write(w/'libapp.so', 'lib/arm64-v8a/libapp.so', ZIP_DEFLATED, compresslevel=9)
         for lib in ('libtermux.so', 'libtermux-bootstrap.so'):
             name = 'lib/arm64-v8a/'+lib
             z.writestr(ZipInfo(name), t.read(name), ZIP_DEFLATED, compresslevel=1)
@@ -211,7 +216,7 @@ def build(w, host):
         helper = helper.replace(old, old[:-2] + b", ...launchEnv },")
         # The helper's Android attachment publication preload is pinned to one engine build.
         for old, new in [
-            (b"require(cli + '/package.json').version !== '0.2.2-rc.5-termux.1'", b"require(cli + '/package.json').version !== '0.3.0-rc.2-termux.3'"),
+            (b"require(cli + '/package.json').version !== '0.2.2-rc.5-termux.1'", b"require(cli + '/package.json').version !== '0.3.0-rc.2-termux.7'"),
             (b"require(pkg + '/package.json').version !== '0.2.2-rc.5'", b"require(pkg + '/package.json').version !== '0.3.0-rc.2'"),
             (b"'ff717f87226b59d6224aff67796b43d5fd72b98d0e74fa91a952affaf3285f9d'", b"'8eae0130e2c3f36352f3ce1aaeaed49c04886d9f77528d399612eafb06108fa9'"),
         ]:
@@ -244,9 +249,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='71'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='72'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'dsh-geek-0.1.1-arm64.apk'
+    dest = OUT/'dsh-geek-0.1.2-arm64.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -256,10 +261,10 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, 'b40ed610e2a344ed777098344615e5b87af35ccc718b7daa0c73f9af25a346c5')
+    check(GEEK, '2d20d03a402fe75f0fc87da3a02d97daabcd4ce5442fd49110a920c7e0de97ee')
     check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
-    check(ARTIFACTS/'dsh.tgz', 'f37d8ba33d1e4b468450cdc861f058f46bfbc3a464a59ee35a4863d9b1774342')
-    check(MERGED, '291891c6a0d3528154d693e88479c16a87d1f7deb68c84e45c7a7cc81f79cbe8')
+    check(ARTIFACTS/'dsh.tgz', 'e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22')
+    check(MERGED, '4befe92ba3594dd53e81312157cdfb7b47c3698d94e480cf398cce27324d8a48')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

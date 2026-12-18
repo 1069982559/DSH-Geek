@@ -1,0 +1,26 @@
+Geek other-item checks after watcher fix — 2026-12-17 (test1 vm14, 0.1.1+71)
+
+Watcher repo status
+- dsh-termux working tree updated (uncommitted): scripts/patch-dsh.mjs adds client-hmr watchBundles default false and skill-filesystem poll interval 5000 ms; verify-package.mjs checks both; PATCHES.md items 13-14.
+- test1 engine files restored to originals after validation; dsh.sha unchanged.
+
+Flutter tests (dsh-geek worktree; all passed)
+- app/test/performance/refresh_rate_test.dart: 25 passed (A03)
+- app/test/fx/gooey/liquid_widget_test.dart: 14 passed (A04)
+- app/test/wallpaper/wallpaper_render_test.dart: 17 passed (A05)
+- app/test/companion/companion_background_test.dart: 2 passed (A09)
+- app/test/plugins/market_official_cache_test.dart: 12 passed (A10)
+- app/test/runtime/android_background_turns_test.dart: 2 passed (A01/A02)
+- app/test/runtime/native_host_carrier_test.dart: 4 passed (B10)
+- packages/dsh_remote/test/control_lease_test.dart: 4 passed (A07)
+- packages/dsh_remote/test/control_socket_break_test.dart: 3 passed (A08)
+
+B07 profile idempotence probe
+- 3 cold app launches: all 8 installed profile files retained size/mtime; only engine-owned profile root cordis.yml changed mtime (223 B) on each run. No provision rewrite of embedded profile assets observed.
+- Cleaned temporary index.js.real backup.
+
+B09 Node prototype on real App (not integrated)
+- Replacing /usr/bin/node with node-b09-snap-cache (sha d0c2d782…) requires LD_LIBRARY_PATH=$PREFIX/lib and a wrapper; native host env currently lacks LD_LIBRARY_PATH.
+- Warm launch (second launch, compile cache hit): engine module 2.94 s vs original 3.97 s; apply 3.95 vs 5.37; ready 5.42 vs 7.18; host wait_token 5.51 vs 7.30 s; first_rpc 6.29 vs 8.30 s (~1.8-2.0 s faster).
+- Cold compile-cache launch: original node wait_token 8.36 s / first_rpc 9.79 s / flush 120.9 ms; B09 wait_token 9.71 s / first_rpc 10.58 s / flush 199.6 ms (~1.3-1.4 s slower on first run).
+- Binary is 71 MB vs original 44 MB; needs stripping/LD_LIBRARY_PATH packaging plus first-run cache decision before release. Restored original node sha 112f8320… afterwards.

@@ -1,0 +1,26 @@
+B04 extended engine payload pruning — dsh-termux termux.5 (2026-12-18)
+========================================================================
+Change:
+- scripts/prune-package.sh removes *.map, *.d.ts, *.d.mts, *.d.cts, *.ts, *.tsx,
+  *.mts, *.cts from node_modules and removes root package docs/.
+- scripts/verify-package.mjs asserts representative removed files and docs/ absent.
+- Runtime JavaScript entry points, native modules and licenses unchanged.
+- Runtime JS references scan: no runtime main/module/import/require entry points
+  referenced deleted .ts files; only type-only paths remained.
+- dsh-termux commit 8550a73 pushed; release v0.3.0-rc.2-termux.5 published.
+  Asset: dsh-termux-0.3.0-rc.2-termux.5.tgz 52,685,412 B,
+  sha256 5d3dfb7187feef8de055d998c350d2f83e906a4be32375de21e43fa98e47671a
+  (previous termux.4: 103,815,525 B; -51,130,113 B / -49.2%).
+- Build host RK arm64 NDK r31-beta1; verify-package passed; all native .node aarch64 NDK r31.
+
+DSH-Geek-single updated to EXPECTED_ENGINE 0.3.0-rc.2-termux.5 / sha above; rebuilt APK:
+- APK: 229,662,031 B (219.0 MiB), sha256 0fccced46b363ac4476935c39d21a37fd9eb88e4d18453866134f89ce9104671
+  vs previous 280,788,303 B: -51,126,272 B (-18.2%); vs DSH Go 287,809,158 B: -58,147,127 B.
+- test1 install -r over termux.4 APK; Provision upgraded engine to 0.3.0-rc.2-termux.5
+  (setup 16.6 s, engine ready 8.213 s, first_rpc 9.461 s on cache-miss launch).
+- watcher markers confirmed (watchBundles x2, DEFAULT_WATCH_POLL_INTERVAL_MS=5000).
+- Native module smoke via engine node: koffi OK, node-pty OK, node-addon-require-builtin OK,
+  node:sqlite DatabaseSync function.
+- run-long after prune: ready_since_launch 16,522 ms; idle 2 ticks / 61,905 ms = 0.032%;
+  end PSS App 336,416 + Node 182,928 = 519,344 kB (507.17 MiB), 2 processes.
+- Raw archived RK /tmp/bench-results/v82-prune.tar.gz.

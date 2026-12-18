@@ -6,7 +6,7 @@
 
 DSH Geek is a **DSH (DeepSeek Harness) application built for Android**. It is not just an Android agent client — it can also be used directly as **Termux**, with a built-in terminal, Bash, Node, and the full Termux package ecosystem.
 
-Current public mainline version: **0.1.1** (ARM64 · Android 10+).
+Current public mainline version: **0.1.2** (ARM64 · Android 10+).
 
 [Download latest](https://github.com/1069982559/DSH-Geek/releases/latest) · [Adaptation status](ADAPTATION.md) · [Build from source](BUILDING.md)
 
@@ -62,9 +62,9 @@ DSH is a layered agent platform: clients connect to the engine over HTTP + WebSo
 
 ## Performance and resource usage
 
-The following comparison uses the same test1 device (Android 15 arm64) and the same benchmark scripts for DSH Geek 0.1.1 (`dsh-termux 0.3.0-rc.2-termux.3`, Node 24.24.0) and DSH Go 2.0.0 (Node 24.22.3):
+The following preserves the historical benchmark on test1 (Android 15 arm64) using the same scripts for DSH Geek 0.1.1 (`dsh-termux 0.3.0-rc.2-termux.3`, Node 24.24.0) and DSH Go 2.0.0 (Node 24.22.3):
 
-| Metric | DSH Go 2.0.0 | DSH Geek current |
+| Metric | DSH Go 2.0.0 | DSH Geek 0.1.1 |
 |---|---:|---:|
 | Resident processes while engine runs | 4 (app, reminder, engine Node, phone relay) | **2 (app, engine Node)** |
 | Idle CPU in 120 s foreground window | 2.01% of one core (1.91–2.11%) | **1.19% of one core (1.18–1.21%)** |
@@ -77,11 +77,13 @@ The following comparison uses the same test1 device (Android 15 arm64) and the s
 
 Building on DSH Go, DSH Geek further reduces background load and memory usage: **half the resident processes, about 40% lower foreground idle CPU, about 8% lower background memory, fewer threads/FDs and a smaller APK**. Foreground total PSS is roughly on par with Go; Go is faster at standalone Node startup and cold-start port readiness (Geek's Node cross build has snapshots and the built-in code cache disabled upstream). Raw records: `archive/receipts/v73-geek-vs-go.txt`.
 
+DSH Geek 0.1.2 upgrades to `dsh-termux 0.3.0-rc.2-termux.7`, fixes watcher polling and trims payload plus AOT debug symbols: on the same test1/scripts, idle CPU is **2 ticks / 61.812 s = 0.032% of one core**, foreground total PSS **499.4 MiB**, **2 resident processes**, APK **200.7 MiB (210,476,367 B, -47.7% vs the 0.1.1 release)**, and cold start to port ready is about **16.5–17.2 s**. Records: `archive/receipts/v85-optional-experimental-prune.txt`, `v86-aot-strip.txt`.
+
 ## Download and install
 
-- Current version: **0.1.1**
+- Current version: **0.1.2**
 - Platform: **Android 10+ (API 29+)**, **arm64-v8a**
-- Release assets: `dsh-geek-0.1.1-arm64.apk`, `SHA256SUMS`, `update.json`
+- Release assets: `dsh-geek-0.1.2-arm64.apk`, `SHA256SUMS`, `update.json`
 - Internet access is required on first launch to provision the Termux packages and runtime.
 - Again: **back up and uninstall official Termux before installing**; DSH Geek and official Termux cannot coexist.
 

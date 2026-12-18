@@ -1,0 +1,27 @@
+Node memory flags / optional plugin startup probes (2026-12-18)
+================================================================
+All on test1 engine termux.5; original /usr/bin/node or profile patch restored after each probe.
+
+Node flags (wrapper /usr/bin/node -> node.real):
+- Baseline warm direct engine: module 3,647-3,681 ms, ready 7,117-7,140 ms.
+- --optimize-for-size (first run, compile-cache invalidated by V8 flag hash):
+  module 8,533 ms, ready 14,530 ms, first_rpc 16,375 ms, flush 90.8 ms.
+  After 62 s idle Node PSS 178,106 kB (vs ~182,900 baseline, -4.8 MB), idle 2/61.9 s = 0.032%.
+- --lite-mode (first run): ready 15,700 ms (host wait_token timed out at 15.0 s), first_rpc 17,519 ms;
+  idle Node PSS 163,571 kB (-19.4 MB), total PSS 491.3 MiB, idle 2/61.9 s = 0.032%.
+  Second warm launch: module 4,963 ms, ready 10,005 ms, first_rpc 11,910 ms
+  (vs baseline ~3,650 / ~7,120 / ~8,100). Startup penalty too large; not adopted.
+- Readme/JSON etc flags no; original node sha 112f8320 restored.
+
+Optional plugin disable A/B via direct engine profile patch (orchestrator /data/local/tmp/run-patch-test.sh):
+- baseline warm: module 3,647-3,681 ms; ready 7,117-7,140 ms; first_rpc 8,104-8,151 ms.
+- A (office-kit, tool-document, skill-office, workspace-dependencies, mcp-manager,
+  action-cards, creation-recommendations, plugin-recommendations disabled):
+  module 3,390 ms; ready 6,677 ms; first_rpc 7,649 ms (single sample, not reproduced).
+- B (office group): 3,680 / 7,216 / 8,275 ms.
+- C (mcp-manager): 3,646 / 6,960 / 7,925 ms.
+- D (recommendations): 3,857 / 7,442 / 8,427 ms.
+No reliable material gain from disabling these optional rows; profile patch restored.
+Conclusion: do not adopt V8 memory flags (startup cost > memory gain) or optional-row
+disabling; next meaningful startup work would need hooking/refactoring loader module compile,
+which is higher risk. Idle CPU floor unchanged at 0.032%.

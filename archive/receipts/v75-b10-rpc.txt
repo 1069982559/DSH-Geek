@@ -1,0 +1,62 @@
+DSH Geek B10 — RPC batching, bounded backlog and local attachment references
+===========================================================================
+
+Baseline (already recorded in v72-b10-synthetic.txt):
+- 3000 stream items per-frame notify: 24.59 ms, 3000 writes, 718,890 wire bytes;
+  batches of 16/32: 5.95/3.80 ms.
+- attachment 1/10/30 MiB inline base64 wire: 1,398,205 / 13,981,117 / 41,943,141
+  bytes; 30 MiB RSS 258.5 MiB.
+
+Implementation (working tree):
+- single-apk/native-rpc/lib/index.js
+  * 12 ms stream item batching (DSH_GEEK_RPC_BATCH_MS/config override, 0 falls
+    back to per-frame), max 128 items / 256 KiB pending; first item per stream,
+    ready/waterfall/cancel/approval/user-question events, end and error flush
+    pending first and are delivered immediately in order.
+  * byte-bounded pending buffer plus stdout drain backpressure; no silent frame
+    drops; pending frames discarded explicitly on cancel/shutdown and counted.
+  * geek/metrics RPC: writes, bytes, batches, pending/peak bytes, backpressure
+    and drain counts, dropped/cancelled frames, first-item latency, attachment
+    refs/releases/fallbacks, RSS/heap.
+  * local attachment references under DSH_HOME/attachment-refs (dir 0700, files
+    0600, UUID names, 64 MiB cap, 30 s TTL, startup stale wipe, release RPC and
+    shutdown cleanup); capabilities.attachmentRefs negotiates reference use and
+    falls back to original inline base64 on unsupported client/ref failure.
+- single-apk/native-rpc/android/NativeHostProcess.kt + NativeBridge.kt
+  * bounded stdin line queue (4096 lines / 8 MiB), metrics for queued/peak/
+    written/read lines/bytes and rejected writes, nativeMetrics channel.
+- dsh-geek/app/lib/runtime/native_host_client.dart + native_host_carrier.dart
+  * client and carrier counters (lines/bytes, RPCs, batches, frames, drops,
+    streams, first-item latency, attachment modes/failures).
+  * decodes geek/stream/frames batches in order while retaining geek/stream/frame.
+  * local ref validation: exact UUID/path under private attachment-refs root,
+    regular non-symlink file, resolved path inside root, size cap, expiry,
+    SHA-256 digest and byte-size match; deletes file and sends release notify;
+    original inline base64 path remains supported.
+
+Verification:
+- Node harness (stub gateway, real index.js module):
+  * 200-item stream with approval/cancel markers: order exact, 4 batches, 201
+    frames sent, first item 2.5–3.6 ms, peak pending 10,012 B, 0 dropped.
+  * backpressure (400 x 4096 B, paused stdout): all 400 items in order, 8
+    batches, peak pending 262,080 B (<=256 KiB cap + in-flight frame), 8
+    backpressure events, 7 drains, 0 dropped.
+  * attachment refs 1/10/30 MiB: 8.16/26.03/75.87 ms; response wire 422/423/423
+    bytes (ref object ~299 B) vs 1.40/13.98/41.94 MB inline; file mode 0600,
+    SHA-256 match, release deletes file.
+  * 3 concurrent refs: unique ids and matching digests; cancel closes stream;
+    SIGKILL leaves ref then restart startup-wipe removes it; DSH_GEEK_RPC_BATCH_MS=0
+    produced 21 single frames (0 batches).
+- Dart tests: flutter test --no-pub test/runtime/native_host_carrier_test.dart
+  -> 4 passed (batch decode/order + metrics, ref read/digest/release, symlink +
+  expiry rejection, inline fallback + bad digest rejection).
+- Existing speech tests: 17 passed. flutter analyze runtime files: no issues.
+- Kotlin compile/dex via single-apk build.py dex()+engine() in temp dir: passed.
+- Scope note: not yet rebuilt into the full APK / run on test1; verification is
+  against the real index.js module with stub gateway plus Dart unit tests.
+
+Fallback toggles:
+- stream batching: DSH_GEEK_RPC_BATCH_MS=0 or config streamBatchMs=0 -> old
+  per-frame geek/stream/frame notifications.
+- attachments: omit capabilities.attachmentRefs or set config attachmentRefs=false
+  -> original inline base64 path (Dart still accepts both).

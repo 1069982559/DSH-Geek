@@ -1,0 +1,18 @@
+Optional experimental plugin bundle pruning — dsh-termux termux.7 (2026-12-18)
+============================================================================
+Change:
+- scripts/prune-package.sh removes @deepseek-ai/dsh-experimental-* packages (28 bundles)
+  not referenced by active profile bundles; active bundles/JS/Android native modules/licenses kept.
+- verify-package.mjs asserts dsh-experimental-inspector absent.
+- dsh-termux commit 3ac30ce pushed; release v0.3.0-rc.2-termux.7 published:
+  payload 38,605,144 B, sha256 e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22
+  (termux.6 45,591,339 B -> -6,986,195 B / -15.3%; original termux.4 103.8 MB -> -62.8%).
+  bundled dependencies 643 -> 615.
+- Rebuilt APK: 215,579,983 B (205.6 MiB), sha256 cd795d036a8fd2fb0b1e50bccdcbbc9618e385db979d9968ae598a7c10f5b21a
+  vs termux.6 222,567,759 B (-6,987,776 B); vs v78 280,788,303 B (-65,208,320 B / -23.2%).
+- test1 install -r succeeded; Provision upgrade 11.6 s; engine ready 7.845 s, first_rpc 9.051 s cold;
+  watcher markers intact; experimental packages present = 0; koffi/node-pty/require-builtin/sqlite smoke OK.
+- run-long after prune: ready_since_launch 17.216 s; idle 2 ticks / 61.812 s = 0.032%;
+  end PSS App 329,548 + Node 181,827 = 511,375 kB (499.39 MiB), 2 procs.
+- Raw archived RK /tmp/bench-results/v87-experimental-prune.tar.gz; test1 app stopped at end.
+- Scope note: experimental bundle plugins are removed from the offline package; Geek profile bundles remain intact.

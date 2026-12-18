@@ -1,0 +1,22 @@
+Dart AOT libapp.so debug/symbol stripping (2026-12-18)
+=======================================================
+Observation: lib/arm64-v8a/libapp.so in the single APK was 68,349,400 B raw / 26,954,200 B compressed,
+with .debug_* 11.55 MB and .symtab/.strtab 4.19 MB still present. Other APK .so files had no symtab/debug.
+
+Change (single-apk/build.py):
+- Extract lib/arm64-v8a/libapp.so from GEEK APK.
+- Run llvm-strip --strip-all (override binary via LLVM_STRIP env).
+- Delete original libapp entry from copied GEEK APK; re-add stripped file with ZIP_DEFLATED level 9 before signing.
+- BUILDING.md lists llvm-strip as a build requirement.
+
+Size results:
+- libapp.so raw: 68,349,400 -> 51,839,960 B (-16,509,440 B / -24.2%).
+- APK: 215,579,983 -> 210,476,367 B (-5,103,616 B / -2.37%);
+  sha256 078f6ac56ac1dcfb7e1acb3638118179936381b7ae5b03d98ae3fc0f5ae09028.
+- Total vs v78 APK 280,788,303 B: -70,311,936 B (-25.0%).
+
+Device check (test1, pm install -r):
+- Install Success; launch logs: splash handed to app; DshLaunch first frame 464 ms, ready 989 ms;
+  no FATAL/AndroidRuntime/libapp errors.
+- engine ready 7.334 s; host wait_token 7.416 s; first_rpc 8.476 s; 2 processes (App + Node).
+- engine remains termux.7; native modules and watcher unchanged.

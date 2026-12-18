@@ -1,0 +1,49 @@
+DSH Geek 0.1.2 release build (2026-12-18)
+=========================================
+
+Changes since 0.1.1:
+- B10 native RPC bridge: 12 ms stream batching with byte cap/backpressure,
+  local attachment references with inline fallback, bounded Kotlin stdin queue
+  and counters (single-apk/native-rpc/lib/index.js, NativeBridge.kt,
+  NativeHostProcess.kt; Dart counters/tests in source tree).
+- Engine dsh-termux 0.3.0-rc.2-termux.7 (38,605,144 B, sha256
+  e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22):
+  watcher fix (HMR watchBundles=false, skill poll 5000 ms), termux.5-7 payload
+  pruning (maps/TS/declarations/docs, readmes/non-Android binaries, 28 optional
+  @deepseek-ai/dsh-experimental-* bundles); B09 private Node reverted by decision.
+- single-apk/build.py: rewrites manifest to versionCode 72 / versionName 0.1.2,
+  strips Dart AOT libapp.so with llvm-strip --strip-all, ZIP_DEFLATED level 9,
+  embeds termux.7, updates expected GEEK/MERGED digests and output filename.
+- Version bump 0.1.2+72: dsh-geek app/pubspec.yaml, app/build.gradle.kts fixed
+  DSH_APP_VERSION, full-android-build/rk-compile.sh, single-apk/build.py,
+  README.md, README.en.md, architecture SVGs.
+- export/geek.patch refreshed (172,454 lines); export/upstream-files adds
+  app/test/runtime/native_host_carrier_test.dart.
+
+Build:
+- RK host kernel with DSH_APP_VERSION=0.1.2+72:
+  app.dill 163,242,160 B, sha256
+  5340a207c502e68ade5d4392eb9feca492eb1d90c2d1ccc10e6d4e9cfdffaca9.
+- phone-aot libapp.so 68,349,408 B, sha256
+  a95011a4aab4fd291c4db7878f8ade5a8ba935791d6424b8e25731c702d45773;
+  check-aot.py passed; contains 0.1.2+72.
+- Flutter GEEK APK app-arm64-release.apk 274,109,030 B, sha256
+  2d20d03a402fe75f0fc87da3a02d97daabcd4ce5442fd49110a920c7e0de97ee.
+- Final single APK: single-apk/build/dsh-geek-0.1.2-arm64.apk
+  210,476,367 B (200.7 MiB), sha256
+  e83b7d9cf8aadc7aba8f7bcfdfe38ff57b701a430794877bde9a657f8f7c4529
+  (versionCode 72, versionName 0.1.2, minSdk 29, targetSdk 28, arm64-v8a,
+  v3 signer 7ef2f69e... verified; unzip -tq no errors).
+
+test1 validation (Android 15 arm64, in-place upgrade 0.1.1/71 -> 0.1.2/72):
+- pm install -r Success; versionCode=72 versionName=0.1.2; existing data and
+  Termux prefix preserved.
+- LauncherMist cold display 1523 ms, first frame/ready splash logs normal; tap
+  starts engine; processes App + Node (2); DshStartup first_rpc=8398.4 ms,
+  wait=253.9 ms, ok=true; no FATAL/AndroidRuntime/UnsatisfiedLinkError.
+- App force-stopped and temporary APK removed after test.
+
+Release:
+- Tag v0.1.2 on main; assets: dsh-geek-0.1.2-arm64.apk (210,476,367 B, sha
+  e83b7d9c...), SHA256SUMS, update.json; page
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.2

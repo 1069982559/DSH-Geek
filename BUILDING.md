@@ -9,7 +9,7 @@
 | `single-apk/build.py` | 组装最终 `com.termux` 单 APK：合并 Flutter 产物、Termux 终端、DirectHost/ProvisionRuntime、原生桥、运行时载荷并签名。 |
 | `single-apk/provision/` | 首次启动准备 Termux prefix、Node 与 `dsh-termux` 引擎，以及 Android 侧补丁。 |
 | `single-apk/native-rpc/` | `@dsh-geek/native-rpc` 宿主桥、`geek-native` profile 与 abwrap 沙箱。 |
-| `single-apk/artifacts/dsh.tgz` | 固定校验和的 `dsh-termux` 0.3.0-rc.2-termux.3 引擎载荷。 |
+| `single-apk/artifacts/dsh.tgz` | 固定校验和的 `dsh-termux` 0.3.0-rc.2-termux.7 引擎载荷。 |
 | `single-apk/seam.tar.gz` | 引擎启动前修复到本机路径的桥接/删除接缝。 |
 | `export/geek.patch` | 相对固定社区前端基线的完整源码补丁。 |
 | `export/make-export.sh` / `refresh-patch.py` | 导出或刷新前端源码树与补丁。 |
@@ -63,7 +63,7 @@ bash full-android-build/run prebuilt-apk
 
 ## 4. 组装并签名单 APK
 
-需要 Android 构建工具（`javac`、`d8`、`aapt2`、`apksigner`、`zipalign`）、官方 Termux donor APK、`BASELINE` 构建树及本地签名文件。`single-apk/build.py` 会核对所有输入哈希并在输出前验证包名、版本、ABI 和签名：
+需要 Android 构建工具（`javac`、`d8`、`aapt2`、`apksigner`、`zipalign`、`llvm-strip`）、官方 Termux donor APK、`BASELINE` 构建树及本地签名文件。`single-apk/build.py` 会核对所有输入哈希并在输出前验证包名、版本、ABI 和签名：
 
 ```sh
 python3 single-apk/build.py

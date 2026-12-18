@@ -1,0 +1,59 @@
+Geek watcher / stream idle-CPU A/B — 2026-12-17 (test1, vm14, 0.1.1+71, b10 APK c961c73…)
+
+Purpose
+- Attribute the Node idle CPU regression to frontend vs engine, then isolate the 6 persistent geek streams and client-HMR / skill filesystem watchers.
+- Same device scripts: /data/local/tmp/bench/run-long.sh and run-stack.sh (unchanged); raw outputs archived at RK /tmp/bench-results/v77-watcher-ab.tar.gz.
+
+Method
+- Baseline installed engine restored for control runs. Candidate engine toggles applied only to installed engine files for A/B; originals restored afterwards.
+- HMR off candidate: dsh-client-hmr/lib/index.js default poll interval 500 -> 600000 ms.
+- Skill watcher off candidate: dsh-skill-filesystem/lib/index.js resolveWatchConfig enabled -> false.
+- Stream/ RPC isolation used direct installed-engine driver /data/local/tmp/engine-streams-test.mjs (same DSH_HOME/env/profile, no Flutter UI), sending initialize then selected streams/RPCs from the app's observed startup sequence (no secrets).
+
+Device run-long (cold start, engine ready, 62 s idle window after 60 s settle)
+Variant                         ready_ms  idle_ticks/wall_ms  CPU%     App+Node PSS (MiB)  2-proc
+control (original engine)      17223     78 / 62075           1.256%   510.50              yes
+HMR poll off                   16457     35 / 61874           0.566%   500.01              yes
+skill watcher off              16206     42 / 61911           0.678%   512.69              yes
+HMR off + skill watcher off    16984      0 / 61968           0.000%   504.77              yes
+
+Device run-stack (launch, 45 s idle snapshots)
+Variant                         ready_since_launch_ms  ready_since_tap_ms  45 s App+Node PSS (MiB)
+control                         17114                  11615               502.11
+HMR poll off                    16339                  11018               515.42
+skill watcher off               17064                  11657               517.23
+HMR off + skill watcher off     16838                  11515               521.13
+(ready and PSS differences are noisy; CPU separation above is the reliable signal.)
+
+Direct installed-engine isolation (30 s samples, 5 s each; pct = ticks*10/30 s)
+- none (initialize only):              0.599% (18 ticks)
+- all 6 streams opened (no RPCs):      0.633% (19 ticks)  -> streams themselves NOT the cause
+  streams: $events, account/watch, workspace/follow, session/follow, session/control, job/list
+- RPC group {schedule/catalog, commands/list, session/projections, settings/describe}: 0.632%
+- RPC group {session/modelCatalog, skills/list, dsBot/call}: steady elevated (~1.08%)
+- session/modelCatalog alone:          0.632%
+- skills/list alone:                   1.099% (33 ticks)
+- dsBot/call alone:                    0.599%
+- skills/list with skill watcher off:  0.633% (19 ticks)
+- HMR off + initialize only:           0.000% (0 ticks)
+- HMR off + skills/list:               steady ~0.56% after first sample
+Conclusion: Node idle CPU is HMR client-bundle polling (~0.6 pp) + dsh-skill-filesystem chokidar watch started by skills/list (~0.5-0.6 pp). The 6 persistent streams add no measurable idle CPU. HMR + skill watcher off removes the entire observed regression (0 ticks in the 62 s window).
+
+Validity notes
+- Blocking geek/stream/open on the real app caused the Flutter app to busy-loop (invalid for idle measurement); those runs were discarded. The direct-engine stream test above is the valid stream isolation.
+- Original engine files restored at end: HMR sha256 613b95541e6db1bb35d78e548ffaf5c973f3619cbad9ab32299297dce6b36d8f; skill-filesystem sha256 b001247494978632a39f3e98e1d9f7c5e9635f5a0d6115d852bee4770f199e8a; sdk-protocol restored 7657 B.
+- Candidate JS diffs for re-build reference: /data/data/com.termux/files/usr/tmp/opencode/{hmr-nopoll.js,skillfs-nowatch.js,device-hmr-index.js,device-skill-filesystem-index.js}.
+
+Next build action
+- Bake equivalent config into engine source/release (HMR polling off or configurable for native single-APK; skill-filesystem watcher off/on-demand in Geek profile), then rebuild dsh.tgz/APK and repeat control vs candidate with the same two scripts.
+
+Optimal candidate implemented in dsh-termux working tree (2026-12-17)
+- scripts/patch-dsh.mjs:
+  * @deepseek-ai/dsh-client-hmr/lib/index.js: Config gains watchBundles: z.boolean().default(false); bundle poll effect returns before syncWatches/setInterval unless watchBundles is true (PluginEvents remains mounted).
+  * @deepseek-ai/dsh-skill-filesystem/lib/index.js: DEFAULT_WATCH_POLL_INTERVAL_MS 100 -> 5000. Watch remains enabled, native chokidar watchers for existing roots and cache invalidation stay active; only missing-root/ancestor watchFile polling is throttled.
+- scripts/verify-package.mjs: added three patch-marker checks; PATCHES.md items 13-14 updated.
+- Equivalent runtime candidate tested on test1:
+  * run-long: ready 16.891 s; idle 2 ticks / 61.901 s = 0.032%; App+Node PSS 344843+184732 = 517.16 MiB; 2 procs.
+  * run-stack: ready_since_launch 16.297 s; ready_since_tap 10.893 s; 45 s App+Node PSS 332274+181427 = 501.66 MiB.
+  * Direct installed engine: initialize-only 0 ticks/30 s; initialize+skills/list 0 ticks/30 s.
+- Device engine files restored to original hashes afterwards; dsh-termux repo changes are uncommitted working-tree edits (not yet committed/pushed/released).

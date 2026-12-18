@@ -4,7 +4,7 @@ umask 077
 [[ $(id -u) -ge 10000 && -d $HOME && -d $PREFIX && -d $TMPDIR ]]
 exec 3>&1 1>&2
 phase() { printf '%s\n' "$1" >&3; }
-v=0.3.0-rc.2-termux.3
+v=0.3.0-rc.2-termux.7
 dest=$PREFIX/lib/dsh-termux
 if [[ -e $dest || -L $dest ]]; then
     current=$(node -p 'try{require(process.argv[1]).name+":"+require(process.argv[1]).version}catch{""}' "$dest/package.json" 2>/dev/null || true)
@@ -67,7 +67,7 @@ if [[ -f $cache/dsh.tgz ]]; then
 else
     fetch "https://github.com/1069982559/dsh-termux/releases/download/v$v/dsh-termux-$v.tgz" dsh.tgz
 fi
-check f37d8ba33d1e4b468450cdc861f058f46bfbc3a464a59ee35a4863d9b1774342 dsh.tgz
+check e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22 dsh.tgz
 pkg=$stage/dsh
 mkdir "$pkg"
 tar -xzf dsh.tgz --no-same-owner --strip-components=1 -C "$pkg"

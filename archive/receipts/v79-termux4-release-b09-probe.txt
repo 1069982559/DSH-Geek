@@ -1,0 +1,32 @@
+DSH Geek watcher fix release (dsh-termux termux.4) and next-item B09 probe
+===========================================================================
+
+Formal build and release
+- dsh-termux commits pushed to origin/main:
+  709aa93 Throttle HMR bundle and skill watcher polling
+  92e3496 Support arm64 Linux NDK hosts and document termux.4
+- Build host: RK arm64 Linux, NDK r31-beta1 (/opt/android-ndk-r31), CMAKE_BIN=/opt/cmake/bin/cmake, Node 24.23.0.
+- build-termux.sh/build-native-addons.sh now auto-select linux-arm64 or linux-x86_64 NDK prebuilt host and set host_arch accordingly.
+- Built dsh-termux-0.3.0-rc.2-termux.4.tgz: 103,815,525 B, sha256 1b171fcddd5cda23f8c3664e057faf9413fc24c03595ba6490e1267419bbcb9a.
+- verify-package passed; native .node files report NDK r31-beta1, Android 24, aarch64.
+- GitHub release published: https://github.com/1069982559/dsh-termux/releases/tag/v0.3.0-rc.2-termux.4
+  Assets: dsh-termux-0.3.0-rc.2-termux.4.tgz, SHA256SUMS (verified asset digest).
+- DSH-Geek-single updated (local): single-apk/artifacts/dsh.tgz, ProvisionRuntime.EXPECTED_ENGINE/SHA256, build.py helper pin + artifact check, install.bash version + check.
+- Rebuilt single APK: single-apk/build/dsh-geek-0.1.1-arm64.apk, 280,788,303 B, sha256 6dea8facadef4d1aba591470683f5460badfb5b1514d1f1bd2323f2e3f76d0e2.
+
+Device validation (test1, Android 15 arm64)
+- Installed APK via pm install -r after freeing /data/local/tmp old APKs. App data preserved.
+- Provision upgraded engine to dsh-termux 0.3.0-rc.2-termux.4 (setup took ~20.9 s due apt upgrade/runtime setup, engine ready 8.139 s, first_rpc 9.347 s); cache reclaimed; watcher markers active (watchBundles x2, DEFAULT_WATCH_POLL_INTERVAL_MS=5000).
+- run-long #1: ready_since_launch 16,506 ms; idle 2 ticks / 61,963 ms = 0.032%; PSS 333,960+182,977=516,937 kB (504.82 MiB), 2 procs.
+- run-long #2: ready_since_launch 16,562 ms; idle 2 ticks / 61,860 ms = 0.032%; PSS 340,148+182,986=523,134 kB (510.87 MiB), 2 procs.
+- run-stack: ready_since_launch 16,683 ms; ready_since_tap 11,178 ms; 45 s PSS 331,350+183,449=514,799 kB (502.73 MiB), 2 procs.
+- Raw results archived at RK /tmp/bench-results/v78-final.tar.gz and /root/v78-final/.
+
+B09 stripped Node probe (next item)
+- llvm-strip --strip-unneeded node-snap-cache on RK: 71 MiB -> 53 MiB, sha256 b645ff83e6c01609baa9b0276c4c18e0c29e6fe4b27f325a885e6ee25205c436, ELF ARM aarch64 Android 24, stripped; `-v` works (v24.24.0) with LD_LIBRARY_PATH=$PREFIX/lib.
+- Installed as /usr/bin/node wrapper during test, with termux.4 compile-cache directory temporarily moved aside to force cold:
+  * cold run: engine module 3,317.9 ms, apply 4,410.6, web 5,534.5, ready 5,879.1, host wait_token 5,975 ms, first_rpc 6,783.0 ms.
+  * warm run: engine module 2,797.1 ms, ready 5,122.2, host wait_token 5,193 ms, first_rpc 5,896.2 ms.
+  * same-session original Termux node warm reference: engine module 3,796.2 ms, ready 7,082.2, host wait_token 7,145 ms, first_rpc 8,099.2 ms.
+- Result: stripped B09 is ~2.0 s faster on warm startup and still ~2.2 s faster than original on cold run; 53 MiB binary; needs LD_LIBRARY_PATH or rpath and separate private launch path so user $PREFIX/bin/node is not overwritten.
+- Test restored original Node (sha256 112f8320a4f414579934dd01d77ac2bc0988ff97a429d1452fe67f651a5cf627), removed test binary/cache backup, stopped app and node.

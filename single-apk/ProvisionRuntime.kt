@@ -14,8 +14,8 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 internal object ProvisionRuntime {
-    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.3"
-    private const val ENGINE_ARTIFACT_SHA256 = "f37d8ba33d1e4b468450cdc861f058f46bfbc3a464a59ee35a4863d9b1774342"
+    const val EXPECTED_ENGINE = "0.3.0-rc.2-termux.7"
+    private const val ENGINE_ARTIFACT_SHA256 = "e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22"
 
     private val bridgePattern = Regex("dsh-[a-z]+-bridge")
     private val deletionPattern = Regex("^dsh-[a-z]+-deletion\\.mjs$")

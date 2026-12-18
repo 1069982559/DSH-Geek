@@ -13,10 +13,24 @@ import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /** Owns one native `dsh --profile geek-native` child and its stdio JSON-RPC lines. */
 internal object NativeHostProcess {
     private const val TAG = "DshNative"
+    private const val MAX_QUEUE_LINES = 4096
+    private const val MAX_QUEUE_BYTES = 8L * 1024 * 1024
+
+    private val queuedLines = AtomicLong()
+    private val queuedBytes = AtomicLong()
+    private val peakQueuedBytes = AtomicLong()
+    private val peakQueuedLines = AtomicLong()
+    private val rejectedLines = AtomicLong()
+    private val writtenLines = AtomicLong()
+    private val writtenBytes = AtomicLong()
+    private val readLines = AtomicLong()
+    private val readBytes = AtomicLong()
+    private val emittedEvents = AtomicLong()
 
     @Volatile private var process: Process? = null
     @Volatile private var writer: Thread? = null
@@ -42,6 +56,7 @@ internal object NativeHostProcess {
 
     private fun emit(method: String, argument: Any?) {
         val channel = events ?: return
+        emittedEvents.incrementAndGet()
         main.post {
             try {
                 channel.invokeMethod(method, argument)
@@ -54,8 +69,34 @@ internal object NativeHostProcess {
     fun send(line: String): Boolean {
         val target = queue ?: return false
         if (stopped) return false
-        return target.offer(line)
+        val bytes = line.toByteArray(StandardCharsets.UTF_8).size.toLong()
+        if (queuedBytes.get() + bytes > MAX_QUEUE_BYTES) {
+            rejectedLines.incrementAndGet()
+            return false
+        }
+        if (!target.offer(line)) {
+            rejectedLines.incrementAndGet()
+            return false
+        }
+        val nowBytes = queuedBytes.addAndGet(bytes)
+        val nowLines = queuedLines.incrementAndGet()
+        peakQueuedBytes.accumulateAndGet(nowBytes, ::maxOf)
+        peakQueuedLines.accumulateAndGet(nowLines, ::maxOf)
+        return true
     }
+
+    fun metrics(): Map<String, Any> = mapOf(
+        "queuedLines" to queuedLines.get(),
+        "queuedBytes" to queuedBytes.get(),
+        "peakQueuedBytes" to peakQueuedBytes.get(),
+        "peakQueuedLines" to peakQueuedLines.get(),
+        "rejectedLines" to rejectedLines.get(),
+        "writtenLines" to writtenLines.get(),
+        "writtenBytes" to writtenBytes.get(),
+        "readLines" to readLines.get(),
+        "readBytes" to readBytes.get(),
+        "emittedEvents" to emittedEvents.get(),
+    )
 
     fun logs(): List<String> = synchronized(this) { logs.toList() }
 
@@ -63,6 +104,8 @@ internal object NativeHostProcess {
         stopped = true
         queue?.clear()
         queue?.offer("")
+        queuedLines.set(0)
+        queuedBytes.set(0)
         val current = process
         process = null
         current?.let {
@@ -81,6 +124,16 @@ internal object NativeHostProcess {
         NativeTerminal.setContext(context)
         stop()
         stopped = false
+        queuedLines.set(0)
+        queuedBytes.set(0)
+        peakQueuedBytes.set(0)
+        peakQueuedLines.set(0)
+        rejectedLines.set(0)
+        writtenLines.set(0)
+        writtenBytes.set(0)
+        readLines.set(0)
+        readBytes.set(0)
+        emittedEvents.set(0)
         val startupBegin = SystemClock.elapsedRealtime()
         ProvisionRuntime.prepare(context) { builder -> builder.start() }
         val startupPrepared = SystemClock.elapsedRealtime()
@@ -126,7 +179,7 @@ internal object NativeHostProcess {
         val startupSpawned = SystemClock.elapsedRealtime()
         Log.i("DshStartup", "host prepare=${startupPrepared - startupBegin}ms spawn=${startupSpawned - startupPrepared}ms")
         process = child
-        val outQueue = LinkedBlockingQueue<String>()
+        val outQueue = LinkedBlockingQueue<String>(MAX_QUEUE_LINES)
         queue = outQueue
         writer = Thread({
             try {
@@ -134,9 +187,14 @@ internal object NativeHostProcess {
                     while (true) {
                         val line = outQueue.take()
                         if (line.isEmpty() && stopped) break
+                        val lineBytes = line.toByteArray(StandardCharsets.UTF_8).size.toLong()
+                        queuedBytes.updateAndGet { (it - lineBytes).coerceAtLeast(0) }
+                        queuedLines.updateAndGet { (it - 1).coerceAtLeast(0) }
                         output.write(line)
                         output.write("\n")
                         output.flush()
+                        writtenLines.incrementAndGet()
+                        writtenBytes.addAndGet(lineBytes + 1)
                     }
                 }
             } catch (_: Exception) {
@@ -147,7 +205,11 @@ internal object NativeHostProcess {
             try {
                 BufferedReader(InputStreamReader(child.inputStream, StandardCharsets.UTF_8)).useLines { lines ->
                     lines.forEach { line ->
-                        if (line.isNotEmpty()) emit("line", line)
+                        if (line.isNotEmpty()) {
+                            readLines.incrementAndGet()
+                            readBytes.addAndGet(line.toByteArray(StandardCharsets.UTF_8).size.toLong() + 1)
+                            emit("line", line)
+                        }
                     }
                 }
             } catch (_: Exception) {

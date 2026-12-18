@@ -1090,7 +1090,7 @@ index 5ede45f90a09826378313db09dae13b419b358cd..daad5b6b04a1ffdfa3c4f1256745b85c
  
  构建、测试和许可见仓库根目录的 [README.md](../README.md)。
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..079e519383681712432b8bb98fcd6e8cbeec2e45 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..c462d7b9fd121938a7f10b315948d6cd16aaabbd 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -1129,7 +1129,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..079e519383681712432b8bb98fcd6e8c
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.1+71",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.2+72",
 +        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
 +        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
@@ -49098,14 +49098,16 @@ index e9b28e5afb21790218c668c2390ae36c3061d712..530dce73b78dd6b4ef9c481c0261d580
        if (root != null && root.startsWith('/')) _root = root;
 diff --git a/app/lib/runtime/native_host_carrier.dart b/app/lib/runtime/native_host_carrier.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337fe542de6
+index 0000000000000000000000000000000000000000..28e04bf3795ec43d1159dcb68ada66219e941a04
 --- /dev/null
 +++ b/app/lib/runtime/native_host_carrier.dart
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,453 @@
 +import 'dart:async';
 +import 'dart:convert';
++import 'dart:io';
 +import 'dart:typed_data';
 +
++import 'package:crypto/crypto.dart';
 +import 'package:dsh_client/dsh_client.dart';
 +
 +import 'native_host_client.dart';
@@ -49116,19 +49118,46 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +/// the same gateway dispatch through `geek/rpc` and `geek/stream/*`; the
 +/// existing DshRpc/DshMux/DshClient stack is unchanged.
 +class NativeHostCarrier extends DshCarrier {
-+  NativeHostCarrier({NativeHostClient? client}) : _client = client ?? NativeHostClient() {
++  NativeHostCarrier({NativeHostClient? client, String attachmentRefRoot = _defaultAttachmentRefRoot})
++    : _client = client ?? NativeHostClient(),
++      _attachmentRefRoot = attachmentRefRoot {
 +    _lineSub = _client.lines.listen(_onLine);
 +    _exitSub = _client.exits.listen(_onExit);
 +  }
 +
 +  final NativeHostClient _client;
++  final String _attachmentRefRoot;
 +  late final StreamSubscription<String> _lineSub;
 +  late final StreamSubscription<int> _exitSub;
++  static const _defaultAttachmentRefRoot = '/data/data/com.termux/files/home/.local/share/dsh-geek/engine/attachment-refs';
++  static const _attachmentRefLimit = 64 * 1024 * 1024;
++  static final _attachmentIdPattern = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 +  final Map<int, Completer<Object?>> _pending = {};
 +  int _nextId = 1;
 +  Future<void>? _initializing;
 +  bool _closed = false;
 +  _NativeLink? _link;
++  final Map<String, Object?> _metrics = {
++    'rpcSent': 0,
++    'rpcBytesOut': 0,
++    'notificationsSent': 0,
++    'notificationBytesOut': 0,
++    'linesIn': 0,
++    'bytesIn': 0,
++    'frameBatches': 0,
++    'framesReceived': 0,
++    'frameDrops': 0,
++    'streamsOpened': 0,
++    'streamCancels': 0,
++    'firstItemLatencyMs': null,
++    'attachmentsInline': 0,
++    'attachmentInlineBytes': 0,
++    'attachmentsRef': 0,
++    'attachmentRefBytes': 0,
++    'attachmentRefFailures': 0,
++  };
++
++  Map<String, Object?> get metrics => Map.unmodifiable({..._metrics, 'client': _client.metrics});
 +
 +  @override
 +  String get kind => 'native';
@@ -49142,7 +49171,15 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +  @override
 +  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
 +    await _ensureInitialized();
-+    final result = await _rpc('geek/rpc', {'endpoint': endpoint, 'args': args}, timeout: timeout);
++    final result = await _rpc(
++      'geek/rpc',
++      {
++        'endpoint': endpoint,
++        'args': args,
++        'capabilities': const {'attachmentRefs': true},
++      },
++      timeout: timeout,
++    );
 +    if (result is! Map) {
 +      throw DshProtocolException('$endpoint: native RPC result is not an object');
 +    }
@@ -49150,7 +49187,7 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +      var value = _decodeBytes(result['value']);
 +      final attachments = result['attachments'];
 +      if (attachments is List && attachments.isNotEmpty) {
-+        value = _applyAttachments(value, attachments);
++        value = await _applyAttachments(value, attachments, this);
 +      }
 +      return RpcOk(value);
 +    }
@@ -49198,6 +49235,8 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +    _pending[id] = completer;
 +    final future = completer.future;
 +    final encoded = jsonEncode({'jsonrpc': '2.0', 'id': id, 'method': method, 'params': params});
++    _metrics['rpcSent'] = (_metrics['rpcSent']! as int) + 1;
++    _metrics['rpcBytesOut'] = (_metrics['rpcBytesOut']! as int) + utf8.encode(encoded).length + 1;
 +    unawaited(
 +      _client.sendLine(encoded).catchError((Object error, StackTrace stack) {
 +        if (_pending.remove(id) != null && !completer.isCompleted) {
@@ -49218,10 +49257,18 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +  void _notify(String method, Map<String, Object?> params) {
 +    if (_closed) return;
 +    final encoded = jsonEncode({'jsonrpc': '2.0', 'method': method, 'params': params});
++    _metrics['notificationsSent'] = (_metrics['notificationsSent']! as int) + 1;
++    _metrics['notificationBytesOut'] = (_metrics['notificationBytesOut']! as int) + utf8.encode(encoded).length + 1;
 +    unawaited(_client.sendLine(encoded).catchError((_) {}));
 +  }
 +
++  void _bump(String key, [int delta = 1]) {
++    _metrics[key] = (_metrics[key]! as int) + delta;
++  }
++
 +  void _onLine(String line) {
++    _bump('linesIn');
++    _bump('bytesIn', utf8.encode(line).length + 1);
 +    Object? decoded;
 +    try {
 +      decoded = jsonDecode(line);
@@ -49241,21 +49288,41 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +      }
 +      return;
 +    }
-+    if (decoded['method'] == 'geek/stream/frame') {
++    final method = decoded['method'];
++    if (method == 'geek/stream/frame') {
 +      final params = decoded['params'];
 +      if (params is! Map) return;
-+      final link = _link;
-+      if (link == null || link._closed) return;
-+      final streamId = params['streamId'];
-+      if (streamId is! String) return;
-+      switch (params['type']) {
-+        case 'item':
-+          link._emit({'type': 'item', 'streamId': streamId, 'value': _decodeBytes(params['value'])});
-+        case 'end':
-+          link._emit({'type': 'end', 'streamId': streamId});
-+        case 'error':
-+          link._emit({'type': 'error', 'streamId': streamId, 'error': _decodeBytes(params['error'])});
++      _dispatchStreamFrame(params.cast<String, Object?>());
++    } else if (method == 'geek/stream/frames') {
++      final params = decoded['params'];
++      final frames = params is Map ? params['frames'] : null;
++      if (frames is! List) return;
++      _bump('frameBatches');
++      for (final frame in frames) {
++        if (frame is Map) _dispatchStreamFrame(frame.cast<String, Object?>());
 +      }
++    }
++  }
++
++  void _dispatchStreamFrame(Map<String, Object?> params) {
++    final streamId = params['streamId'];
++    if (streamId is! String) return;
++    final link = _link;
++    if (link == null || link._closed) {
++      _bump('frameDrops');
++      return;
++    }
++    final type = params['type'];
++    if (type == 'item') {
++      _bump('framesReceived');
++      link._emit({'type': 'item', 'streamId': streamId, 'value': _decodeBytes(params['value'])});
++      link._noteItem(streamId);
++    } else if (type == 'end') {
++      _bump('framesReceived');
++      link._emit({'type': 'end', 'streamId': streamId});
++    } else if (type == 'error') {
++      _bump('framesReceived');
++      link._emit({'type': 'error', 'streamId': streamId, 'error': _decodeBytes(params['error'])});
 +    }
 +  }
 +
@@ -49304,6 +49371,17 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +    _onLost?.call(failure, cause);
 +  }
 +
++  final Map<String, int> _openedAt = {};
++  final Set<String> _firstItemSeen = {};
++
++  void _noteItem(String streamId) {
++    if (!_firstItemSeen.add(streamId)) return;
++    final opened = _openedAt[streamId];
++    if (opened == null) return;
++    final elapsed = DateTime.now().microsecondsSinceEpoch - opened;
++    _carrier._metrics['firstItemLatencyMs'] = elapsed / 1000.0;
++  }
++
 +  void _closeRequested() {
 +    _closed = true;
 +  }
@@ -49317,6 +49395,9 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +  @override
 +  void open(String streamId, String endpoint, Map<String, Object?> payload) {
 +    if (_closed) return;
++    _openedAt[streamId] = DateTime.now().microsecondsSinceEpoch;
++    _firstItemSeen.remove(streamId);
++    _carrier._bump('streamsOpened');
 +    unawaited(
 +      _carrier
 +          ._rpc('geek/stream/open', {'streamId': streamId, 'endpoint': endpoint, 'payload': payload})
@@ -49351,6 +49432,7 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +
 +  @override
 +  void cancel(String streamId) {
++    _carrier._bump('streamCancels');
 +    _carrier._notify('geek/stream/cancel', {'streamId': streamId});
 +  }
 +
@@ -49373,14 +49455,31 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +  return value;
 +}
 +
-+Object? _applyAttachments(Object? value, List<Object?> attachments) {
++Future<Object?> _applyAttachments(Object? value, List<Object?> attachments, NativeHostCarrier carrier) async {
 +  var root = value;
 +  for (final attachment in attachments) {
 +    if (attachment is! Map) continue;
 +    final path = attachment['path'];
-+    final data = attachment['data'];
-+    if (path is! List || data is! String) continue;
-+    final bytes = Uint8List.fromList(base64Decode(data));
++    if (path is! List) continue;
++    Uint8List? bytes;
++    final ref = attachment['ref'];
++    if (ref is Map) {
++      try {
++        bytes = await _readAttachmentRef(ref, carrier._attachmentRefRoot);
++      } catch (_) {
++        carrier._bump('attachmentRefFailures');
++        rethrow;
++      }
++      carrier._bump('attachmentsRef');
++      carrier._bump('attachmentRefBytes', bytes.length);
++      final id = ref['id'];
++      if (id is String) carrier._notify('geek/attachment/release', {'id': id});
++    } else if (attachment['data'] is String) {
++      bytes = Uint8List.fromList(base64Decode(attachment['data']! as String));
++      carrier._bump('attachmentsInline');
++      carrier._bump('attachmentInlineBytes', bytes.length);
++    }
++    if (bytes == null) continue;
 +    if (path.isEmpty) {
 +      root = bytes;
 +      continue;
@@ -49407,13 +49506,63 @@ index 0000000000000000000000000000000000000000..f97df27dc3da2cc84845194311904337
 +  }
 +  return root;
 +}
++
++Future<Uint8List> _readAttachmentRef(Map ref, String rootPath) async {
++  final id = ref['id'];
++  final path = ref['path'];
++  final digest = ref['sha256'];
++  final expectedSize = ref['size'];
++  final expiresAt = ref['expiresAt'];
++  if (id is! String || !NativeHostCarrier._attachmentIdPattern.hasMatch(id) || path is! String || digest is! String) {
++    throw const DshProtocolException('invalid attachment reference');
++  }
++  if (expiresAt is int && DateTime.now().millisecondsSinceEpoch > expiresAt) {
++    throw const DshProtocolException('attachment reference expired');
++  }
++  if (path != '$rootPath/$id.bin') {
++    throw const DshProtocolException('attachment reference escaped its directory');
++  }
++  final type = FileSystemEntity.typeSync(path, followLinks: false);
++  if (type != FileSystemEntityType.file) {
++    throw const DshProtocolException('attachment reference is not a regular file');
++  }
++  final root = Directory(rootPath);
++  if (!root.existsSync()) {
++    throw const DshProtocolException('attachment reference directory is unavailable');
++  }
++  final rootReal = root.resolveSymbolicLinksSync();
++  final fileReal = File(path).resolveSymbolicLinksSync();
++  if (!fileReal.startsWith('$rootReal${Platform.pathSeparator}')) {
++    throw const DshProtocolException('attachment reference resolved outside its directory');
++  }
++  final file = File(path);
++  final stat = await file.stat();
++  if (stat.type != FileSystemEntityType.file || stat.size > NativeHostCarrier._attachmentRefLimit) {
++    throw const DshProtocolException('attachment reference exceeds the size limit');
++  }
++  final bytes = await file.readAsBytes();
++  if (bytes.length > NativeHostCarrier._attachmentRefLimit) {
++    throw const DshProtocolException('attachment reference exceeds the size limit');
++  }
++  if (expectedSize is int && bytes.length != expectedSize) {
++    throw const DshProtocolException('attachment reference size mismatch');
++  }
++  if (sha256.convert(bytes).toString() != digest) {
++    throw const DshProtocolException('attachment reference digest mismatch');
++  }
++  try {
++    await file.delete();
++  } catch (_) {}
++  return bytes;
++}
 diff --git a/app/lib/runtime/native_host_client.dart b/app/lib/runtime/native_host_client.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..ce1f29759f39443c35fb4ad55dd7d932cbd36f26
+index 0000000000000000000000000000000000000000..046855f8aa90b4b7dfc08cdfd400c4f30145c6a9
 --- /dev/null
 +++ b/app/lib/runtime/native_host_client.dart
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,81 @@
 +import 'dart:async';
++import 'dart:convert';
 +
 +import 'package:dsh_client/dsh_client.dart';
 +import 'package:flutter/services.dart';
@@ -49435,15 +49584,32 @@ index 0000000000000000000000000000000000000000..ce1f29759f39443c35fb4ad55dd7d932
 +  final StreamController<int> _exits = StreamController.broadcast();
 +  bool _closed = false;
 +  Future<void> _writeChain = Future<void>.value();
++  int _linesSent = 0;
++  int _bytesSent = 0;
++  int _linesReceived = 0;
++  int _bytesReceived = 0;
++  int _sendFailures = 0;
 +
 +  Stream<String> get lines => _lines.stream;
 +  Stream<int> get exits => _exits.stream;
++
++  Map<String, Object?> get metrics => {
++    'linesSent': _linesSent,
++    'bytesSent': _bytesSent,
++    'linesReceived': _linesReceived,
++    'bytesReceived': _bytesReceived,
++    'sendFailures': _sendFailures,
++  };
 +
 +  Future<dynamic> _onNativeCall(MethodCall call) async {
 +    switch (call.method) {
 +      case 'line':
 +        final line = call.arguments;
-+        if (line is String && line.isNotEmpty && !_closed) _lines.add(line);
++        if (line is String && line.isNotEmpty && !_closed) {
++          _linesReceived++;
++          _bytesReceived += utf8.encode(line).length + 1;
++          _lines.add(line);
++        }
 +      case 'exit':
 +        final code = call.arguments;
 +        if (code is int && !_closed) _exits.add(code);
@@ -49457,7 +49623,12 @@ index 0000000000000000000000000000000000000000..ce1f29759f39443c35fb4ad55dd7d932
 +    if (_closed) return Future<void>.error(const DshClosedException());
 +    final next = _writeChain.then((_) async {
 +      final ok = await _methods.invokeMethod<bool>('nativeSend', {'line': line});
-+      if (ok != true) throw const DshTransportException('native engine stdin is unavailable');
++      if (ok != true) {
++        _sendFailures++;
++        throw const DshTransportException('native engine stdin is unavailable');
++      }
++      _linesSent++;
++      _bytesSent += utf8.encode(line).length + 1;
 +    });
 +    _writeChain = next.catchError((_) {});
 +    return next;
@@ -63648,7 +63819,7 @@ index f91719e504d9d9ff85f270465dbbe4bd558ed974..df115783eb37eb9bf5f7582eb38fbacf
  所以「alias 存在但密钥不可用」也能恢复。公开 `huks.deleteKeyItem` 只传固定 alias 和
  `HUKS_TAG_AUTH_STORAGE_LEVEL_CE`；仅 `12000011`（明确不存在）视为已经完成，权限、
 diff --git a/app/pubspec.yaml b/app/pubspec.yaml
-index bdce24bb8a9660affa1107bb4442ba6308e31848..8cad8ff3dd44c40487f0e1dff75c7ff38b2f478e 100644
+index bdce24bb8a9660affa1107bb4442ba6308e31848..5f338341483487d8346bbf9f4c730578f9e2a34d 100644
 --- a/app/pubspec.yaml
 +++ b/app/pubspec.yaml
 @@ -17,10 +17,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -63660,7 +63831,7 @@ index bdce24bb8a9660affa1107bb4442ba6308e31848..8cad8ff3dd44c40487f0e1dff75c7ff3
  # versionCode is the build minute, stamped by tooling/build-apk.sh (see
  # docs/release.md「构建号」). Don't bump it by hand.
 -version: 1.7.0+1
-+version: 0.1.1+1
++version: 0.1.2+1
  
  environment:
    sdk: ^3.13.4
@@ -70169,6 +70340,224 @@ index ebd95e63878fccaf2463199932284b6e934d809e..e1eced4c853098d4abda2e87aae653d6
 +    expect(bridge.localWorkSignals, [true, false]);
    });
  }
+diff --git a/app/test/runtime/native_host_carrier_test.dart b/app/test/runtime/native_host_carrier_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..2bd2e2c6ee0ac34f7be74f256cb5c6aa1654e152
+--- /dev/null
++++ b/app/test/runtime/native_host_carrier_test.dart
+@@ -0,0 +1,212 @@
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:crypto/crypto.dart';
++import 'package:dsh_app/runtime/native_host_carrier.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  const runtime = MethodChannel('dsh/runtime');
++  const events = MethodChannel('dsh/native-rpc/events');
++  const codec = StandardMethodCodec();
++  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
++  late Map<String, Object?> Function(Map<String, Object?> request) answer;
++  late List<Map<String, Object?>> sentLines;
++
++  setUp(() {
++    sentLines = [];
++    answer = (_) => {'result': {}};
++    messenger.setMockMethodCallHandler(runtime, (call) async {
++      final line = (call.arguments as Map)['line'] as String;
++      final request = jsonDecode(line) as Map<String, Object?>;
++      sentLines.add(request);
++      if (request['id'] == null) return true;
++      final method = request['method'];
++      final body = method == 'initialize' ? <String, Object?>{'result': {}} : answer(request);
++      final response = Map<String, Object?>.of(body)
++        ..['jsonrpc'] = '2.0'
++        ..['id'] = request['id'];
++      await messenger.handlePlatformMessage(
++        events.name,
++        codec.encodeMethodCall(MethodCall('line', jsonEncode(response))),
++        (_) {},
++      );
++      return true;
++    });
++  });
++
++  tearDown(() => messenger.setMockMethodCallHandler(runtime, null));
++
++  test('decodes batched stream frames in order and counts metrics', () async {
++    answer = (request) {
++      if (request['method'] == 'geek/stream/open') return {'result': {'opened': true}};
++      return {'result': {}};
++    };
++    final carrier = NativeHostCarrier();
++    addTearDown(carrier.close);
++    final link = await carrier.openLink(const MuxOptions());
++    final frames = <Map<String, Object?>>[];
++    link.start(onFrame: frames.add, onLost: (_, _) {});
++    link.open('s1', 'session/follow', const {});
++    await Future<void>.delayed(Duration.zero);
++    final eventLine = jsonEncode({
++      'jsonrpc': '2.0',
++      'method': 'geek/stream/frames',
++      'params': {
++        'frames': [
++          {'streamId': 's1', 'type': 'item', 'value': {'n': 1}},
++          {'streamId': 's1', 'type': 'item', 'value': {'n': 2}},
++          {'streamId': 's1', 'type': 'end'},
++        ],
++      },
++    });
++    await messenger.handlePlatformMessage(
++      events.name,
++      codec.encodeMethodCall(MethodCall('line', eventLine)),
++      (_) {},
++    );
++    await Future<void>.delayed(Duration.zero);
++    expect(frames, [
++      {'type': 'item', 'streamId': 's1', 'value': {'n': 1}},
++      {'type': 'item', 'streamId': 's1', 'value': {'n': 2}},
++      {'type': 'end', 'streamId': 's1'},
++    ]);
++    expect(carrier.metrics['frameBatches'], 1);
++    expect(carrier.metrics['framesReceived'], 3);
++    expect(carrier.metrics['streamsOpened'], 1);
++    expect(carrier.metrics['linesIn'], greaterThanOrEqualTo(2));
++  });
++
++  test('reads and verifies a local attachment reference then releases it', () async {
++    final root = await Directory.systemTemp.createTemp('b10-attachment-ref-');
++    addTearDown(() => root.delete(recursive: true));
++    const id = '11111111-1111-1111-1111-111111111111';
++    final bytes = Uint8List.fromList(List<int>.generate(4096, (i) => i & 0xff));
++    final file = File('${root.path}/$id.bin');
++    await file.writeAsBytes(bytes);
++    answer = (request) => {
++      'result': {
++        'ok': true,
++        'value': {
++          'files': ['placeholder'],
++        },
++        'attachments': [
++          {
++            'path': ['files', 0],
++            'ref': {
++              'id': id,
++              'path': file.path,
++              'size': bytes.length,
++              'sha256': sha256.convert(bytes).toString(),
++              'expiresAt': DateTime.now().millisecondsSinceEpoch + 30000,
++            },
++          },
++        ],
++      },
++    };
++    final carrier = NativeHostCarrier(attachmentRefRoot: root.path);
++    addTearDown(carrier.close);
++    final result = await carrier.call('test/attachment', const {});
++    expect(result, isA<RpcOk>());
++    final files = (result as RpcOk).value as Map;
++    expect(files['files'][0], bytes);
++    expect(file.existsSync(), isFalse);
++    expect(carrier.metrics['attachmentsRef'], 1);
++    expect(carrier.metrics['attachmentRefBytes'], bytes.length);
++    await Future<void>.delayed(const Duration(milliseconds: 10));
++    final release = sentLines.where((line) => line['method'] == 'geek/attachment/release').toList();
++    expect(release, hasLength(1));
++    expect((release.single['params'] as Map)['id'], id);
++  });
++
++  test('rejects an attachment reference symlink and an expired reference', () async {
++    final root = await Directory.systemTemp.createTemp('b10-attachment-ref-');
++    addTearDown(() => root.delete(recursive: true));
++    const id = '33333333-3333-3333-3333-333333333333';
++    final outside = File('${root.parent.path}/b10-outside-${DateTime.now().microsecondsSinceEpoch}');
++    addTearDown(() => outside.delete());
++    await outside.writeAsBytes([9, 9, 9, 9]);
++    final link = Link('${root.path}/$id.bin');
++    await link.create(outside.path);
++    final bytes = Uint8List.fromList([1, 2, 3, 4]);
++    Map<String, Object?> response({int expiresAt = 1 << 62, String? path}) => {
++      'result': {
++        'ok': true,
++        'value': {'files': ['x']},
++        'attachments': [
++          {
++            'path': ['files', 0],
++            'ref': {
++              'id': id,
++              'path': path ?? '${root.path}/$id.bin',
++              'size': bytes.length,
++              'sha256': sha256.convert(bytes).toString(),
++              'expiresAt': expiresAt,
++            },
++          },
++        ],
++      },
++    };
++    final carrier = NativeHostCarrier(attachmentRefRoot: root.path);
++    addTearDown(carrier.close);
++    answer = (request) => response();
++    await expectLater(carrier.call('test/attachment', const {}), throwsA(isA<DshProtocolException>()));
++    await link.delete();
++    final file = File('${root.path}/$id.bin');
++    await file.writeAsBytes(bytes);
++    answer = (request) => response(expiresAt: 1);
++    await expectLater(carrier.call('test/attachment', const {}), throwsA(isA<DshProtocolException>()));
++    expect(carrier.metrics['attachmentRefFailures'], 2);
++    expect(file.existsSync(), isTrue);
++  });
++
++  test('falls back to inline base64 attachments and rejects a bad digest', () async {
++    final root = await Directory.systemTemp.createTemp('b10-attachment-ref-');
++    addTearDown(() => root.delete(recursive: true));
++    const id = '22222222-2222-2222-2222-222222222222';
++    final bytes = Uint8List.fromList([1, 2, 3, 4]);
++    final file = File('${root.path}/$id.bin');
++    await file.writeAsBytes(bytes);
++    answer = (request) => {
++      'result': {
++        'ok': true,
++        'value': {'files': ['inline']},
++        'attachments': [
++          {
++            'path': ['files', 0],
++            'data': base64Encode(bytes),
++          },
++        ],
++      },
++    };
++    final carrier = NativeHostCarrier(attachmentRefRoot: root.path);
++    addTearDown(carrier.close);
++    final inline = await carrier.call('test/attachment', const {});
++    expect(((inline as RpcOk).value as Map)['files'][0], bytes);
++    expect(carrier.metrics['attachmentsInline'], 1);
++
++    answer = (request) => {
++      'result': {
++        'ok': true,
++        'value': {'files': ['bad']},
++        'attachments': [
++          {
++            'path': ['files', 0],
++            'ref': {
++              'id': id,
++              'path': file.path,
++              'size': bytes.length,
++              'sha256': '0' * 64,
++              'expiresAt': DateTime.now().millisecondsSinceEpoch + 30000,
++            },
++          },
++        ],
++      },
++    };
++    await expectLater(carrier.call('test/attachment', const {}), throwsA(isA<DshProtocolException>()));
++    expect(carrier.metrics['attachmentRefFailures'], 1);
++  });
++}
 diff --git a/app/test/session/conversation_panel_test.dart b/app/test/session/conversation_panel_test.dart
 index cbb770138177e381f5c5679916937538a86272bc..ea1ae37083180b48a92cb16a743399a5b8268de6 100644
 --- a/app/test/session/conversation_panel_test.dart

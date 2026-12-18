@@ -1,0 +1,21 @@
+Node V8/libuv flag probe on test1 (2026-12-18)
+==============================================
+Wrapper /usr/bin/node -> node.real with flags; engine dsh-termux termux.4, debug launch timing.
+
+Baseline (no flags):
+- engine module 3,952 ms, ready 7,216 ms, first_rpc 8,270 ms.
+- after 24 s: node threads 11, node PSS 287,000 kB (transient heap); App PSS 335,261 kB.
+- run-long (v78/v79 baseline): ready ~16.5 s, idle 2/62 s = 0.032%.
+
+--v8-pool-size=1:
+- engine module 3,741 ms, ready 6,993 ms; first_rpc 8,371 ms (jitter).
+- node threads 8, PSS 282,155 kB.
+
+--v8-pool-size=1 + UV_THREADPOOL_SIZE=1:
+- two launches: ready 7,159 / 6,949 ms; first_rpc 8,455 / 8,046 ms.
+- node threads 5, PSS 276,327 / 278,502 kB at ~22 s.
+- run-long: ready 16,614 ms; idle 1 tick / 62,099 ms = 0.016%;
+  end PSS App 345,148 + Node 182,790 = 527,938 kB (515.56 MiB), threads 5.
+Conclusion: reduces thread count 11->5 and transient early PSS ~9 MB, but sustained
+end PSS and startup gain are small/noisy; UV_THREADPOOL_SIZE=1 risks concurrent I/O
+latency. Not adopted for product; original node restored (sha 112f8320...).

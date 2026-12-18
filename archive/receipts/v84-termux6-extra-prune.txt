@@ -1,0 +1,19 @@
+Additional runtime payload pruning — dsh-termux termux.6 (2026-12-18)
+=====================================================================
+Change:
+- scripts/prune-package.sh additionally removes node_modules README/CHANGELOG text
+  and non-Android native binaries (DLL/EXE/LIB/PDB/dylib, node-pty conpty tree,
+  libreoffice-kit win32/darwin frame-forwarding prebuilds).
+- scripts/verify-package.mjs asserts openai/README.md, conpty dir, libreoffice
+  win32-x64 prebuild and previously removed docs/ts/map samples absent.
+- dsh-termux commit e413b81 pushed; release v0.3.0-rc.2-termux.6 published.
+  Payload: 45,591,339 B, sha256 a3b8517bd67be184f75c07b43491a13e8d1deaabadd08f387d4c30a2d2d74894
+  vs termux.5 52,685,412 B (-7,094,073 B / -13.5%); vs original termux.4 103.8 MB (-56.1%).
+- DSH-Geek-single updated to EXPECTED_ENGINE 0.3.0-rc.2-termux.6 and sha; rebuilt APK:
+  222,567,759 B (212.26 MiB), sha256 e51a37612c5d7ec6ac78eef65df90dd0b17edb0ca873e80645039c3b79d0f823
+  vs termux.5 229,662,031 B (-7,094,272 B); vs original v78 280,788,303 B (-58,220,544 B / -20.7%).
+- test1 install -r succeeded; Provision upgraded to termux.6 in 13.2 s; engine ready 8.306 s,
+  first_rpc 9.528 s on first cache-miss launch; watcher markers intact; system node sha unchanged.
+- run-long: ready_since_launch 16,796 ms; idle 2 ticks / 61,997 ms = 0.032%;
+  end PSS App 346,511 + Node 182,308 = 528,819 kB (516.42 MiB), 2 procs.
+- Raw archived RK /tmp/bench-results/v86-prune.tar.gz; app stopped and node restored at end.

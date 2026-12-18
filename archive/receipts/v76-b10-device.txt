@@ -1,0 +1,48 @@
+DSH Geek B10 — full rebuild, test1 device run and historical DSH Go 2.0.0 comparison
+===============================================================================
+
+Build:
+- Android app AOT rebuilt from staged worktree:
+  RK kernel app.dill sha256 4897... (b10-aot/out/app.dill), phone-aot
+  libapp.so sha256 e0287bee397451bdc2a4438198a9c323a0c40cc09860b776e81a5fc69af5aa4e
+  (68,349,400 B, check-aot.py passed; full-android-build/rk-out/libapp.so).
+- Gradle prebuilt-apk: BUILD SUCCESSFUL in 1m53s.
+- Rebuilt GEEK APK sha256 9b236d69566fdcd3356502dc7c3a4827dd6bd23d201f10f1290fce141ff91f14.
+- Final single APK: build/dsh-geek-0.1.1-arm64.apk
+  280,870,223 B (267.86 MiB), sha256 c961c73aa4f1892539e19b688afbe4abfa5b9d02805429552409fdbdc1bce3f4.
+- Installed on test1 (Android 15 arm64) with pm install -r; app data preserved.
+  Provisioned native-rpc index.js on test1 sha256
+  5d8be64eb96b90bb2cde75b4fa2faa2c229e8727b645cfce6666c80a855e84ae, matching
+  local single-apk/native-rpc/lib/index.js (new batching/attachment code active).
+- Test1 screen had to be unlocked once after VM boot before benchmark scripts.
+
+New Geek test1 results (same scripts as v73):
+- run-long #1: ready_since_launch 17847 ms; idle 74 ticks / 61,924 ms = 1.195%;
+  total PSS 537,824 kB (525.22 MiB), 2 processes.
+- run-long #2: ready_since_launch 17122 ms; idle 71 ticks / 62,034 ms = 1.145%;
+  total PSS 528,772 kB (516.38 MiB), 2 processes.
+- mean: ready 17.48 s; idle 1.170%; total PSS 520.80 MiB.
+- run-stack: ready_since_launch 17052 ms; ready_since_tap 11727 ms;
+  45 s detail PSS 514,143 kB (502.09 MiB); 2 processes.
+- HOME background 120 s: PSS 431,195 kB (421.09 MiB), 2 processes
+  (app 247,257 kB + node 183,938 kB; app threads 67 / fds 181, node 11 / 22);
+  CPU 61 ticks / 60 s = 1.017%.
+- Node engine still dsh-termux 0.3.0-rc.2-termux.3; no startup/functional errors.
+
+Comparison vs historical DSH Go 2.0.0 (v73 receipt, same test1/scripts):
+                         new Geek (0.1.1+B10)      historical Go 2.0.0    delta
+- run-long mean ready    17.48 s                   14.12 s                Geek +3.36 s (+23.8%)
+- run-long idle CPU      1.170%                    2.009%                 Geek -41.8% (0.84 pp lower)
+- run-long total PSS     520.80 MiB                508.50 MiB             Geek +12.30 MiB (+2.4%)
+  (historical Geek was 510.6 MiB; current sample is ~10 MiB higher)
+- run-stack ready        17.05 s                   14.22 s (Go 3-run mean) Geek +2.83 s (+19.9%)
+- run-stack tap->ready   11.73 s                   8.75 s (Go 3-run mean)  Geek +2.98 s
+- HOME 120 s PSS         421.09 MiB                453.79 MiB             Geek -32.72 MiB (-7.2%)
+- HOME 120 s CPU         1.017%                    0.650% (1 sample)      Go lower by 0.367 pp
+- processes              2                         4                      Geek -2
+- APK size               280,870,223 B (267.86 MiB) 287,809,158 B (274.48 MiB) Geek -6.62 MiB (-2.4%)
+
+Conclusion: full rebuild and test1 run succeeded; new index.js is active. The
+new Geek keeps the 2-process/low-background-memory advantage and ~42% lower
+idle CPU than historical Go, starts ~3s slower, and foreground PSS in this
+sample is ~12 MiB above historical Go (within ~2.4%).

@@ -1,0 +1,41 @@
+B09 stripped snapshot Node integration into single APK (2026-12-18)
+=================================================================
+
+Artifact
+- single-apk/artifacts/node-arm64: 54,837,400 B, sha256 b645ff83e6c01609baa9b0276c4c18e0c29e6fe4b27f325a885e6ee25205c436;
+  built as node-snap-cache (Node 24.24.0, Android arm64, API 24), stripped with llvm-strip --strip-unneeded.
+- build.py embeds it as assets/single-apk/node-arm64 (deflated) and verifies digest.
+- Rebuilt single APK: single-apk/build/dsh-geek-0.1.1-arm64.apk, 299,093,401 B (+18,305,098 B vs termux.4-only APK),
+  sha256 d56e1af3fe1606b9794eb816ed74e500585f309a76b299f79017948d6633e052.
+
+Wiring
+- ProvisionRuntime.prepare calls installPrivateNode after installNativeProfile and before the current-engine early return.
+  Extracts/verifies to $PREFIX/libexec/dsh-geek/node (54,837,400 B, executable) with marker node.sha256;
+  existing valid path skips asset read on normal launches. Install failures fall back to system node.
+- NativeHostProcess starts the private node when present, sets LD_LIBRARY_PATH=$PREFIX/lib only for that path,
+  otherwise keeps required("bin/node"). User $PREFIX/bin/node is not overwritten.
+
+Device validation (test1, Android 15 arm64)
+- Installed rebuilt APK over termux.4 APK with pm install -r (data preserved); install needed freeing old test files on /data.
+- First launch after APK update (existing eng.4): host prepare=418 ms (one-time 53 MB asset extraction), engine ready 5.830 s,
+  host wait_token 5.887 s, first_rpc 7.029 s; private node sha matches artifact; marker exists.
+- Second launch: host prepare=33 ms, engine ready 5.336 s, wait_token 5.414 s, first_rpc 6.154 s.
+- Process args during run-long confirm /data/data/com.termux/files/usr/libexec/dsh-geek/node ... --profile geek-native;
+  /data/data/com.termux/files/usr/bin/node remains original sha256 112f8320a4f414579934dd01d77ac2bc0988ff97a429d1452fe67f651a5cf627.
+- Private node -e checks with LD_LIBRARY_PATH: koffi OK, node-pty OK, node-addon-require-builtin OK, node:sqlite OK
+  (node-addon-system path not present under engine modules; load tested earlier).
+
+Benchmarks (same scripts)
+- run-long #1: ready_since_launch 15,329 ms; idle 2 ticks / 61,965 ms = 0.032%; PSS 331,008+186,391=517,399 kB (505.27 MiB), 2 procs.
+- run-long #2: ready_since_launch 13,851 ms; idle 2 ticks / 61,914 ms = 0.032%; PSS 346,102+189,471=535,573 kB (523.02 MiB), 2 procs.
+  mean ready 14.59 s vs 16.53 s with termux.4 system node (-1.94 s, -11.7%); idle still 0.032%.
+- run-stack: ready_since_launch 14,710 ms; ready_since_tap 9,073 ms; 45 s PSS 347,833+188,086=535,919 kB (523.36 MiB), 2 procs.
+  vs previous 16,683 / 11,178 ms (-1.97 s / -2.11 s); PSS sample noisy +20.6 MiB.
+- Raw results archived at RK /tmp/bench-results/v79-node.tar.gz and /root/v79-final/.
+- APK size: 299,093,401 B (+18.3 MB / +6.5% vs 280,788,303 B); tradeoff for ~2 s startup improvement.
+
+Decision (2026-12-18): B09 private-node integration closed and reverted from the product candidate.
+Rationale: ~2 s startup gain came with +18.3 MB APK, private Node maintenance/security-update burden,
+shared-library compatibility risk, and runtime fallback work; remaining effort is better spent on engine
+startup/module loading, PSS memory and APK size. Keep dsh-termux termux.4 watcher release; remove node-arm64 asset
+and launch wiring; rebuild single APK without private node.

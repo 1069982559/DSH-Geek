@@ -25,6 +25,10 @@ internal object NativeBridge {
                 result.success(NativeHostProcess.logs())
                 true
             }
+            "nativeMetrics" -> {
+                result.success(NativeHostProcess.metrics())
+                true
+            }
             "nativePing" -> {
                 result.success(true)
                 true

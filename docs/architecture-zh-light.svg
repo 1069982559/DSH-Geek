@@ -5,7 +5,7 @@
 </defs>
 <rect width="1000" height="660" rx="24" fill="#f5f8fd"/>
 <text x="40" y="42" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="20" font-weight="700" fill="#16233b">DSH Geek · 架构总览</text>
-<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#5d6f8c">Android ARM64 · v0.1.4</text>
+<text x="960" y="42" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="13" fill="#5d6f8c">Android ARM64 · v0.1.5</text>
 <rect x="30" y="64" width="940" height="170" rx="18" fill="#ffffff" stroke="#d7e0ef" stroke-width="1.5" filter="url(#shadow)"/>
 <text x="52" y="94" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="14" font-weight="700" fill="#3d63dd">Android 应用 · com.termux</text>
 <text x="948" y="94" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans SC',sans-serif" font-size="12" fill="#5d6f8c">独立签名 · 与官方 Termux 不共存</text>

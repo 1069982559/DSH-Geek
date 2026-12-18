@@ -1,0 +1,46 @@
+DSH Geek 0.1.5 release build (2026-12-18)
+=========================================
+
+Changes since 0.1.4:
+- Plugin market now reads only the standard DSH format-1 index
+  (dl.chimneys.ai/market/index.json, falling back to go.chimneys.ai). Removed
+  the DSH Go sidecar parser (dsh-go.json/dsh-geek.json), Official/Adapted
+  sections, risk/screenshots/minApp/blocked/integrity sidecar UI, and the dead
+  DSH Geek market submission link.
+- Removed the dshfind catalogue dependency and its attribution text; removed
+  sidecar-only tests/fixtures and updated market/link/media tests to the
+  standard index.
+- Version bump 0.1.5+75: dsh-geek app/pubspec.yaml, app/build.gradle.kts fixed
+  DSH_APP_VERSION, full-android-build/rk-compile.sh, single-apk/build.py,
+  README.md, README.en.md, architecture SVGs.
+- export/geek.patch refreshed.
+
+Build (kernel compiled on g98 server):
+- g98 host kernel with DSH_APP_VERSION=0.1.5+75:
+  app.dill 133,641,576 B, sha256
+  49a244b82f6423fda3e7abe745f7dd913ad494ec94b2a5dfc63032c12c68983b.
+- phone-aot libapp.so, sha256
+  d3f2a5e924f332f4468d494ac67f1de49c17771e7532be4297b58d33ca01cd14;
+  check-aot.py passed.
+- Flutter GEEK APK app-arm64-release.apk, sha256
+  df26cbb81c3ce3a8df62a7889e641219952109d414a6f2212cf9c7e143735c07.
+- Merged manifest sha256
+  6dfb3fc777be080129b34627537343b58f620ea40ad15554b0d81b5230360571.
+- Final single APK: single-apk/build/dsh-geek-0.1.5-arm64.apk
+  204,741,967 B, sha256
+  0116724694d67cf3cd9ef69e8808f7f7a636bb39435151cf48135a8b5ebd73f7
+  (versionCode 75, versionName 0.1.5, minSdk 29, targetSdk 28, arm64-v8a,
+  v3 signer 7ef2f69e... verified; unzip -tq no errors).
+
+test1 validation (Android 15 arm64, in-place upgrade 0.1.4/74 -> 0.1.5/75):
+- pm install -r Success; versionCode=75 / versionName=0.1.5; existing engine
+  data preserved (67 files; hash changes during engine runs are session data).
+- Plugin market loads 142 plugins from the standard index; shows only the
+  single category/list UI (no Official/Adapted DSH Go sections) and no sidecar
+  metadata. Search/categories/install entries render.
+- No FATAL/AndroidRuntime errors; test app force-stopped and temp APK removed.
+
+Release:
+- Tag v0.1.5 on main; assets: dsh-geek-0.1.5-arm64.apk (204,741,967 B, sha
+  01167246...), SHA256SUMS, update.json; page
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.5

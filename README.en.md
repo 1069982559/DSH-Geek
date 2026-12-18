@@ -6,7 +6,7 @@
 
 DSH Geek is a **DSH (DeepSeek Harness) application built for Android**. It is not just an Android agent client — it can also be used directly as **Termux**, with a built-in terminal, Bash, Node, and the full Termux package ecosystem.
 
-Current public mainline version: **0.1.4** (ARM64 · Android 10+).
+Current public mainline version: **0.1.5** (ARM64 · Android 10+).
 
 [Download latest](https://github.com/1069982559/DSH-Geek/releases/latest) · [Adaptation status](ADAPTATION.md) · [Build from source](BUILDING.md)
 
@@ -78,6 +78,8 @@ The comparison below uses the same test1 (Android 15 arm64) and `/data/local/tmp
 | Installed APK | 274.5 MiB (287,809,158 B) | 267.9 MiB (280,853,839 B, v73 measurement) | **200.7 MiB (210,476,367 B)** |
 | Standalone Node startup median | 93 ms (10 reps) | 276 ms (10 reps) | **258 ms (15 reps)** |
 
+DSH Geek 0.1.5 reads only the standard DSH format-1 plugin index, removing the DSH Go adaptation sections and sidecar dependency.
+
 DSH Geek 0.1.4 fixes context usage ring decoding under the local native RPC (nested projection maps) and shortens the workspace-write composer permission pill to “Workspace” to avoid overflow.
 
 DSH Geek 0.1.3 removes some upstream code: the companion room, light companion and tavern, along with their entry points, assets and dependencies, while keeping voice calls and read-aloud; below the composer, model selection is on the left, session permission in the center and the context usage ring on the right.
@@ -97,9 +99,9 @@ Compared with DSH Go 2.0.0, DSH Geek 0.1.2 has half the resident processes, abou
 
 ## Download and install
 
-- Current version: **0.1.4**
+- Current version: **0.1.5**
 - Platform: **Android 10+ (API 29+)**, **arm64-v8a**
-- Release assets: `dsh-geek-0.1.4-arm64.apk`, `SHA256SUMS`, `update.json`
+- Release assets: `dsh-geek-0.1.5-arm64.apk`, `SHA256SUMS`, `update.json`
 - Internet access is required on first launch to provision the Termux packages and runtime.
 - Again: **back up and uninstall official Termux before installing**; DSH Geek and official Termux cannot coexist.
 

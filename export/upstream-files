@@ -465,7 +465,6 @@ app/lib/state/engine_settings/schema_sections.dart
 app/lib/state/engine_settings_state.dart
 app/lib/state/goal_dock_state.dart
 app/lib/state/hosts_state.dart
-app/lib/state/market_sidecar.dart
 app/lib/state/media_catalog.dart
 app/lib/state/media_generation.dart
 app/lib/state/model_defaults_state.dart
@@ -482,6 +481,7 @@ app/lib/state/plugin_config/plugin_config_state.dart
 app/lib/state/plugins/local_plugin_archive.dart
 app/lib/state/plugins/plugin_install_queue.dart
 app/lib/state/plugins/plugin_market.dart
+app/lib/state/plugins_state.dart
 app/lib/state/pull_request/github_pulls.dart
 app/lib/state/session_deletion_state.dart
 app/lib/state/sessions_state.dart
@@ -556,6 +556,7 @@ app/lib/ui/phone/phone_stop_watcher.dart
 app/lib/ui/phone/phone_unlock_page.dart
 app/lib/ui/plugins/config/plugin_config_entries.dart
 app/lib/ui/plugins/config/plugin_config_page.dart
+app/lib/ui/plugins/installed_tab.dart
 app/lib/ui/plugins/islands/island_budget.dart
 app/lib/ui/plugins/islands/island_gate.dart
 app/lib/ui/plugins/islands/island_handle.dart
@@ -564,7 +565,6 @@ app/lib/ui/plugins/islands/island_messages.dart
 app/lib/ui/plugins/islands/island_recipes.dart
 app/lib/ui/plugins/islands/island_theme.dart
 app/lib/ui/plugins/market_tab.dart
-app/lib/ui/plugins/market_widgets.dart
 app/lib/ui/plugins/native/chat_plugins_sheet.dart
 app/lib/ui/plugins/native/composer_capsules.dart
 app/lib/ui/plugins/native/composer_strip.dart
@@ -573,6 +573,7 @@ app/lib/ui/plugins/native/native_micro_caption.dart
 app/lib/ui/plugins/native/native_panel.dart
 app/lib/ui/plugins/native/native_plugin_section.dart
 app/lib/ui/plugins/native/native_taps.dart
+app/lib/ui/plugins/plugin_actions.dart
 app/lib/ui/plugins/plugin_detail_sheet.dart
 app/lib/ui/plugins/plugins_screen.dart
 app/lib/ui/providers/new_chat_defaults_card.dart
@@ -597,6 +598,7 @@ app/lib/ui/settings/easter_egg_sheet.dart
 app/lib/ui/settings/index/settings_pages.dart
 app/lib/ui/settings/index/spots.dart
 app/lib/ui/settings/interface_page.dart
+app/lib/ui/settings/media_settings_page.dart
 app/lib/ui/settings/privacy_page.dart
 app/lib/ui/settings/search/settings_search_page.dart
 app/lib/ui/settings/settings_screen.dart
@@ -772,17 +774,16 @@ app/test/plugin_config/plugin_config_memory.dart
 app/test/plugin_config/plugin_config_r7_test.dart
 app/test/plugin_config/plugin_config_scope_fresh_test.dart
 app/test/plugin_config/plugin_config_scope_test.dart
-app/test/plugins/fixtures/dsh-geek.json
 app/test/plugins/fixtures/official-index.json
+app/test/plugins/installed_search_test.dart
 app/test/plugins/islands/island_logic_test.dart
 app/test/plugins/islands/island_names_test.dart
 app/test/plugins/islands/island_view_test.dart
 app/test/plugins/islands/support/fakes.dart
 app/test/plugins/islands/support/island_page_harness.mjs
 app/test/plugins/local_plugin_archive_test.dart
-app/test/plugins/market_install_boundaries_test.dart
-app/test/plugins/market_official_cache_test.dart
-app/test/plugins/market_official_test.dart
+app/test/plugins/market_detail_category_locale_test.dart
+app/test/plugins/market_fetch_errors_test.dart
 app/test/plugins/market_response_status_test.dart
 app/test/plugins/media_install_consumer_owner_test.dart
 app/test/plugins/native/chat_plugins_sheet_test.dart
@@ -809,6 +810,7 @@ app/test/plugins/plugin_load_status_widget_test.dart
 app/test/plugins/plugin_reload_test.dart
 app/test/plugins/plugin_update_consent_owner_test.dart
 app/test/plugins/plugins_screen_test.dart
+app/test/plugins/plugins_state_test.dart
 app/test/plugins/seams/adapters_test.dart
 app/test/plugins/seams/seat_planner_test.dart
 app/test/plugins/seams/slot_catalog_test.dart
@@ -880,6 +882,7 @@ app/test/star/star_prompt_test.dart
 app/test/state/android_features_test.dart
 app/test/state/drawer_delete_test.dart
 app/test/state/session_titles_test.dart
+app/test/state/wave7_real_http_cache_test.dart
 app/test/state/workshop_page_local_samples_test.dart
 app/test/system_entry/launcher_entries_test.dart
 app/test/system_entry/link_router_fallback_test.dart
@@ -2384,6 +2387,7 @@ tooling/whale-island/src/whale_and_props.js
 -app/lib/state/app_mode_state.dart
 -app/lib/state/companion_agent_state.dart
 -app/lib/state/companion_appearance_state.dart
+-app/lib/state/market_sidecar.dart
 -app/lib/tavern/deferred_tavern.dart
 -app/lib/tavern/tavern_agent_runs.dart
 -app/lib/tavern/tavern_authoring.dart
@@ -2453,6 +2457,7 @@ tooling/whale-island/src/whale_and_props.js
 -app/lib/ui/companion/companion_stage.dart
 -app/lib/ui/companion/companion_tasks_page.dart
 -app/lib/ui/modes/mode_switch.dart
+-app/lib/ui/plugins/market_widgets.dart
 -app/lib/ui/tavern/tavern_arrive.dart
 -app/lib/ui/tavern/tavern_audio_section.dart
 -app/lib/ui/tavern/tavern_backup.dart
@@ -2606,6 +2611,11 @@ tooling/whale-island/src/whale_and_props.js
 -app/test/notify/companion_signal_alerts_test.dart
 -app/test/pets/overlay/overlay_settings_tile_test.dart
 -app/test/plugins/fixtures/dsh-go.json
+-app/test/plugins/market_install_boundaries_test.dart
+-app/test/plugins/market_official_cache_test.dart
+-app/test/plugins/market_official_golden_test.dart
+-app/test/plugins/market_official_test.dart
+-app/test/plugins/market_risk_owner_test.dart
 -app/test/state/workshop_publish_sources_test.dart
 -app/test/support/companion_compare_peer.dart
 -app/test/support/companion_map_platform_peer.dart

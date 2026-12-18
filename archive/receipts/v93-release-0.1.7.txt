@@ -62,3 +62,9 @@ Test1 validation (Android 15 arm64 Cuttlefish via g98 adb, in-place upgrade
 - Screenshot shows the restored conversation with the engine running; no
   FATAL exception in logcat.
 - Local release files staged under single-apk/build/release-v0.1.7/.
+
+Release:
+- Tag v0.1.7 on main; assets: dsh-geek-0.1.7-arm64.apk (204,782,927 B,
+  sha 76a40c9b4efb43676e29e7ece3babb39d18bd32d6c86d7fd97a958ac1f125d7c),
+  SHA256SUMS, update.json; page
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.7

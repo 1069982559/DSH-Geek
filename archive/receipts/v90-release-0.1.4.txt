@@ -1,0 +1,47 @@
+DSH Geek 0.1.4 release build (2026-12-18)
+=========================================
+
+Changes since 0.1.3:
+- Fixed NativeHostCarrier._decodeBytes rebuilding maps as Map<dynamic,
+  dynamic>, which made nested projection maps (contextPressure/tokenUsage)
+  fail string-key checks and hid the composer context ring. Nested projection
+  parsing is also tolerant of untyped maps.
+- Composer footer permission pill shortens workspace-write to 「工作区」
+  ("Workspace"), with FittedBox scale-down on the three footer columns so the
+  centered permission pill no longer overflows.
+- Version bump 0.1.4+74: dsh-geek app/pubspec.yaml, app/build.gradle.kts fixed
+  DSH_APP_VERSION, full-android-build/rk-compile.sh, single-apk/build.py,
+  README.md, README.en.md, architecture SVGs.
+- export/geek.patch refreshed; new l10n key featuresPermissionWorkspaceWriteShort.
+
+Build:
+- RK host kernel with DSH_APP_VERSION=0.1.4+74:
+  app.dill 133,780,624 B, sha256
+  0750336e721942ea6cfefb44f3c0312709d0eb0b818b30584080e0dbc24a5f98.
+- phone-aot libapp.so 50,530,320 B, sha256
+  0a437d60d861168ac5ba4428a61a9030ef5d102692ad33c9e82d1a2a118453f8;
+  check-aot.py passed.
+- Flutter GEEK APK app-arm64-release.apk 267,113,810 B, sha256
+  87c8c24b093057d574c11d018c20a8ba6dfb5fd01ec8d42f308b4901c13326fd.
+- Merged manifest sha256
+  4fd36cf4489776d07e661c3cf5e70a19592221b0362d24957be8a805604fcf82.
+- Final single APK: single-apk/build/dsh-geek-0.1.4-arm64.apk
+  204,762,447 B, sha256
+  ba269491ed65c0ce3d054e4f12a3a15cb2f5feaf34857c9b9a33bc90dfb308f4
+  (versionCode 74, versionName 0.1.4, minSdk 29, targetSdk 28, arm64-v8a,
+  v3 signer 7ef2f69e... verified; unzip -tq no errors).
+
+test1 validation (Android 15 arm64, in-place upgrade 0.1.3/73 -> 0.1.4/74):
+- pm install -r Success; versionCode=74 / versionName=0.1.4.
+- Existing dsh-geek data preserved: 57 files, combined hash
+  9dc18e09... unchanged before/after.
+- Engine started: module 3815.4 ms, ready 7252.3 ms, host wait_token 7298
+  ms, first_rpc 8379.8 ms ok=true; 2 processes (App + Node).
+- Existing conversation footer shows model V4.1 Flash left, 「工作区」 pill
+  centered, context ring + 2% right; semantics reads 「上下文已用 2%，查看用量」.
+- No FATAL/AndroidRuntime errors; test app force-stopped and temp APK removed.
+
+Release:
+- Tag v0.1.4 on main; assets: dsh-geek-0.1.4-arm64.apk (204,762,447 B, sha
+  ba269491...), SHA256SUMS, update.json; page
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.4

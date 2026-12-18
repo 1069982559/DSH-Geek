@@ -493,6 +493,7 @@ app/lib/state/terminal_sessions_state.dart
 app/lib/state/terminal_state.dart
 app/lib/state/termux_session_actions.dart
 app/lib/state/update_state.dart
+app/lib/state/usage_state.dart
 app/lib/state/workshop_dependencies.dart
 app/lib/state/workshop_publish_sources.dart
 app/lib/state/workspace_state.dart
@@ -699,6 +700,7 @@ app/test/chat/request_relisten_test.dart
 app/test/chat/rows_plugin_card_test.dart
 app/test/chat/schedule_question_body_test.dart
 app/test/chat/thinking_collapse_test.dart
+app/test/chat/usage_commands_test.dart
 app/test/common/ask_ai_test.dart
 app/test/common/perf_rendering_test.dart
 app/test/common/risk_notice_test.dart

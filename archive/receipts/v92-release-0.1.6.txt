@@ -1,0 +1,48 @@
+DSH Geek 0.1.6 release build (2026-12-18)
+=========================================
+
+Changes since 0.1.5:
+- Plugin market now filters out plugins declaring the DSH Go native protocol:
+  the standard format-1 index has no protocol field, so the same base's
+  dsh-go.json `dshGo.adapted` marker is read solely to hide adapted entries
+  (e.g. @ccch1mneyyy/dsh-media and other native slot/card plugins). No DSH Go
+  adaptation sections, risks, screenshots, minApp or integrity sidecar data is
+  shown or used.
+- Added pure helpers/tests: parseDshGoAdaptedNames, filterOfficialProtocolIndex,
+  test/plugins/market_protocol_filter_test.dart; removed unused imports in
+  plugins_state.dart.
+- Version bump 0.1.6+76: dsh-geek app/pubspec.yaml, app/build.gradle.kts fixed
+  DSH_APP_VERSION, full-android-build/rk-compile.sh, single-apk/build.py,
+  README.md, README.en.md, architecture SVGs; export/geek.patch refreshed.
+
+Build (kernel compiled on g98 server):
+- g98 host kernel with DSH_APP_VERSION=0.1.6+76:
+  app.dill 133,647,800 B, sha256
+  176a207c407e04824c87d8044727708a72a27d682fdc03e09b13bc2bb2cff856.
+- phone-aot libapp.so, sha256
+  9e488ea848d8dd6e1ddc5dc7b2c971b1f1a519855df06c65c7900ee8e80a8fc8;
+  check-aot.py passed.
+- Flutter GEEK APK app-arm64-release.apk, sha256
+  e7f61b75eecc97d1832d0c179b0513cd60256763574c7b031303c17a6f8b05c3
+  (267,089,586 B).
+- Merged manifest sha256
+  1821120fdfb6424559d834a73e42523cf887c98db77d523450f971cef588e24c.
+- Final single APK: single-apk/build/dsh-geek-0.1.6-arm64.apk
+  204,746,063 B, sha256
+  6df4a0345b9dee94009ba152f7ac9e3903598e32e9b0fde2597b1c2affae4dc4
+  (versionCode 76, versionName 0.1.6, minSdk 29, targetSdk 28, arm64-v8a,
+  v3 signer 7ef2f69e... verified; unzip -tq no errors).
+
+Test1 validation (Android 15 arm64, in-place upgrade 0.1.5/75 -> 0.1.6/76):
+- pm install -r Success; versionCode=76 / versionName=0.1.6.
+- Market loaded from the standard index and showed 53 plugins; live index had
+  143 entries, 53 with dshGo.adapted=false/absent. Adapted entries such as
+  @ccch1mneyyy/dsh-media (生图生视频) are hidden; official-protocol entries
+  such as AnySearch and 语音助手桥接 are listed.
+- No DSH Go section/risk/screenshot UI; screenshot saved during verification
+  then removed from worktree. App was force-stopped and temp APK removed.
+
+Release:
+- Tag v0.1.6 on main; assets: dsh-geek-0.1.6-arm64.apk (204,746,063 B, sha
+  6df4a034...), SHA256SUMS, update.json; page
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.6

@@ -784,6 +784,7 @@ app/test/plugins/islands/support/island_page_harness.mjs
 app/test/plugins/local_plugin_archive_test.dart
 app/test/plugins/market_detail_category_locale_test.dart
 app/test/plugins/market_fetch_errors_test.dart
+app/test/plugins/market_protocol_filter_test.dart
 app/test/plugins/market_response_status_test.dart
 app/test/plugins/media_install_consumer_owner_test.dart
 app/test/plugins/native/chat_plugins_sheet_test.dart

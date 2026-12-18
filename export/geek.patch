@@ -1090,7 +1090,7 @@ index 5ede45f90a09826378313db09dae13b419b358cd..daad5b6b04a1ffdfa3c4f1256745b85c
  
  构建、测试和许可见仓库根目录的 [README.md](../README.md)。
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..b4fb8b1df33b1d664864d54c801ac188ebc5b533 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..63fdaf1b4923fec03735163cc08a358c32dea8b3 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -1129,7 +1129,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..b4fb8b1df33b1d664864d54c801ac188
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.5+75",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.6+76",
 +        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
 +        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
@@ -83435,10 +83435,75 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e2
        if (job.request.replaceInstalled) {
          _update(name, requestId, (j) => j.copyWith(phase: PluginInstallPhase.removing));
 diff --git a/app/lib/state/plugins/plugin_market.dart b/app/lib/state/plugins/plugin_market.dart
-index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f934a7347 100644
+index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..af82a67dfcb1350576e73ec4aa1d9dc1750bb3d4 100644
 --- a/app/lib/state/plugins/plugin_market.dart
 +++ b/app/lib/state/plugins/plugin_market.dart
-@@ -79,8 +79,8 @@ final marketIndexFetcherProvider = Provider<MarketIndexFetcher>((ref) => fetchMa
+@@ -16,10 +16,62 @@ class MarketFetchException implements Exception {
+   String toString() => message;
+ }
+ 
+-/// GETs [url] and reads it in a background isolate (≈3 MB for dshfind).
++/// GETs [url] and its protocol marker, then reads/filters them in a background
++/// isolate. Only plugins using the official DSH protocol are kept.
+ Future<MarketIndex> fetchMarketIndex(Uri url) async {
+   final body = (await fetchMarketFile(url)).text!;
+-  return Isolate.run(() => parseMarketIndexText(body, url));
++  final protocolUrl = url.resolve('dsh-go.json');
++  final protocolBody = (await fetchMarketFile(protocolUrl)).text!;
++  return Isolate.run(
++    () => filterOfficialProtocolIndex(
++      parseMarketIndexText(body, url),
++      parseDshGoAdaptedNames(protocolBody),
++    ),
++  );
++}
++
++/// Plugin names whose [dsh-go.json] entry declares `dshGo.adapted: true`
++/// (DSH Go native protocol). The standard format-1 index has no protocol
++/// field, so this marker is the only way to keep the store official-only.
++Set<String> parseDshGoAdaptedNames(String text) {
++  final Object? json;
++  try {
++    json = jsonDecode(text);
++  } on FormatException catch (error) {
++    throw MarketIndexException(r'$', 'protocol marker is not JSON (${error.message})');
++  }
++  if (json is! Map) throw const MarketIndexException(r'$', 'protocol marker must be an object');
++  if (json['schema'] != 1) throw const MarketIndexException(r'$.schema', 'must be 1');
++  final plugins = json['plugins'];
++  if (plugins is! Map) throw const MarketIndexException(r'$.plugins', 'must be an object');
++  return {
++    for (final MapEntry(:key, :value) in plugins.entries)
++      if (key is String && _isDshGoAdapted(value)) key,
++  };
++}
++
++bool _isDshGoAdapted(Object? value) {
++  if (value is! Map) return false;
++  final marker = value['dshGo'] ?? value['dshGeek'];
++  return marker is Map && marker['adapted'] == true;
++}
++
++/// Drops entries adapted to the DSH Go native protocol, preserving index order.
++MarketIndex filterOfficialProtocolIndex(MarketIndex index, Set<String> adapted) {
++  if (adapted.isEmpty) return index;
++  return MarketIndex(
++    url: index.url,
++    title: index.title,
++    description: index.description,
++    categories: index.categories,
++    labels: index.labels,
++    sortKeys: index.sortKeys,
++    plugins: [
++      for (final plugin in index.plugins)
++        if (!adapted.contains(plugin.name)) plugin,
++    ],
++    issues: index.issues,
++  );
+ }
+ 
+ /// One market file and its ETag; [text] is null when the server answered
+@@ -79,8 +131,8 @@ final marketIndexFetcherProvider = Provider<MarketIndexFetcher>((ref) => fetchMa
  
  /// One market entry with what the list needs precomputed.
  class MarketEntry {
@@ -83449,7 +83514,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
        featured = plugin.labels.contains('featured');
  
    final MarketPlugin plugin;
-@@ -96,34 +96,21 @@ class MarketEntry {
+@@ -96,34 +148,21 @@ class MarketEntry {
  
    String? categoryTitleIn(String locale) => category?.title.resolve(locale) ?? categoryTitle;
  
@@ -83489,7 +83554,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
      ...p.keywords,
      ?p.author,
    ].join('\n').toLowerCase();
-@@ -133,14 +120,9 @@ class MarketEntry {
+@@ -133,14 +172,9 @@ class MarketEntry {
    bool matches(List<String> terms) => terms.every(haystack.contains);
  }
  
@@ -83505,7 +83570,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
      : entries = [
          for (final plugin in index.plugins)
            MarketEntry(
-@@ -148,24 +130,9 @@ class MarketCatalog {
+@@ -148,24 +182,9 @@ class MarketCatalog {
              webOnly: isWebOnlyPlugin(plugin, index),
              categoryTitle: index.categories[plugin.category]?.title.resolve('zh'),
              category: index.categories[plugin.category],
@@ -83530,7 +83595,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
    final MarketIndex index;
    final List<MarketEntry> entries;
  
-@@ -179,212 +146,25 @@ class MarketCatalog {
+@@ -179,212 +198,25 @@ class MarketCatalog {
  }
  
  /// Fetched once per app session (kept in memory); `ref.invalidate` reloads.
@@ -83749,7 +83814,7 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
    return PluginInstallRequest(
      name: plugin.name,
      spec: target.spec,
-@@ -392,7 +172,8 @@ PluginInstallRequest marketInstallRequest(MarketEntry entry, {bool replace = fal
+@@ -392,7 +224,8 @@ PluginInstallRequest marketInstallRequest(MarketEntry entry, {bool replace = fal
      title: entry.title(AppLocale.current.languageCode),
      published: latest.published,
      replaceInstalled: replace,
@@ -83760,18 +83825,22 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..135f2e52cd43c34468a70da70f495c6f
  }
  
 diff --git a/app/lib/state/plugins_state.dart b/app/lib/state/plugins_state.dart
-index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..742c89171d871d4ec6631b438572a50ab1b4dc6f 100644
+index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..2ecf77196e0791182a102fc63c440414bd7f6cf6 100644
 --- a/app/lib/state/plugins_state.dart
 +++ b/app/lib/state/plugins_state.dart
-@@ -11,15 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
+@@ -7,19 +7,13 @@ import 'dart:math';
+ import 'package:dsh_client/dsh_client.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
+-import 'package:shared_preferences/shared_preferences.dart';
  
  import '../l10n/l10n.dart';
  import '../runtime/runtime_state.dart';
 -import '../share_code/share_net.dart';
- import '../update/version.dart';
+-import '../update/version.dart';
  import '../usage/usage_stats.dart';
  import 'android_features.dart';
- import 'app_info.dart';
+-import 'app_info.dart';
  import 'connection_state.dart';
 -import 'market_sidecar.dart';
  
@@ -83779,14 +83848,16 @@ index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..742c89171d871d4ec6631b438572a50a
  import 'read_list_cache.dart';
  import 'read_list_identity.dart';
  import 'runtime_capabilities_state.dart';
-@@ -38,8 +35,9 @@ part 'plugins/plugin_install_queue.dart';
+@@ -38,8 +32,11 @@ part 'plugins/plugin_install_queue.dart';
  /// it works on hosts without the experimental `pluginMarket` bundle and over
  /// the relay.
  
 -/// Default market: dshfind's format-1 index (attribution "数据来自 dshfind").
 -const dshfindIndexUrl = 'https://api.dshfind.com/market/dsh-index.json';
 +/// The standard DSH format-1 plugin index, read from the public bucket first
-+/// and the Worker as fallback. No DSH Go/DSH Go sidecar is involved.
++/// and the Worker as fallback. The same base's `dsh-go.json` is read only for
++/// its `dshGo.adapted` protocol marker so adapted entries can be hidden; no
++/// other sidecar data is shown or used.
 +const standardMarketIndexBases = ['https://dl.chimneys.ai/market/', 'https://go.chimneys.ai/market/'];
  
  /// Profile `dsh web` runs with; the app starts every host it drives that way.
@@ -156312,7 +156383,7 @@ index f91719e504d9d9ff85f270465dbbe4bd558ed974..df115783eb37eb9bf5f7582eb38fbacf
  所以「alias 存在但密钥不可用」也能恢复。公开 `huks.deleteKeyItem` 只传固定 alias 和
  `HUKS_TAG_AUTH_STORAGE_LEVEL_CE`；仅 `12000011`（明确不存在）视为已经完成，权限、
 diff --git a/app/pubspec.yaml b/app/pubspec.yaml
-index bdce24bb8a9660affa1107bb4442ba6308e31848..6534a58a946a3c5006fd25bfba1b64e2f7e8b456 100644
+index bdce24bb8a9660affa1107bb4442ba6308e31848..110e7fb1c72ca1535cebd76958ef3ddc43d8ce22 100644
 --- a/app/pubspec.yaml
 +++ b/app/pubspec.yaml
 @@ -17,10 +17,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -156324,7 +156395,7 @@ index bdce24bb8a9660affa1107bb4442ba6308e31848..6534a58a946a3c5006fd25bfba1b64e2
  # versionCode is the build minute, stamped by tooling/build-apk.sh (see
  # docs/release.md「构建号」). Don't bump it by hand.
 -version: 1.7.0+1
-+version: 0.1.5+1
++version: 0.1.6+1
  
  environment:
    sdk: ^3.13.4
@@ -227920,6 +227991,103 @@ index 031d9d05b6aeccc823959961392520f94f202ced..00000000000000000000000000000000
 -    });
 -  });
 -}
+diff --git a/app/test/plugins/market_protocol_filter_test.dart b/app/test/plugins/market_protocol_filter_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6385c07e934c76e56aaf0fcdaf92ee4e5270032
+--- /dev/null
++++ b/app/test/plugins/market_protocol_filter_test.dart
+@@ -0,0 +1,91 @@
++import 'dart:convert';
++
++import 'package:dsh_app/state/plugins_state.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++Map<String, Object?> _index() => jsonDecode('''
++{
++  "format": 1,
++  "title": "DSH market",
++  "metadata": {
++    "categories": {
++      "tools": { "title": { "en": "Tools" } },
++      "media": { "title": { "en": "Media" } }
++    }
++  },
++  "plugins": [
++    {
++      "name": "official-one",
++      "metadata": { "category": "tools" },
++      "versions": [
++        { "version": "1.0.0", "publishTimestamp": 1, "source": { "type": "npm" } }
++      ]
++    },
++    {
++      "name": "adapted-one",
++      "metadata": { "category": "tools" },
++      "versions": [
++        { "version": "1.0.0", "publishTimestamp": 1, "source": { "type": "npm" } }
++      ]
++    },
++    {
++      "name": "official-two",
++      "metadata": { "category": "media" },
++      "versions": [
++        { "version": "1.0.0", "publishTimestamp": 1, "source": { "type": "npm" } }
++      ]
++    }
++  ]
++}
++''') as Map<String, Object?>;
++
++void main() {
++  const marker = '''
++{
++  "schema": 1,
++  "plugins": {
++    "official-one": { "dshGo": { "adapted": false, "features": [] } },
++    "adapted-one": { "dshGo": { "adapted": true, "features": ["native-slots"] } }
++  }
++}
++''';
++
++  test('reads only the dshGo.adapted protocol marker', () {
++    expect(parseDshGoAdaptedNames(marker), {'adapted-one'});
++    expect(
++      parseDshGoAdaptedNames(
++        '{"schema":1,"plugins":{"x":{"dshGeek":{"adapted":true}},"y":{"dshGo":{}}}}',
++      ),
++      {'x'},
++    );
++  });
++
++  test('rejects a malformed protocol marker', () {
++    expect(() => parseDshGoAdaptedNames('not json'), throwsA(isA<MarketIndexException>()));
++    expect(() => parseDshGoAdaptedNames('{}'), throwsA(isA<MarketIndexException>()));
++  });
++
++  test('keeps only official-protocol plugins in index order', () {
++    final catalog = MarketCatalog(
++      filterOfficialProtocolIndex(
++        parseMarketIndex(_index(), Uri.parse('https://example.test/market/index.json')),
++        {'adapted-one'},
++      ),
++    );
++    expect(catalog.entries.map((e) => e.name).toList(), ['official-one', 'official-two']);
++    expect(catalog.categories.map((c) => c.id).toList(), ['tools', 'media']);
++    expect(catalog.byName.containsKey('adapted-one'), isFalse);
++  });
++
++  test('drops categories left empty after filtering', () {
++    final catalog = MarketCatalog(
++      filterOfficialProtocolIndex(
++        parseMarketIndex(_index(), Uri.parse('https://example.test/market/index.json')),
++        {'official-two', 'adapted-one'},
++      ),
++    );
++    expect(catalog.entries.map((e) => e.name).toList(), ['official-one']);
++    expect(catalog.categories.map((c) => c.id).toList(), ['tools']);
++  });
++}
 diff --git a/app/test/plugins/market_response_status_test.dart b/app/test/plugins/market_response_status_test.dart
 index 1d972bd0e8dab7f3b629fa614912093144fc95aa..de930788540c3c88154c02dcb1c21cefdd837d2d 100644
 --- a/app/test/plugins/market_response_status_test.dart

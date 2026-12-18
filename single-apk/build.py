@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '75')
-    root.set(NS+'versionName', '0.1.5')
+    root.set(NS+'versionCode', '76')
+    root.set(NS+'versionName', '0.1.6')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -249,9 +249,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='75'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='76'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'dsh-geek-0.1.5-arm64.apk'
+    dest = OUT/'dsh-geek-0.1.6-arm64.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -261,10 +261,10 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, 'df26cbb81c3ce3a8df62a7889e641219952109d414a6f2212cf9c7e143735c07')
+    check(GEEK, 'e7f61b75eecc97d1832d0c179b0513cd60256763574c7b031303c17a6f8b05c3')
     check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
     check(ARTIFACTS/'dsh.tgz', 'e25f7f03a104bda0a95fe11d2f970b68f8effdbbc1e3c4bea106595adde27f22')
-    check(MERGED, '6dfb3fc777be080129b34627537343b58f620ea40ad15554b0d81b5230360571')
+    check(MERGED, '1821120fdfb6424559d834a73e42523cf887c98db77d523450f971cef588e24c')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

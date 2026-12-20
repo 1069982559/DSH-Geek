@@ -286,6 +286,7 @@ app/cordis_native/native/quickjs_engine.h
 app/cordis_native/native/quickjs_jni.c
 app/cordis_native/native/test_host.c
 app/cordis_native/src/entry.ts
+app/cordis_native/src/module-styles.ts
 app/cordis_native/src/renderer.ts
 app/cordis_native/src/runtime.ts
 app/cordis_native/src/shims.ts
@@ -845,6 +846,7 @@ app/test/plugins/native/cordis_native_input_test.dart
 app/test/plugins/native/cordis_native_sheet_test.dart
 app/test/plugins/native/cordis_native_standard_test.dart
 app/test/plugins/native/cordis_native_tree_test.dart
+app/test/plugins/native/cordis_session_slots_test.dart
 app/test/plugins/native/cordis_standard_slot_test.dart
 app/test/plugins/native/message_menu_plugins_test.dart
 app/test/plugins/native/native_capabilities_refresh_test.dart

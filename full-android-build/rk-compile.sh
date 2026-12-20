@@ -71,7 +71,7 @@ PY
     bin=$work/dart-sdk/bin
     "$bin/dartaotruntime" "--old_gen_heap_size=$heap" "$bin/snapshots/frontend_server_aot.dart.snapshot" \
         --sdk-root "${platform%/*}/" --platform platform_strong.dill --target=flutter --target-os android \
-        --aot --tfa --link-platform -Ddart.vm.profile=false -Ddart.vm.product=true -DDSH_GEEK_BUILD=1 -DDSH_APP_VERSION=${DSH_APP_VERSION:-0.1.8+78} \
+        --aot --tfa --link-platform -Ddart.vm.profile=false -Ddart.vm.product=true -DDSH_GEEK_BUILD=1 -DDSH_APP_VERSION=${DSH_APP_VERSION:-0.1.9+79} \
         --delete-tostring-package-uri=dart:ui --delete-tostring-package-uri=package:flutter \
         --packages "$config" --source "$registrant" --source package:flutter/src/dart_plugin_registrant.dart \
         "-Dflutter.dart_plugin_registrant=$registrant" --no-print-incremental-dependencies --verbosity=error \

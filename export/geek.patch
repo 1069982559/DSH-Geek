@@ -1090,7 +1090,7 @@ index 5ede45f90a09826378313db09dae13b419b358cd..daad5b6b04a1ffdfa3c4f1256745b85c
  
  构建、测试和许可见仓库根目录的 [README.md](../README.md)。
 diff --git a/app/android/app/build.gradle.kts b/app/android/app/build.gradle.kts
-index 45821890823bb5f3f6bf527d51de2910ed6a5c80..050c3123f363d914494f1b240c87fdb3dbeb51ad 100644
+index 45821890823bb5f3f6bf527d51de2910ed6a5c80..b010f3e2ca2b658f0bb9baaf3d527d9f565d7d9b 100644
 --- a/app/android/app/build.gradle.kts
 +++ b/app/android/app/build.gradle.kts
 @@ -1,5 +1,6 @@
@@ -1129,7 +1129,7 @@ index 45821890823bb5f3f6bf527d51de2910ed6a5c80..050c3123f363d914494f1b240c87fdb3
 +val baseAppId = if (geekBuild) "com.dshtermux" else upstreamId
 +if (geekBuild) {
 +    // update_config.dart: the feed-only policy skips GitHub/mirrors; an empty feed has no endpoint.
-+    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.8+78",
++    val fixed = mapOf("DSH_GEEK_BUILD" to "1", "DSH_APP_VERSION" to "0.1.9+79",
 +        "DSH_UPDATE_REPO" to "1069982559/DSH-Geek",
 +        "DSH_UPDATE_CHANNEL" to "", "DSH_UPDATE_FEED" to "",
 +        "DSH_UPDATE_MIRROR" to "", "DSH_UPDATE_MIRRORS" to "", "DSH_BETA_CHANNEL_TOKEN" to "")
@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204168349f6
+index 0000000000000000000000000000000000000000..6aaf20ac39d693244505b00f1c0b346da38df74c
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,20596 @@
+@@ -0,0 +1,20871 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -27406,8 +27406,25 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +  var StyleScopes = class {
 +    elements = /* @__PURE__ */ new Map();
 +    byPlugin = /* @__PURE__ */ new Map();
++    loaded = /* @__PURE__ */ new Map();
 +    cache = /* @__PURE__ */ new Map();
 +    version = 0;
++    /**
++     * Replace the non-DOM stylesheet set of one scope (standard module styles).
++     * The bundle can carry several sheets owned by one package; `key` keeps
++     * each stylesheet addressable for stable ordering and diagnostics.
++     */
++    replaceStyles(pluginId, sheets) {
++      if (sheets.length === 0) {
++        if (!this.loaded.delete(pluginId)) return;
++      } else {
++        const previous = this.loaded.get(pluginId);
++        if (previous !== void 0 && previous.length === sheets.length && previous.every((sheet, index) => sheet.key === sheets[index].key && sheet.css === sheets[index].css)) return;
++        this.loaded.set(pluginId, sheets.map((sheet) => ({ key: sheet.key, css: sheet.css })));
++      }
++      this.cache.delete(pluginId);
++      this.version += 1;
++    }
 +    attach(node) {
 +      const pluginId = node.dataset.dyn ?? "";
 +      const record = { pluginId, css: node.textContent ?? "", node };
@@ -27433,9 +27450,16 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +    }
 +    disposePlugin(pluginId) {
 +      const list = this.byPlugin.get(pluginId);
-+      if (list === void 0) return;
++      if (list === void 0) {
++        if (this.loaded.delete(pluginId)) {
++          this.cache.delete(pluginId);
++          this.version += 1;
++        }
++        return;
++      }
 +      for (const record of list) this.elements.delete(record.node);
 +      this.byPlugin.delete(pluginId);
++      this.loaded.delete(pluginId);
 +      this.cache.delete(pluginId);
 +      this.version += 1;
 +    }
@@ -27444,6 +27468,11 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +      if (cached !== void 0) return cached;
 +      let order = 0;
 +      const rules = [];
++      for (const sheet of this.loaded.get(pluginId) ?? []) {
++        const parsed = parseCss(sheet.css, order);
++        rules.push(...parsed.rules);
++        order = parsed.nextOrder;
++      }
 +      for (const record of this.byPlugin.get(pluginId) ?? []) {
 +        const parsed = parseCss(record.css, order);
 +        rules.push(...parsed.rules);
@@ -29667,8 +29696,163 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +    ctx.reflect.provide("config", config);
 +  }
 +
++  // app/cordis_native/src/module-styles.ts
++  init_define_process_execArgv();
++  var StandardModuleStyles = class {
++    constructor(modules, styles, scopeId, onLog, onChanged) {
++      this.modules = modules;
++      this.styles = styles;
++      this.scopeId = scopeId;
++      this.onLog = onLog;
++      this.onChanged = onChanged;
++    }
++    produced = /* @__PURE__ */ new WeakMap();
++    reported = /* @__PURE__ */ new Set();
++    installed = /* @__PURE__ */ new Map();
++    conflicts = /* @__PURE__ */ new Set();
++    unsubscribe;
++    mounted = false;
++    disposed = false;
++    signature = "";
++    mount() {
++      if (this.disposed) throw new Error("module styles: already disposed");
++      if (this.mounted) throw new Error("module styles: already mounted");
++      this.mounted = true;
++      try {
++        this.unsubscribe = this.modules.subscribeModules(() => {
++          if (!this.disposed) this.refresh();
++        });
++        this.refresh();
++      } catch (error) {
++        this.dispose();
++        throw error;
++      }
++    }
++    dispose() {
++      if (this.disposed) return;
++      this.disposed = true;
++      this.unsubscribe?.();
++      this.unsubscribe = void 0;
++      this.installed.clear();
++      this.conflicts.clear();
++      this.styles.replaceStyles(this.scopeId, []);
++    }
++    reportOnce(key, message, error) {
++      if (this.reported.has(key)) return;
++      this.reported.add(key);
++      this.onLog(message, error);
++    }
++    stylesOf(record) {
++      const cached = this.produced.get(record);
++      if (cached !== void 0) return cached;
++      const out = /* @__PURE__ */ new Map();
++      this.produced.set(record, out);
++      if (record.meta === void 0) return out;
++      if (record.isolation?.style) {
++        this.reportOnce(
++          `isolation:${record.id}`,
++          `module styles: ${JSON.stringify(record.id)} requests style isolation, which is not supported natively; its styles are not installed`
++        );
++        return out;
++      }
++      let stylesheets;
++      try {
++        stylesheets = record.meta().stylesheets ?? {};
++      } catch (error) {
++        this.reportOnce(
++          `meta:${record.id}`,
++          `module styles: metadata of ${JSON.stringify(record.id)} failed; its styles are not installed`,
++          error
++        );
++        return out;
++      }
++      for (const [path, descriptor] of Object.entries(stylesheets)) {
++        try {
++          const css = descriptor.text({ asset: (reference) => this.modules.resolveAsset(reference) });
++          if (typeof css !== "string") throw new Error(`stylesheet text is ${typeof css}, not a string`);
++          out.set(path, css);
++        } catch (error) {
++          this.reportOnce(
++            `text:${record.id}:${path}`,
++            `module styles: ${JSON.stringify(path)} of ${JSON.stringify(record.id)} failed and is not installed`,
++            error
++          );
++        }
++      }
++      return out;
++    }
++    collect() {
++      const byId = /* @__PURE__ */ new Map();
++      const groups = /* @__PURE__ */ new Map();
++      for (const record of this.modules.activeRecords()) {
++        if (!byId.has(record.id)) byId.set(record.id, record);
++        const group = groups.get(record.ownerId);
++        if (group === void 0) groups.set(record.ownerId, [record]);
++        else if (record.id === record.ownerId) group.unshift(record);
++        else group.push(record);
++      }
++      const requested = /* @__PURE__ */ new Map();
++      const providers = /* @__PURE__ */ new Map();
++      const conflicting = /* @__PURE__ */ new Set();
++      const visited = /* @__PURE__ */ new Set();
++      const visit = (ownerId) => {
++        if (visited.has(ownerId)) return;
++        visited.add(ownerId);
++        const records = groups.get(ownerId) ?? [];
++        for (const record of records) {
++          for (const specifier of record.edges ?? []) {
++            if (specifier.startsWith("./")) continue;
++            const dependency = byId.get(specifier) ?? byId.get(specifier.replace(/\/client$/, ""));
++            if (dependency !== void 0) visit(dependency.ownerId);
++          }
++        }
++        for (const record of records) {
++          for (const [path, css] of this.stylesOf(record)) {
++            const key = `${record.ownerId}\0${path}`;
++            const previous = requested.get(key);
++            if (previous === void 0) {
++              requested.set(key, { owner: record.ownerId, path, css });
++              providers.set(key, record.id);
++              continue;
++            }
++            if (previous.css === css) continue;
++            conflicting.add(key);
++            let rejected = record.id;
++            if (this.installed.get(key) === css) {
++              rejected = providers.get(key) ?? rejected;
++              previous.css = css;
++              providers.set(key, record.id);
++            }
++            if (!this.conflicts.has(key)) {
++              this.conflicts.add(key);
++              this.onLog(`module styles: ${JSON.stringify(path)} of ${JSON.stringify(rejected)} is not installed; another module of ${JSON.stringify(record.ownerId)} provides different CSS for the same path`);
++            }
++          }
++        }
++      };
++      for (const ownerId of [...groups.keys()].sort()) visit(ownerId);
++      for (const key of this.conflicts) if (!conflicting.has(key)) this.conflicts.delete(key);
++      return [...requested.values()];
++    }
++    refresh() {
++      if (this.disposed) return;
++      const sources = this.collect();
++      const signature = JSON.stringify(sources);
++      if (signature === this.signature) return;
++      this.signature = signature;
++      this.installed.clear();
++      for (const source of sources) this.installed.set(`${source.owner}\0${source.path}`, source.css);
++      this.styles.replaceStyles(this.scopeId, sources.map((source) => ({
++        key: `${source.owner}\0${source.path}`,
++        css: source.css
++      })));
++      this.onChanged();
++    }
++  };
++
 +  // app/cordis_native/src/standard.ts
 +  var MODULES_ID = "@deepseek-ai/dsh-client-modules";
++  var STANDARD_STYLE_SCOPE = "@dsh-geek/standard-modules";
 +  var NativeLocaleService = class {
 +    dicts = /* @__PURE__ */ new Map();
 +    bound = /* @__PURE__ */ new Map();
@@ -29848,6 +30032,21 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +    }
 +    return path;
 +  }
++  function normalizeAssetReference(raw) {
++    const reference = String(raw ?? "").trim();
++    if (reference === "") throw new Error("client-asset: empty asset reference");
++    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(reference) || reference.startsWith("//") || reference.includes("\\") || reference.includes("#") || /[\u0000-\u001f\u007f]/.test(reference)) {
++      throw new Error(`client-asset: unsupported asset reference ${JSON.stringify(reference)}`);
++    }
++    const withoutPrefix = reference.replace(/^(\.\/)+/, "");
++    const leading = withoutPrefix.startsWith("/");
++    const path = leading ? withoutPrefix : `/${withoutPrefix}`;
++    const pathname = path.split("?")[0];
++    if (!pathname.startsWith("/plugins/") || pathname.split("/").some((part) => part === ".." || part === ".")) {
++      throw new Error(`client-asset: asset reference is outside /plugins: ${JSON.stringify(reference)}`);
++    }
++    return leading ? path : path.slice(1);
++  }
 +  function collectSlots(slots) {
 +    const rows = /* @__PURE__ */ new Map();
 +    const walk = (nodes) => {
@@ -29905,7 +30104,30 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +    slots;
 +    modules;
 +    locale;
++    styles = new StyleScopes();
++    moduleStyles;
 +    surfaceRoots = /* @__PURE__ */ new Map();
++    sessionBindings = /* @__PURE__ */ new Map();
++    noSessionBinding;
++    /** Stable official session scope binding for one native surface. */
++    bindingFor(sessionId) {
++      if (sessionId === void 0 || sessionId === "") {
++        if (this.noSessionBinding === void 0) {
++          this.noSessionBinding = { key: void 0, ctx: {}, hooks: {}, keyedHooks: {}, props: {} };
++        }
++        return this.noSessionBinding;
++      }
++      let entry = this.sessionBindings.get(sessionId);
++      if (entry === void 0) {
++        const ctx = { sessionId };
++        entry = {
++          ctx,
++          binding: { key: sessionId, ctx, hooks: {}, keyedHooks: {}, props: { sessionId } }
++        };
++        this.sessionBindings.set(sessionId, entry);
++      }
++      return entry.binding;
++    }
 +    readGraph(raw) {
 +      const manifest = parseBootManifest(raw);
 +      if (manifest.release === void 0 || typeof manifest.release.version !== "string" || manifest.release.version === "") {
@@ -29977,7 +30199,9 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          const slot = props?.slot;
 +          const owner = props?.owner !== null && typeof props?.owner === "object" ? props.owner : {};
 +          if (typeof slot !== "string" || typeof props?.renderSlot !== "function") return null;
-+          return props.renderSlot(slot, owner);
++          const sessionId = typeof props?.sessionId === "string" && props.sessionId !== "" ? props.sessionId : void 0;
++          const content = props.renderSlot(slot, owner);
++          return React3.createElement(ScopeBindingProvider, { binding: host.bindingFor(sessionId) }, content);
 +        };
 +        const { graph, manifest } = this.readGraph(rawGraph);
 +        base.graphRev = manifest.rev;
@@ -29992,14 +30216,15 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          throw Object.assign(new Error("client-boot: no packages selected"), { code: "no-packages" });
 +        }
 +        const known = new Set(manifest.modules.map((row) => row.id));
-+        const missingEntry = requested.find((id) => !known.has(id));
-+        if (missingEntry !== void 0) {
++        const available = requested.filter((id) => known.has(id));
++        const unavailable = requested.filter((id) => !known.has(id));
++        if (available.length === 0) {
 +          throw Object.assign(
-+            new Error(`client-boot: boot graph has no entry for "${missingEntry}"`),
-+            { code: "entry-not-found", module: missingEntry }
++            new Error(`client-boot: boot graph has no entry for "${unavailable[0]}"`),
++            { code: "entry-not-found", module: unavailable[0] }
 +          );
 +        }
-+        const selected = projectManifest(manifest, requested);
++        const selected = projectManifest(manifest, available);
 +        const wire = projectedWire(selected);
 +        const modules = createClientModuleSystem(
 +          this.registrationTarget,
@@ -30014,7 +30239,8 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          {
 +            boot: wire,
 +            staticModules: this.staticModules(),
-+            loadBundle: (url) => this.executeBundle(url)
++            loadBundle: (url) => this.executeBundle(url),
++            resolveAsset: (reference) => normalizeAssetReference(reference)
 +          }
 +        );
 +        this.modules = modules;
@@ -30031,10 +30257,8 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        this.locale = locale;
 +        ctx.provide("locale", locale);
 +        slots.installLocale(locale);
-+        const ctxKey = {};
-+        const binding = { key: "native", ctx: ctxKey, hooks: {}, keyedHooks: {}, props: {} };
 +        const bindingSource = {
-+          getSnapshot: () => binding,
++          getSnapshot: () => this.bindingFor(void 0),
 +          subscribe: (_fn) => () => {
 +          }
 +        };
@@ -30043,6 +30267,7 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          bindingSource: () => bindingSource,
 +          renderArea: (_binding, props) => props.children ?? null
 +        });
++        const host = this;
 +        slots.register({ name: "root", children: NATIVE_SLOTS }, StandardShell);
 +        const selectedManifest = {
 +          rev: selected.rev,
@@ -30052,6 +30277,17 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        };
 +        await modules.entries.start(this.loader, selectedManifest);
 +        await this.loader.await();
++        const moduleStyles = new StandardModuleStyles(
++          modules,
++          this.styles,
++          STANDARD_STYLE_SCOPE,
++          (message, error) => {
++            this.hooks.onLog?.("error", error === void 0 ? [message] : [message, error]);
++          },
++          () => this.refreshSurfaces()
++        );
++        moduleStyles.mount();
++        this.moduleStyles = moduleStyles;
 +        const failures = modules.entries.state.getSnapshot().failures;
 +        const entries = [];
 +        for (const entry of this.loader.entries()) {
@@ -30078,6 +30314,13 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          }
 +          entries.push({ id, state, ...failureText2 === void 0 ? {} : { error: failureText2 } });
 +        }
++        for (const id of unavailable) {
++          entries.push({
++            id,
++            state: "failed",
++            error: `client-boot: boot graph has no entry for "${id}"`
++          });
++        }
 +        for (const id of requested) {
 +          if (entries.some((row) => row.id === id)) continue;
 +          const failureText2 = failures.find((failure) => failure.id === id)?.message ?? modules.importError(id)?.message ?? "entry was not created";
@@ -30085,9 +30328,9 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        }
 +        base.entries = entries;
 +        base.slots = collectSlots(slots);
-+        const failed = entries.filter((row) => row.state !== "active");
-+        if (failed.length > 0) {
-+          const message = failed.map((row) => `${row.id}: ${row.error ?? row.state}`).join("\n");
++        const active = entries.filter((row) => row.state === "active");
++        if (active.length === 0) {
++          const message = entries.map((row) => `${row.id}: ${row.error ?? row.state}`).join("\n");
 +          const missing = missingModuleOf(message);
 +          base.error = {
 +            code: missing === void 0 ? "entry-failed" : "module-missing",
@@ -30121,18 +30364,37 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        return base;
 +      }
 +    }
++    refreshSurfaces() {
++      if (this.disposed || this.slots === void 0) return;
++      for (const [surface, entry] of this.surfaceRoots) {
++        try {
++          entry.root.update(this.slots.renderSlot("root", {
++            slot: entry.slot,
++            owner: entry.owner,
++            sessionId: entry.sessionId
++          }));
++        } catch (error) {
++          this.hooks.onSlotError?.(surface, error);
++        }
++      }
++    }
 +    snapshotSlots() {
 +      return this.slots === void 0 ? [] : collectSlots(this.slots);
 +    }
-+    updateSurface(surface, slot, owner) {
++    updateSurface(surface, slot, owner, sessionId) {
 +      if (this.disposed || this.slots === void 0) {
 +        throw new Error("cordis-native: the standard client runtime is not active");
 +      }
-+      if (!Object.hasOwn(NATIVE_SLOTS, slot)) {
++      const declared = NATIVE_SLOTS[slot];
++      if (declared === void 0) {
 +        throw new Error(`cordis-native: slot "${slot}" is not declared for native rendering`);
 +      }
++      const session = typeof sessionId === "string" && sessionId !== "" ? sessionId : void 0;
++      if (declared.scope === "session" && session === void 0) {
++        throw new Error(`cordis-native: session slot "${slot}" requires a sessionId`);
++      }
 +      let entry = this.surfaceRoots.get(surface);
-+      if (entry !== void 0 && entry.slot !== slot) {
++      if (entry !== void 0 && (entry.slot !== slot || entry.sessionId !== session)) {
 +        entry.root.unmount();
 +        this.surfaceRoots.delete(surface);
 +        entry = void 0;
@@ -30147,18 +30409,18 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +            if (!this.disposed) this.hooks.onSlotError?.(surface, error);
 +          }
 +        };
-+        const root = createReactNativeRoot(hostRoot, hooks, void 0, () => null);
-+        entry = { slot, owner, root };
++        const root = createReactNativeRoot(hostRoot, hooks, this.styles, () => STANDARD_STYLE_SCOPE);
++        entry = { slot, owner, sessionId: session, root };
 +        this.surfaceRoots.set(surface, entry);
 +      } else {
 +        entry.owner = owner;
 +      }
-+      entry.root.update(this.slots.renderSlot("root", { slot, owner }));
++      entry.root.update(this.slots.renderSlot("root", { slot, owner, sessionId: session }));
 +    }
 +    /** Mount (or re-render) one official slot into its own React root. */
-+    mountSurface(surface, slot, owner = {}) {
++    mountSurface(surface, slot, owner = {}, sessionId) {
 +      try {
-+        this.updateSurface(surface, slot, owner);
++        this.updateSurface(surface, slot, owner, sessionId);
 +      } catch (error) {
 +        const entry = this.surfaceRoots.get(surface);
 +        if (entry !== void 0) {
@@ -30177,7 +30439,7 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +      if (entry === void 0 || this.disposed) return false;
 +      dispatchHostEvent(entry.root.hostTree, nodeId, event, payload);
 +      try {
-+        this.updateSurface(surface, entry.slot, entry.owner);
++        this.updateSurface(surface, entry.slot, entry.owner, entry.sessionId);
 +      } catch (error) {
 +        this.hooks.onSlotError?.(surface, error);
 +      }
@@ -30202,6 +30464,15 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        }
 +      }
 +      this.surfaceRoots.clear();
++      this.sessionBindings.clear();
++      this.noSessionBinding = void 0;
++      const moduleStyles = this.moduleStyles;
++      this.moduleStyles = void 0;
++      try {
++        moduleStyles?.dispose();
++      } catch (error) {
++        this.hooks.onLog?.("error", ["standard module styles dispose failed", error]);
++      }
 +      const ctx = this.ctx;
 +      this.ctx = void 0;
 +      this.slots = void 0;
@@ -30415,6 +30686,9 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +    }
 +    reportSlotError(surface, error) {
 +      const details = describeError2(error);
++      if (details.message.trim() === "interrupted") {
++        details.message = "cordis-native: script call timed out";
++      }
 +      this.callbacks.onLog?.("error", ["standard slot failed", details.message]);
 +      this.post({
 +        type: "slotError",
@@ -30648,12 +30922,11 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +      await ctx.plugin(TimerService);
 +      this.slots = new SlotRegistry(ctx);
 +      this.slots.install(createSlotRenderer());
-+      const ctxKey = {};
 +      const bindings = /* @__PURE__ */ new Map();
 +      const binding = (sessionId) => {
 +        let value = bindings.get(sessionId);
 +        if (value === void 0) {
-+          value = { key: sessionId, ctx: ctxKey, hooks: {}, keyedHooks: {}, props: {} };
++          value = { key: sessionId, ctx: { sessionId }, hooks: {}, keyedHooks: {}, props: { sessionId } };
 +          bindings.set(sessionId, value);
 +        }
 +        return value;
@@ -30672,7 +30945,7 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +        const target = props.target;
 +        if (target === void 0 || target === null) return null;
 +        const fallback = React4.createElement("span", { className: "dsh-cordis-native-pending" }, "");
-+        return props.renderSlot("tool.view.cordis", {
++        const content = props.renderSlot("tool.view.cordis", {
 +          pluginId: target.pluginId,
 +          packageId: target.packageId,
 +          pluginRunId: target.pluginRunId
@@ -30680,6 +30953,7 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +          entryKey: `${target.pluginId}.${target.packageId}`,
 +          fallback
 +        });
++        return React4.createElement(ScopeBindingProvider, { binding: binding(target.sessionId) }, content);
 +      }
 +      this.slots.register({
 +        name: "root",
@@ -30955,8 +31229,9 @@ index 0000000000000000000000000000000000000000..a17335faf00e73dbd177b61a9d45e204
 +            const slot = typeof message.slot === "string" ? message.slot : "";
 +            if (surface === "" || slot === "") break;
 +            const owner = message.owner !== null && typeof message.owner === "object" && !Array.isArray(message.owner) ? message.owner : {};
++            const sessionId = typeof message.sessionId === "string" && message.sessionId !== "" ? message.sessionId : void 0;
 +            try {
-+              this.standard?.mountSurface(surface, slot, owner);
++              this.standard?.mountSurface(surface, slot, owner, sessionId);
 +            } catch (error) {
 +              this.reportSlotError(surface, error);
 +            }
@@ -64136,10 +64411,10 @@ index 0000000000000000000000000000000000000000..4c7af2956c5089408e415a495e95d59d
 +})();
 diff --git a/app/cordis_native/native/quickjs_engine.c b/app/cordis_native/native/quickjs_engine.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef8c620468
+index 0000000000000000000000000000000000000000..56dcaec05e862a653b1237947164d4b49c7ecfae
 --- /dev/null
 +++ b/app/cordis_native/native/quickjs_engine.c
-@@ -0,0 +1,476 @@
+@@ -0,0 +1,577 @@
 +#define _GNU_SOURCE
 +#include "quickjs_engine.h"
 +
@@ -64149,6 +64424,7 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +#include <stdlib.h>
 +#include <string.h>
 +#include <time.h>
++#include <unistd.h>
 +
 +#include "quickjs.h"
 +
@@ -64156,6 +64432,8 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +#define ENGINE_MEMORY_LIMIT (64u * 1024u * 1024u)
 +#define ENGINE_STACK_LIMIT  (2u * 1024u * 1024u)
 +#define ENGINE_CALL_TIMEOUT_MS 3000u
++#define ENGINE_TIMEOUT_GRACE_MS 500u
++#define ENGINE_TIMEOUT_STRIKES 6
 +
 +typedef struct IncomingMessage {
 +    char *text;
@@ -64185,6 +64463,8 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +    bool thread_started;
 +    bool stopping; /* protected by mutex */
 +    atomic_int interrupt;
++    atomic_int timed_out;
++    int timeout_strikes; /* engine thread only */
 +
 +    IncomingMessage *head;
 +    IncomingMessage *tail;
@@ -64246,16 +64526,33 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +    (void)rt;
 +    JsEngine *engine = (JsEngine *)opaque;
 +    if (atomic_load(&engine->interrupt)) return 1;
-+    if (engine->deadline_ns != 0 && now_ns() > engine->deadline_ns) return 1;
-+    return 0;
++    if (engine->deadline_ns == 0 || now_ns() <= engine->deadline_ns) return 0;
++    if (!atomic_load(&engine->timed_out)) {
++        /* QuickJS marks interrupt exceptions uncatchable, so JavaScript
++         * cannot report the timeout itself: the JS call unwinds and
++         * call_global/drain_jobs post the structured timeout message. Keep
++         * the grace window and strikes for native code that keeps spinning
++         * after returning to the bytecode loop. */
++        atomic_store(&engine->timed_out, 1);
++        engine->timeout_strikes = 1;
++    } else {
++        engine->timeout_strikes += 1;
++        if (engine->timeout_strikes > ENGINE_TIMEOUT_STRIKES) _exit(124);
++    }
++    engine->deadline_ns = now_ns() + (int64_t)ENGINE_TIMEOUT_GRACE_MS * 1000000LL;
++    return 1;
 +}
 +
 +static void begin_call(JsEngine *engine) {
++    atomic_store(&engine->timed_out, 0);
++    engine->timeout_strikes = 0;
 +    engine->deadline_ns = now_ns() + (int64_t)ENGINE_CALL_TIMEOUT_MS * 1000000LL;
 +}
 +
 +static void end_call(JsEngine *engine) {
 +    engine->deadline_ns = 0;
++    atomic_store(&engine->timed_out, 0);
++    engine->timeout_strikes = 0;
 +}
 +
 +static JSValue native_post(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
@@ -64326,6 +64623,65 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +    return JS_UNDEFINED;
 +}
 +
++static bool json_find_string(const char *json, const char *key, char *out, size_t cap) {
++    if (json == NULL || cap == 0) return false;
++    char needle[64];
++    snprintf(needle, sizeof(needle), "\"%s\":\"", key);
++    const char *p = strstr(json, needle);
++    if (p == NULL) return false;
++    p += strlen(needle);
++    size_t j = 0;
++    while (*p != '\0' && *p != '"') {
++        unsigned char c = (unsigned char)*p++;
++        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
++              (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == '/')) {
++            return false;
++        }
++        if (j + 1 >= cap) return false;
++        out[j++] = (char)c;
++    }
++    if (*p != '"') return false;
++    out[j] = '\0';
++    return j > 0;
++}
++
++static bool json_find_int(const char *json, const char *key, long *out) {
++    if (json == NULL) return false;
++    char needle[64];
++    snprintf(needle, sizeof(needle), "\"%s\":", key);
++    const char *p = strstr(json, needle);
++    if (p == NULL) return false;
++    p += strlen(needle);
++    char *end = NULL;
++    long value = strtol(p, &end, 10);
++    if (end == p) return false;
++    *out = value;
++    return true;
++}
++
++static void post_timeout(JsEngine *engine, const char *argument) {
++    char surface[160];
++    bool has_surface = json_find_string(argument, "surface", surface, sizeof(surface));
++    long generation = 0;
++    long epoch = 0;
++    bool has_generation = json_find_int(argument, "generation", &generation);
++    bool has_epoch = json_find_int(argument, "engineEpoch", &epoch);
++    char out[512];
++    int n = snprintf(out, sizeof(out),
++                     "{\"type\":\"timeout\",\"message\":\"cordis-native: script call timed out\"");
++    if (has_surface) {
++        n += snprintf(out + n, sizeof(out) - (size_t)n, ",\"surface\":\"%s\"", surface);
++    }
++    if (has_generation) {
++        n += snprintf(out + n, sizeof(out) - (size_t)n, ",\"generation\":%ld", generation);
++    }
++    if (has_epoch) {
++        n += snprintf(out + n, sizeof(out) - (size_t)n, ",\"engineEpoch\":%ld", epoch);
++    }
++    snprintf(out + n, sizeof(out) - (size_t)n, "}");
++    post_message(engine, out);
++}
++
 +static void report_pending_exception(JsEngine *engine, const char *where) {
 +    if (engine->ctx == NULL) return;
 +    JSValue exception = JS_GetException(engine->ctx);
@@ -64347,9 +64703,16 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +        JSContext *ctx = NULL;
 +        begin_call(engine);
 +        int result = JS_ExecutePendingJob(engine->rt, &ctx);
++        int timed_out = atomic_load(&engine->timed_out);
 +        end_call(engine);
 +        if (result > 0) continue;
-+        if (result < 0 && ctx != NULL) {
++        if (timed_out) {
++            if (ctx != NULL && result < 0) {
++                JSValue exception = JS_GetException(ctx);
++                JS_FreeValue(ctx, exception);
++            }
++            post_timeout(engine, NULL);
++        } else if (result < 0 && ctx != NULL) {
 +            JSValue exception = JS_GetException(ctx);
 +            const char *text = JS_ToCString(ctx, exception);
 +            if (text != NULL) {
@@ -64378,8 +64741,20 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +        } else {
 +            result = JS_Call(ctx, fn, global, 0, NULL);
 +        }
++        int timed_out = atomic_load(&engine->timed_out);
 +        end_call(engine);
-+        if (JS_IsException(result)) report_pending_exception(engine, function);
++        if (timed_out) {
++            /* QuickJS async functions turn the uncatchable interrupt into a
++             * rejected promise, so JS_Call itself returns normally: report
++             * the timeout from the host side either way. */
++            if (JS_IsException(result)) {
++                JSValue exception = JS_GetException(ctx);
++                JS_FreeValue(ctx, exception);
++            }
++            post_timeout(engine, argument);
++        } else if (JS_IsException(result)) {
++            report_pending_exception(engine, function);
++        }
 +        JS_FreeValue(ctx, result);
 +    }
 +    JS_FreeValue(ctx, fn);
@@ -64561,6 +64936,7 @@ index 0000000000000000000000000000000000000000..2ddecfc687a5995275c1cad7d8f393ef
 +    pthread_cond_init(&engine->cond, &attr);
 +    pthread_condattr_destroy(&attr);
 +    atomic_init(&engine->interrupt, 0);
++    atomic_init(&engine->timed_out, 0);
 +
 +    if (pthread_create(&engine->thread, NULL, engine_thread, engine) != 0) {
 +        pthread_cond_destroy(&engine->cond);
@@ -64946,6 +65322,195 @@ index 0000000000000000000000000000000000000000..731fc9e348f9578e85c45ba4f1b9bba2
 +} from './runtime.ts'
 +export type { HostOp } from './renderer.ts'
 +export type { StandardClientResult, ClientEntryStateRow, ClientSlotStateRow, ClientSlotOccupantRow } from './standard.ts'
+diff --git a/app/cordis_native/src/module-styles.ts b/app/cordis_native/src/module-styles.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c3331e32e5b
+--- /dev/null
++++ b/app/cordis_native/src/module-styles.ts
+@@ -0,0 +1,183 @@
++import type { StyleScopes } from './styles.ts'
++
++interface ModuleStyleSheetDescriptor {
++  text?: (context: { asset(reference: string): string }) => unknown
++}
++
++interface ModuleRecordLike {
++  id: string
++  ownerId: string
++  isolation?: { script?: boolean; style?: boolean }
++  edges?: Iterable<string>
++  meta?: () => { stylesheets?: Record<string, ModuleStyleSheetDescriptor> }
++}
++
++interface ModuleLoaderLike {
++  subscribeModules(listener: () => void): () => void
++  activeRecords(): Iterable<ModuleRecordLike>
++  resolveAsset(reference: string): string
++}
++
++export interface ModuleStyleSource {
++  owner: string
++  path: string
++  css: string
++}
++
++export class StandardModuleStyles {
++  private readonly produced = new WeakMap<object, Map<string, string>>()
++  private readonly reported = new Set<string>()
++  private readonly installed = new Map<string, string>()
++  private readonly conflicts = new Set<string>()
++  private unsubscribe: (() => void) | undefined
++  private mounted = false
++  private disposed = false
++  private signature = ''
++
++  constructor(
++    private readonly modules: ModuleLoaderLike,
++    private readonly styles: StyleScopes,
++    private readonly scopeId: string,
++    private readonly onLog: (message: string, error?: unknown) => void,
++    private readonly onChanged: () => void,
++  ) {}
++
++  mount(): void {
++    if (this.disposed) throw new Error('module styles: already disposed')
++    if (this.mounted) throw new Error('module styles: already mounted')
++    this.mounted = true
++    try {
++      this.unsubscribe = this.modules.subscribeModules(() => { if (!this.disposed) this.refresh() })
++      this.refresh()
++    } catch (error) {
++      this.dispose()
++      throw error
++    }
++  }
++
++  dispose(): void {
++    if (this.disposed) return
++    this.disposed = true
++    this.unsubscribe?.()
++    this.unsubscribe = undefined
++    this.installed.clear()
++    this.conflicts.clear()
++    this.styles.replaceStyles(this.scopeId, [])
++  }
++
++  private reportOnce(key: string, message: string, error?: unknown): void {
++    if (this.reported.has(key)) return
++    this.reported.add(key)
++    this.onLog(message, error)
++  }
++
++  private stylesOf(record: ModuleRecordLike): Map<string, string> {
++    const cached = this.produced.get(record)
++    if (cached !== undefined) return cached
++    const out = new Map<string, string>()
++    this.produced.set(record, out)
++    if (record.meta === undefined) return out
++    if (record.isolation?.style) {
++      this.reportOnce(
++        `isolation:${record.id}`,
++        `module styles: ${JSON.stringify(record.id)} requests style isolation, which is not supported natively; its styles are not installed`,
++      )
++      return out
++    }
++    let stylesheets: Record<string, ModuleStyleSheetDescriptor>
++    try {
++      stylesheets = record.meta().stylesheets ?? {}
++    } catch (error) {
++      this.reportOnce(
++        `meta:${record.id}`,
++        `module styles: metadata of ${JSON.stringify(record.id)} failed; its styles are not installed`,
++        error,
++      )
++      return out
++    }
++    for (const [path, descriptor] of Object.entries(stylesheets)) {
++      try {
++        const css = descriptor.text!({ asset: reference => this.modules.resolveAsset(reference) })
++        if (typeof css !== 'string') throw new Error(`stylesheet text is ${typeof css}, not a string`)
++        out.set(path, css)
++      } catch (error) {
++        this.reportOnce(
++          `text:${record.id}:${path}`,
++          `module styles: ${JSON.stringify(path)} of ${JSON.stringify(record.id)} failed and is not installed`,
++          error,
++        )
++      }
++    }
++    return out
++  }
++
++  private collect(): ModuleStyleSource[] {
++    const byId = new Map<string, ModuleRecordLike>()
++    const groups = new Map<string, ModuleRecordLike[]>()
++    for (const record of this.modules.activeRecords()) {
++      if (!byId.has(record.id)) byId.set(record.id, record)
++      const group = groups.get(record.ownerId)
++      if (group === undefined) groups.set(record.ownerId, [record])
++      else if (record.id === record.ownerId) group.unshift(record)
++      else group.push(record)
++    }
++    const requested = new Map<string, ModuleStyleSource>()
++    const providers = new Map<string, string>()
++    const conflicting = new Set<string>()
++    const visited = new Set<string>()
++    const visit = (ownerId: string): void => {
++      if (visited.has(ownerId)) return
++      visited.add(ownerId)
++      const records = groups.get(ownerId) ?? []
++      for (const record of records) {
++        for (const specifier of record.edges ?? []) {
++          if (specifier.startsWith('./')) continue
++          const dependency = byId.get(specifier) ?? byId.get(specifier.replace(/\/client$/, ''))
++          if (dependency !== undefined) visit(dependency.ownerId)
++        }
++      }
++      for (const record of records) {
++        for (const [path, css] of this.stylesOf(record)) {
++          const key = `${record.ownerId}\0${path}`
++          const previous = requested.get(key)
++          if (previous === undefined) {
++            requested.set(key, { owner: record.ownerId, path, css })
++            providers.set(key, record.id)
++            continue
++          }
++          if (previous.css === css) continue
++          conflicting.add(key)
++          let rejected = record.id
++          if (this.installed.get(key) === css) {
++            rejected = providers.get(key) ?? rejected
++            previous.css = css
++            providers.set(key, record.id)
++          }
++          if (!this.conflicts.has(key)) {
++            this.conflicts.add(key)
++            this.onLog(`module styles: ${JSON.stringify(path)} of ${JSON.stringify(rejected)} is not installed; `
++              + `another module of ${JSON.stringify(record.ownerId)} provides different CSS for the same path`)
++          }
++        }
++      }
++    }
++    for (const ownerId of [...groups.keys()].sort()) visit(ownerId)
++    for (const key of this.conflicts) if (!conflicting.has(key)) this.conflicts.delete(key)
++    return [...requested.values()]
++  }
++
++  private refresh(): void {
++    if (this.disposed) return
++    const sources = this.collect()
++    const signature = JSON.stringify(sources)
++    if (signature === this.signature) return
++    this.signature = signature
++    this.installed.clear()
++    for (const source of sources) this.installed.set(`${source.owner}\0${source.path}`, source.css)
++    this.styles.replaceStyles(this.scopeId, sources.map(source => ({
++      key: `${source.owner}\0${source.path}`,
++      css: source.css,
++    })))
++    this.onChanged()
++  }
++}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..fb98c58726f8ddffe3989ba997d3069b8d0af627
@@ -65490,16 +66055,17 @@ index 0000000000000000000000000000000000000000..fb98c58726f8ddffe3989ba997d3069b
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa7372a4e215
+index 0000000000000000000000000000000000000000..836177d4209e08e405ef21370ddd232af710aaae
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1073 @@
+@@ -0,0 +1,1083 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
 +import TimerService from '@deepseek-ai/cordis-plugin-timer'
 +import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts'
 +import { createSlotRenderer } from '@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx'
++import { ScopeBindingProvider } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx'
 +import { DynamicCordisPackageRunner } from '@deepseek-ai/dsh-cordis-client-runner/src/client/runtime.ts'
 +import type {
 +  DynamicCordisClientHalf,
@@ -65839,6 +66405,9 @@ index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa73
 +
 +  private reportSlotError(surface: string, error: unknown): void {
 +    const details = describeError(error)
++    if (details.message.trim() === 'interrupted') {
++      details.message = 'cordis-native: script call timed out'
++    }
 +    this.callbacks.onLog?.('error', ['standard slot failed', details.message])
 +    this.post({
 +      type: 'slotError',
@@ -66087,12 +66656,11 @@ index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa73
 +    this.slots = new SlotRegistry(ctx)
 +    this.slots.install(createSlotRenderer())
 +
-+    const ctxKey = {}
 +    const bindings = new Map<string, { key: string; ctx: object; hooks: object; keyedHooks: object; props: object }>()
 +    const binding = (sessionId: string) => {
 +      let value = bindings.get(sessionId)
 +      if (value === undefined) {
-+        value = { key: sessionId, ctx: ctxKey, hooks: {}, keyedHooks: {}, props: {} }
++        value = { key: sessionId, ctx: { sessionId }, hooks: {}, keyedHooks: {}, props: { sessionId } }
 +        bindings.set(sessionId, value)
 +      }
 +      return value
@@ -66111,7 +66679,7 @@ index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa73
 +      const target = props.target
 +      if (target === undefined || target === null) return null
 +      const fallback = React.createElement('span', { className: 'dsh-cordis-native-pending' }, '')
-+      return props.renderSlot('tool.view.cordis', {
++      const content = props.renderSlot('tool.view.cordis', {
 +        pluginId: target.pluginId,
 +        packageId: target.packageId,
 +        pluginRunId: target.pluginRunId,
@@ -66119,6 +66687,10 @@ index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa73
 +        entryKey: `${target.pluginId}.${target.packageId}`,
 +        fallback,
 +      }) as any
++      // Bind the session identity per surface/root. The host-wide default
++      // adapter must not leak the last rendered target's session into an
++      // asynchronous re-render of another session's root.
++      return React.createElement(ScopeBindingProvider as any, { binding: binding(target.sessionId) }, content)
 +    }
 +
 +    this.slots.register({
@@ -66416,8 +66988,11 @@ index 0000000000000000000000000000000000000000..0b3fa70040758cc65367af69ff2bfa73
 +          const owner = message.owner !== null && typeof message.owner === 'object' && !Array.isArray(message.owner)
 +            ? message.owner as Record<string, unknown>
 +            : {}
++          const sessionId = typeof message.sessionId === 'string' && message.sessionId !== ''
++            ? message.sessionId
++            : undefined
 +          try {
-+            this.standard?.mountSurface(surface, slot, owner)
++            this.standard?.mountSurface(surface, slot, owner, sessionId)
 +          } catch (error) {
 +            this.reportSlotError(surface, error)
 +          }
@@ -66580,10 +67155,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09a8dd8e18
+index 0000000000000000000000000000000000000000..ca0f6d6b8670647eb27cf05b8064614c8a26337c
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,674 @@
+@@ -0,0 +1,787 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -66591,6 +67166,7 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
 +import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts'
 +import { createSlotRenderer } from '@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx'
++import { ScopeBindingProvider } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx'
 +import * as modulesClient from '@deepseek-ai/dsh-client-modules/client'
 +import { createClientModuleSystem, parseBootManifest } from '@deepseek-ai/dsh-client-modules/client'
 +import type {
@@ -66609,8 +67185,11 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +  type ReactNativeRoot,
 +  type RendererHooks,
 +} from './renderer.ts'
++import { StandardModuleStyles } from './module-styles.ts'
++import { StyleScopes } from './styles.ts'
 +
 +const MODULES_ID = '@deepseek-ai/dsh-client-modules'
++const STANDARD_STYLE_SCOPE = '@dsh-geek/standard-modules'
 +
 +export interface ClientEntryStateRow {
 +  id: string
@@ -66860,6 +67439,28 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +  return path
 +}
 +
++function normalizeAssetReference(raw: string): string {
++  const reference = String(raw ?? '').trim()
++  if (reference === '') throw new Error('client-asset: empty asset reference')
++  if (
++    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(reference) ||
++    reference.startsWith('//') ||
++    reference.includes('\\') ||
++    reference.includes('#') ||
++    /[\u0000-\u001f\u007f]/.test(reference)
++  ) {
++    throw new Error(`client-asset: unsupported asset reference ${JSON.stringify(reference)}`)
++  }
++  const withoutPrefix = reference.replace(/^(\.\/)+/, '')
++  const leading = withoutPrefix.startsWith('/')
++  const path = leading ? withoutPrefix : `/${withoutPrefix}`
++  const pathname = path.split('?')[0]!
++  if (!pathname.startsWith('/plugins/') || pathname.split('/').some(part => part === '..' || part === '.')) {
++    throw new Error(`client-asset: asset reference is outside /plugins: ${JSON.stringify(reference)}`)
++  }
++  return leading ? path : path.slice(1)
++}
++
 +function collectSlots(slots: SlotRegistry): ClientSlotStateRow[] {
 +  const rows = new Map<string, ClientSlotStateRow>()
 +  const walk = (nodes: unknown[]): void => {
@@ -66914,11 +67515,36 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +  private slots: SlotRegistry | undefined
 +  private modules: ClientModuleSystem | undefined
 +  private locale: NativeLocaleService | undefined
++  private readonly styles = new StyleScopes()
++  private moduleStyles: StandardModuleStyles | undefined
 +  private readonly surfaceRoots = new Map<string, {
 +    slot: string
 +    owner: Record<string, unknown>
++    sessionId: string | undefined
 +    root: ReactNativeRoot
 +  }>()
++  private readonly sessionBindings = new Map<string, { ctx: object; binding: any }>()
++  private noSessionBinding: any
++
++  /** Stable official session scope binding for one native surface. */
++  private bindingFor(sessionId: string | undefined): any {
++    if (sessionId === undefined || sessionId === '') {
++      if (this.noSessionBinding === undefined) {
++        this.noSessionBinding = { key: undefined, ctx: {}, hooks: {}, keyedHooks: {}, props: {} }
++      }
++      return this.noSessionBinding
++    }
++    let entry = this.sessionBindings.get(sessionId)
++    if (entry === undefined) {
++      const ctx = { sessionId }
++      entry = {
++        ctx,
++        binding: { key: sessionId, ctx, hooks: {}, keyedHooks: {}, props: { sessionId } },
++      }
++      this.sessionBindings.set(sessionId, entry)
++    }
++    return entry.binding
++  }
 +
 +  constructor(
 +    private readonly packages: readonly string[],
@@ -67013,14 +67639,15 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +        throw Object.assign(new Error('client-boot: no packages selected'), { code: 'no-packages' })
 +      }
 +      const known = new Set(manifest.modules.map(row => row.id))
-+      const missingEntry = requested.find(id => !known.has(id))
-+      if (missingEntry !== undefined) {
++      const available = requested.filter(id => known.has(id))
++      const unavailable = requested.filter(id => !known.has(id))
++      if (available.length === 0) {
 +        throw Object.assign(
-+          new Error(`client-boot: boot graph has no entry for "${missingEntry}"`),
-+          { code: 'entry-not-found', module: missingEntry },
++          new Error(`client-boot: boot graph has no entry for "${unavailable[0]}"`),
++          { code: 'entry-not-found', module: unavailable[0] },
 +        )
 +      }
-+      const selected = projectManifest(manifest, requested)
++      const selected = projectManifest(manifest, available)
 +      const wire = projectedWire(selected)
 +      const modules = createClientModuleSystem(
 +        this.registrationTarget,
@@ -67036,6 +67663,7 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +          boot: wire,
 +          staticModules: this.staticModules(),
 +          loadBundle: (url: string) => this.executeBundle(url),
++          resolveAsset: (reference: string) => normalizeAssetReference(reference),
 +        },
 +      )
 +      this.modules = modules
@@ -67054,10 +67682,8 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +      ;(ctx as any).provide('locale', locale)
 +      slots.installLocale(locale as any)
 +
-+      const ctxKey = {}
-+      const binding = { key: 'native', ctx: ctxKey, hooks: {}, keyedHooks: {}, props: {} }
 +      const bindingSource = {
-+        getSnapshot: () => binding,
++        getSnapshot: () => this.bindingFor(undefined),
 +        subscribe: (_fn: () => void) => () => {},
 +      }
 +      slots.installScope('session', {
@@ -67066,14 +67692,19 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +        renderArea: (_binding: unknown, props: any) => props.children ?? null,
 +      })
 +      // One root entry per standard surface is rendered through the official
-+      // scoped-slot dispatcher: the surface passes its owner props (slot and
-+      // owner) to this shell, which asks the root entry's official
-+      // `renderSlot` binding for the declared child slot.
++      // scoped-slot dispatcher: the surface passes its owner props (slot,
++      // owner, sessionId) to this shell, which asks the root entry's official
++      // `renderSlot` binding for the declared child slot. Each surface carries
++      // its own stable session binding so two sessions never share props,
++      // component state or async updates.
++      const host = this
 +      function StandardShell(props: any): unknown {
 +        const slot = props?.slot
 +        const owner = props?.owner !== null && typeof props?.owner === 'object' ? props.owner : {}
 +        if (typeof slot !== 'string' || typeof props?.renderSlot !== 'function') return null
-+        return props.renderSlot(slot, owner)
++        const sessionId = typeof props?.sessionId === 'string' && props.sessionId !== '' ? props.sessionId : undefined
++        const content = props.renderSlot(slot, owner)
++        return React.createElement(ScopeBindingProvider as any, { binding: host.bindingFor(sessionId) }, content)
 +      }
 +      slots.register({ name: 'root', children: NATIVE_SLOTS } as any, StandardShell as any)
 +
@@ -67087,6 +67718,18 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +      }
 +      await modules.entries.start(this.loader, selectedManifest)
 +      await this.loader.await()
++
++      const moduleStyles = new StandardModuleStyles(
++        modules as any,
++        this.styles,
++        STANDARD_STYLE_SCOPE,
++        (message, error) => {
++          this.hooks.onLog?.('error', error === undefined ? [message] : [message, error])
++        },
++        () => this.refreshSurfaces(),
++      )
++      moduleStyles.mount()
++      this.moduleStyles = moduleStyles
 +
 +      const failures = modules.entries.state.getSnapshot().failures
 +      const entries: ClientEntryStateRow[] = []
@@ -67111,6 +67754,13 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +        }
 +        entries.push({ id, state, ...(failureText === undefined ? {} : { error: failureText }) })
 +      }
++      for (const id of unavailable) {
++        entries.push({
++          id,
++          state: 'failed',
++          error: `client-boot: boot graph has no entry for "${id}"`,
++        })
++      }
 +      for (const id of requested) {
 +        if (entries.some(row => row.id === id)) continue
 +        const failureText = failures.find((failure: any) => failure.id === id)?.message
@@ -67120,9 +67770,12 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +      }
 +      base.entries = entries
 +      base.slots = collectSlots(slots)
-+      const failed = entries.filter(row => row.state !== 'active')
-+      if (failed.length > 0) {
-+        const message = failed.map(row => `${row.id}: ${row.error ?? row.state}`).join('\n')
++      // One package's loader/pending failure never discards the entries that
++      // did activate. Its entry stays in `entries` with its own error, while
++      // only a batch with no active entry at all disposes the host and fails.
++      const active = entries.filter(row => row.state === 'active')
++      if (active.length === 0) {
++        const message = entries.map(row => `${row.id}: ${row.error ?? row.state}`).join('\n')
 +        const missing = missingModuleOf(message)
 +        base.error = {
 +          code: missing === undefined ? 'entry-failed' : 'module-missing',
@@ -67158,19 +67811,44 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +    }
 +  }
 +
++  private refreshSurfaces(): void {
++    if (this.disposed || this.slots === undefined) return
++    for (const [surface, entry] of this.surfaceRoots) {
++      try {
++        entry.root.update(this.slots.renderSlot('root' as any, {
++          slot: entry.slot,
++          owner: entry.owner,
++          sessionId: entry.sessionId,
++        }))
++      } catch (error) {
++        this.hooks.onSlotError?.(surface, error)
++      }
++    }
++  }
++
 +  snapshotSlots(): ClientSlotStateRow[] {
 +    return this.slots === undefined ? [] : collectSlots(this.slots)
 +  }
 +
-+  private updateSurface(surface: string, slot: string, owner: Record<string, unknown>): void {
++  private updateSurface(
++    surface: string,
++    slot: string,
++    owner: Record<string, unknown>,
++    sessionId?: string,
++  ): void {
 +    if (this.disposed || this.slots === undefined) {
 +      throw new Error('cordis-native: the standard client runtime is not active')
 +    }
-+    if (!Object.hasOwn(NATIVE_SLOTS, slot)) {
++    const declared = (NATIVE_SLOTS as Record<string, { kind: string; scope: string }>)[slot]
++    if (declared === undefined) {
 +      throw new Error(`cordis-native: slot "${slot}" is not declared for native rendering`)
 +    }
++    const session = typeof sessionId === 'string' && sessionId !== '' ? sessionId : undefined
++    if (declared.scope === 'session' && session === undefined) {
++      throw new Error(`cordis-native: session slot "${slot}" requires a sessionId`)
++    }
 +    let entry = this.surfaceRoots.get(surface)
-+    if (entry !== undefined && entry.slot !== slot) {
++    if (entry !== undefined && (entry.slot !== slot || entry.sessionId !== session)) {
 +      entry.root.unmount()
 +      this.surfaceRoots.delete(surface)
 +      entry = undefined
@@ -67185,19 +67863,24 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +          if (!this.disposed) this.hooks.onSlotError?.(surface, error)
 +        },
 +      }
-+      const root = createReactNativeRoot(hostRoot, hooks, undefined, () => null)
-+      entry = { slot, owner, root }
++      const root = createReactNativeRoot(hostRoot, hooks, this.styles, () => STANDARD_STYLE_SCOPE)
++      entry = { slot, owner, sessionId: session, root }
 +      this.surfaceRoots.set(surface, entry)
 +    } else {
 +      entry.owner = owner
 +    }
-+    entry.root.update(this.slots.renderSlot('root' as any, { slot, owner }))
++    entry.root.update(this.slots.renderSlot('root' as any, { slot, owner, sessionId: session }))
 +  }
 +
 +  /** Mount (or re-render) one official slot into its own React root. */
-+  mountSurface(surface: string, slot: string, owner: Record<string, unknown> = {}): void {
++  mountSurface(
++    surface: string,
++    slot: string,
++    owner: Record<string, unknown> = {},
++    sessionId?: string,
++  ): void {
 +    try {
-+      this.updateSurface(surface, slot, owner)
++      this.updateSurface(surface, slot, owner, sessionId)
 +    } catch (error) {
 +      const entry = this.surfaceRoots.get(surface)
 +      if (entry !== undefined) {
@@ -67214,7 +67897,7 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +    if (entry === undefined || this.disposed) return false
 +    dispatchHostEvent(entry.root.hostTree, nodeId, event, payload)
 +    try {
-+      this.updateSurface(surface, entry.slot, entry.owner)
++      this.updateSurface(surface, entry.slot, entry.owner, entry.sessionId)
 +    } catch (error) {
 +      this.hooks.onSlotError?.(surface, error)
 +    }
@@ -67235,6 +67918,11 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +      try { entry.root.unmount() } catch {}
 +    }
 +    this.surfaceRoots.clear()
++    this.sessionBindings.clear()
++    this.noSessionBinding = undefined
++    const moduleStyles = this.moduleStyles
++    this.moduleStyles = undefined
++    try { moduleStyles?.dispose() } catch (error) { this.hooks.onLog?.('error', ['standard module styles dispose failed', error]) }
 +    const ctx = this.ctx
 +    this.ctx = undefined
 +    this.slots = undefined
@@ -67260,10 +67948,10 @@ index 0000000000000000000000000000000000000000..4cf3cb0fd15c64de775973633e19fc09
 +}
 diff --git a/app/cordis_native/src/styles.ts b/app/cordis_native/src/styles.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b208de706d6cc19df7826973bff9bc08a1fefbae
+index 0000000000000000000000000000000000000000..c9a3253fcef883c66b21e9a71f980a3f9f52824c
 --- /dev/null
 +++ b/app/cordis_native/src/styles.ts
-@@ -0,0 +1,292 @@
+@@ -0,0 +1,326 @@
 +export type StyleMap = Record<string, unknown>
 +
 +interface CompiledSelector {
@@ -67427,8 +68115,30 @@ index 0000000000000000000000000000000000000000..b208de706d6cc19df7826973bff9bc08
 +export class StyleScopes {
 +  private readonly elements = new Map<object, StyleElementRecord>()
 +  private readonly byPlugin = new Map<string, StyleElementRecord[]>()
++  private readonly loaded = new Map<string, { key: string; css: string }[]>()
 +  private cache = new Map<string, CssRule[]>()
 +  version = 0
++
++  /**
++   * Replace the non-DOM stylesheet set of one scope (standard module styles).
++   * The bundle can carry several sheets owned by one package; `key` keeps
++   * each stylesheet addressable for stable ordering and diagnostics.
++   */
++  replaceStyles(pluginId: string, sheets: readonly { key: string; css: string }[]): void {
++    if (sheets.length === 0) {
++      if (!this.loaded.delete(pluginId)) return
++    } else {
++      const previous = this.loaded.get(pluginId)
++      if (
++        previous !== undefined &&
++        previous.length === sheets.length &&
++        previous.every((sheet, index) => sheet.key === sheets[index]!.key && sheet.css === sheets[index]!.css)
++      ) return
++      this.loaded.set(pluginId, sheets.map(sheet => ({ key: sheet.key, css: sheet.css })))
++    }
++    this.cache.delete(pluginId)
++    this.version += 1
++  }
 +
 +  attach(node: { dataset: Record<string, string>; textContent: string; remove(): void }): void {
 +    const pluginId = node.dataset.dyn ?? ''
@@ -67457,9 +68167,16 @@ index 0000000000000000000000000000000000000000..b208de706d6cc19df7826973bff9bc08
 +
 +  disposePlugin(pluginId: string): void {
 +    const list = this.byPlugin.get(pluginId)
-+    if (list === undefined) return
++    if (list === undefined) {
++      if (this.loaded.delete(pluginId)) {
++        this.cache.delete(pluginId)
++        this.version += 1
++      }
++      return
++    }
 +    for (const record of list) this.elements.delete(record.node)
 +    this.byPlugin.delete(pluginId)
++    this.loaded.delete(pluginId)
 +    this.cache.delete(pluginId)
 +    this.version += 1
 +  }
@@ -67469,6 +68186,11 @@ index 0000000000000000000000000000000000000000..b208de706d6cc19df7826973bff9bc08
 +    if (cached !== undefined) return cached
 +    let order = 0
 +    const rules: CssRule[] = []
++    for (const sheet of this.loaded.get(pluginId) ?? []) {
++      const parsed = parseCss(sheet.css, order)
++      rules.push(...parsed.rules)
++      order = parsed.nextOrder
++    }
 +    for (const record of this.byPlugin.get(pluginId) ?? []) {
 +      const parsed = parseCss(record.css, order)
 +      rules.push(...parsed.rules)
@@ -67923,10 +68645,10 @@ index 0000000000000000000000000000000000000000..45574e0b1ae8ef57e23740c0146817e2
 +  "$root/assets/cordis/prelude.js" "$root/assets/cordis/cordis-native.js" "$root/assets/cordis/bootstrap.js"
 diff --git a/app/cordis_native/test/multitarget.mjs b/app/cordis_native/test/multitarget.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8fed381b6638816453090f88901401b3ff08610
+index 0000000000000000000000000000000000000000..87e1b4ac1463f397e5095cf6568e59741e191459
 --- /dev/null
 +++ b/app/cordis_native/test/multitarget.mjs
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,125 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -67947,16 +68669,23 @@ index 0000000000000000000000000000000000000000..f8fed381b6638816453090f88901401b
 +  throw new Error('timeout waiting for ' + label + '; last=' + JSON.stringify(messages.slice(-6)))
 +}
 +const targetA = { sessionId: 'S1', pluginId: 'p1', packageId: 'v1', pluginRunId: 'r1' }
-+const targetB = { sessionId: 'S1', pluginId: 'p2', packageId: 'v1', pluginRunId: 'r2' }
++const targetB = { sessionId: 'S2', pluginId: 'p2', packageId: 'v1', pluginRunId: 'r2' }
 +const makePlugin = (label) => `
 +return {
 +  inject: ['slots'],
 +  apply(ctx) {
 +    const { useState } = React
-+    function View() {
++    function View(props) {
 +      const [n, setN] = useState(0)
++      const [late, setLate] = useState('pending')
++      const sid = props && typeof props.sessionId === 'string' ? props.sessionId : ''
++      React.useEffect(function () {
++        var cancelled = false
++        Promise.resolve().then(function () { if (!cancelled) setLate(sid) })
++        return function () { cancelled = true }
++      }, [])
 +      return React.createElement('div', null,
-+        React.createElement('span', null, '${label}:' + n),
++        React.createElement('span', null, '${label}:' + n + '@' + late + '@' + sid),
 +        React.createElement('button', { onClick: () => setN(n + 1) }, '${label}-plus'))
 +    }
 +    ctx.slots.register({ name: 'tool.view.cordis', key: 'self' }, View)
@@ -67980,30 +68709,41 @@ index 0000000000000000000000000000000000000000..f8fed381b6638816453090f88901401b
 +await waitFor((m) => m.type === 'loadResult' && m.requestId === 1 && m.result.ok, 'load A')
 +await waitFor((m) => m.type === 'loadResult' && m.requestId === 2 && m.result.ok, 'load B')
 +const firstA = await waitFor(
-+  (m) => m.type === 'ops' && m.target?.pluginId === 'p1' && m.ops.some((op) => op[0] === 2 && op[2] === 'A:0'),
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p1' && m.ops.some((op) => op[0] === 1 && op[2] === 'button'),
 +  'A render',
 +)
 +const firstB = await waitFor(
-+  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 2 && op[2] === 'B:0'),
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 1 && op[2] === 'button'),
 +  'B render',
 +)
 +const buttonA = firstA.ops.find((op) => op[0] === 1 && op[2] === 'button')
 +const buttonB = firstB.ops.find((op) => op[0] === 1 && op[2] === 'button')
 +assert.ok(buttonA && buttonB, 'both buttons exist, possibly in separate commits')
 +assert.notEqual(buttonA[1], undefined)
++// An asynchronous state update in each root must keep its own sessionId.
++await waitFor(
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p1'
++    && m.ops.some((op) => (op[0] === 2 || op[0] === 4) && op[2] === 'A:0@S1@S1'),
++  'A async session props',
++)
++await waitFor(
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p2'
++    && m.ops.some((op) => (op[0] === 2 || op[0] === 4) && op[2] === 'B:0@S2@S2'),
++  'B async session props',
++)
 +
 +messages.length = 0
 +await send({ type: 'event', nodeId: buttonA[1], event: 'click', payload: {}, target: targetA })
 +const updateA = await waitFor(
-+  (m) => m.type === 'ops' && m.target?.pluginId === 'p1' && m.ops.some((op) => op[0] === 4 && op[2] === 'A:1'),
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p1' && m.ops.some((op) => op[0] === 4 && op[2] === 'A:1@S1@S1'),
 +  'A update',
 +)
-+assert.ok(!updateA.ops.some((op) => op[2] === 'B:1'))
++assert.ok(!updateA.ops.some((op) => op[2] === 'B:1@S2@S2'))
 +
 +messages.length = 0
 +await send({ type: 'event', nodeId: buttonB[1], event: 'click', payload: {}, target: targetB })
 +await waitFor(
-+  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 4 && op[2] === 'B:1'),
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 4 && op[2] === 'B:1@S2@S2'),
 +  'B update',
 +)
 +
@@ -68017,8 +68757,19 @@ index 0000000000000000000000000000000000000000..f8fed381b6638816453090f88901401b
 +assert.ok(removedA.ops.length > 0)
 +await send({ type: 'event', nodeId: buttonB[1], event: 'click', payload: {}, target: targetB })
 +await waitFor(
-+  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 4 && op[2] === 'B:2'),
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.ops.some((op) => op[0] === 4 && op[2] === 'B:2@S2@S2'),
 +  'B state kept',
++)
++
++// Switching the session of the same plugin remounts a fresh root and passes
++// the new sessionId binding without leaking the previous session's state.
++messages.length = 0
++const targetC = { ...targetB, sessionId: 'S3' }
++await send({ type: 'setTargets', targets: [targetC] })
++await waitFor(
++  (m) => m.type === 'ops' && m.target?.pluginId === 'p2' && m.target?.sessionId === 'S3'
++    && m.ops.some((op) => (op[0] === 2 || op[0] === 4) && op[2] === 'B:0@S3@S3'),
++  'C fresh session render',
 +)
 +
 +await send({ type: 'dispose' })
@@ -68509,10 +69260,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c59043de9b7e7dba627dd98b249680f3aff5df23
+index 0000000000000000000000000000000000000000..5cc75a32d34a7cd74abb4246242fd28e2d07fb8b
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,418 @@
+@@ -0,0 +1,864 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -68674,6 +69425,37 @@ index 0000000000000000000000000000000000000000..c59043de9b7e7dba627dd98b249680f3
 +  '/plugins/??test-standard-plugin/client.js&rev=p1',
 +  '/plugins/??test-missing-dep/client.js&rev=p2',
 +])
++
++// Per-package failure isolation: a missing dependency or a package absent from
++// the boot graph must not discard the entries that did activate.
++const mixed = await runtime.loadStandardClients(
++  graph,
++  ['no-such-package', 'test-missing-dep', 'test-standard-plugin'],
++  { locale: 'zh' },
++)
++assert.equal(mixed.ok, true, JSON.stringify(mixed.error))
++assert.equal(mixed.error, undefined)
++assert.deepEqual(mixed.entries.map((e) => [e.id, e.state]), [
++  ['test-standard-plugin', 'active'],
++  ['test-missing-dep', 'failed'],
++  ['no-such-package', 'failed'],
++])
++assert.match(mixed.entries.find((e) => e.id === 'no-such-package').error, /no entry/)
++assert.match(mixed.entries.find((e) => e.id === 'test-missing-dep').error, /missed the module table/)
++assert.ok(mixed.slots.find((s) => s.slot === 'settings.section').occupants.some((o) => o.id === 'test-plugin' && o.active))
++const mixedState = messages.filter((m) => m.type === 'clientState').at(-1)
++assert.equal(mixedState.status, 'active')
++assert.equal(mixedState.ok, true)
++assert.equal(mixedState.entries.find((e) => e.id === 'test-missing-dep').state, 'failed')
++const beforeMixedMount = messages.length
++await runtime.handleMessage({ type: 'slotMount', surface: 'mixed.surface', slot: 'settings.section', owner: {} })
++let mixedOps
++for (let i = 0; i < 400; i++) {
++  mixedOps = messages.slice(beforeMixedMount).find((m) => m.type === 'slotOps' && m.surface === 'mixed.surface')
++  if (mixedOps !== undefined) break
++  await new Promise((r) => setTimeout(r, 5))
++}
++assert.ok(mixedOps, 'the active package still mounts after a sibling package failed')
 +
 +// Message path: no fetchBundle hook, Dart-like clientFetch responses, requestId/epoch filtering.
 +messages.length = 0
@@ -68930,6 +69712,421 @@ index 0000000000000000000000000000000000000000..c59043de9b7e7dba627dd98b249680f3
 +  assert.equal(remountedOps.engineEpoch, 5)
 +  await surfaceRuntime.dispose()
 +}
++
++{
++  const styledGraph = {
++    rev: 'g-styled',
++    release: { version: '0.3.0-rc.4', commit: 'styled' },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      { id: 'test-styled-plugin', url: 'plugins/??test-styled-plugin/client.js&rev=sp1', rev: 'sp1' },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: 'plugins/??test/client.js&rev=sb1',
++        rev: 'sb1',
++        entries: ['test-styled-plugin'],
++      },
++    ],
++  }
++  const styledBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-styled-plugin',
++  meta: function () {
++    return {
++      stylesheets: {
++        'card.css': {
++          text: function (context) {
++            var asset = context.asset('plugins/test-styled-plugin/assets/bg-0123456789ab.png')
++            if (asset !== 'plugins/test-styled-plugin/assets/bg-0123456789ab.png') {
++              throw new Error('unexpected asset: ' + asset)
++            }
++            return '.card { padding: 14px; background-color: #112233; border-radius: 6px; } .card-title { color: #ff0000; font-weight: 700; }'
++          }
++        },
++        'broken.css': {
++          text: function () { throw new Error('broken stylesheet') }
++        }
++      }
++    }
++  },
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx) {
++        ctx.slots.register({ name: 'settings.section', id: 'styled', order: 4 }, function Styled() {
++          return React.createElement('div', { className: 'card' },
++            React.createElement('span', { className: 'card-title' }, 'styled text'))
++        })
++      },
++    }
++  },
++})
++`
++  const styledMessages = []
++  const styledRuntime = await createNativeCordisRuntime({
++    post: (message) => styledMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-styled-plugin/client.js&rev=sp1') return styledBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const styledLoaded = await styledRuntime.loadStandardClients(
++    styledGraph,
++    ['test-styled-plugin'],
++    { locale: 'zh', requestId: 31, engineEpoch: 7 },
++  )
++  assert.equal(styledLoaded.ok, true, JSON.stringify(styledLoaded.error))
++  await styledRuntime.handleMessage({ type: 'slotMount', surface: 'styled.surface', slot: 'settings.section', owner: {} })
++  let styledOps = []
++  for (let i = 0; i < 400; i++) {
++    styledOps = styledMessages.filter((m) => m.type === 'slotOps' && m.surface === 'styled.surface').flatMap((m) => m.ops)
++    if (styledOps.length > 0) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(styledOps.length > 0, 'styled surface commits ops')
++  const card = styledOps.find((op) => op[0] === 1 && op[2] === 'div' && op[3]?.className === 'card')
++  assert.ok(card, 'card element created')
++  assert.deepEqual(card[3].style, { padding: '14px', backgroundColor: '#112233', borderRadius: '6px' })
++  const cardTitle = styledOps.find((op) => op[0] === 1 && op[2] === 'span' && op[3]?.className === 'card-title')
++  assert.ok(cardTitle, 'card title created')
++  assert.deepEqual(cardTitle[3].style, { color: '#ff0000', fontWeight: '700' })
++  await styledRuntime.dispose()
++}
++
++// Double-session isolation: session-scoped slots inject their own stable
++// sessionId binding and keep React state/async updates per surface.
++{
++  const sessionGraph = {
++    rev: 'g-session',
++    release: { version: '0.3.0-rc.4', commit: 'session' },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      { id: 'test-session-plugin', url: 'plugins/??test-session-plugin/client.js&rev=ss1', rev: 'ss1' },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: 'plugins/??test/client.js&rev=ssb1',
++        rev: 'ssb1',
++        entries: ['test-session-plugin'],
++      },
++    ],
++  }
++  const sessionBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-session-plugin',
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx) {
++        function Dock(props) {
++          var sid = props && typeof props.sessionId === 'string' ? props.sessionId : ''
++          var state = React.useState(0)
++          var n = state[0]; var setN = state[1]
++          var lateState = React.useState('pending')
++          var late = lateState[0]; var setLate = lateState[1]
++          React.useEffect(function () {
++            var cancelled = false
++            Promise.resolve().then(function () { if (!cancelled) setLate(sid) })
++            return function () { cancelled = true }
++          }, [])
++          return React.createElement('div', null,
++            React.createElement('span', { className: 'dock' }, sid + ':' + n + ':' + late),
++            React.createElement('button', { onClick: function () { setN(n + 1) } }, 'dock-plus'))
++        }
++        ctx.slots.register({ name: 'conversation.composer.dock', id: 'session-dock', order: 5 }, Dock)
++      },
++    }
++  },
++})
++`
++  const sessionMessages = []
++  const sessionRuntime = await createNativeCordisRuntime({
++    post: (message) => sessionMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-session-plugin/client.js&rev=ss1') return sessionBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const loaded = await sessionRuntime.loadStandardClients(
++    sessionGraph,
++    ['test-session-plugin'],
++    { locale: 'zh', requestId: 41, engineEpoch: 9 },
++  )
++  assert.equal(loaded.ok, true, JSON.stringify(loaded.error))
++  const applyOps = (nodes, ops) => {
++    for (const op of ops) {
++      if (op[0] === 1) nodes.set(op[1], { id: op[1], tag: op[2], text: '', props: op[3], children: [] })
++      else if (op[0] === 2) nodes.set(op[1], { id: op[1], tag: '#text', text: op[2], props: {}, children: [] })
++      else if (op[0] === 3) { const n = nodes.get(op[1]); if (n) n.props = op[2] }
++      else if (op[0] === 4) { const n = nodes.get(op[1]); if (n) n.text = op[2] }
++      else if (op[0] === 5) {
++        const parent = nodes.get(op[1]); const child = nodes.get(op[2])
++        if (parent && child) {
++          parent.children = parent.children.filter((id) => id !== child.id)
++          const before = op[3] === null || op[3] === undefined ? -1 : parent.children.indexOf(op[3])
++          if (before >= 0) parent.children.splice(before, 0, child.id); else parent.children.push(child.id)
++        }
++      } else if (op[0] === 6) {
++        const parent = nodes.get(op[1]); if (parent) parent.children = parent.children.filter((id) => id !== op[2])
++      } else if (op[0] === 7) nodes.delete(op[1])
++    }
++  }
++  const rebuild = (surface, from = 0) => {
++    const nodes = new Map([[1, { id: 1, tag: '#root', text: '', props: {}, children: [] }]])
++    for (const m of sessionMessages.slice(from)) {
++      if (m.type === 'slotOps' && m.surface === surface) applyOps(nodes, m.ops)
++    }
++    return nodes
++  }
++  const textOf = (nodes, id = 1) => {
++    const node = nodes.get(id)
++    if (!node) return ''
++    return node.tag === '#text' ? node.text : node.children.map((child) => textOf(nodes, child)).join('')
++  }
++  const waitForSurface = async (surface, predicate, label) => {
++    for (let i = 0; i < 400; i++) {
++      const nodes = rebuild(surface)
++      if (predicate(nodes)) return nodes
++      await new Promise((r) => setTimeout(r, 5))
++    }
++    throw new Error('timeout waiting for ' + label)
++  }
++  await sessionRuntime.handleMessage({
++    type: 'slotMount', surface: 'dock.s1', slot: 'conversation.composer.dock', owner: {}, sessionId: 'S1',
++  })
++  await sessionRuntime.handleMessage({
++    type: 'slotMount', surface: 'dock.s2', slot: 'conversation.composer.dock', owner: {}, sessionId: 'S2',
++  })
++  const s1Nodes = await waitForSurface('dock.s1', (nodes) => textOf(nodes).includes('S1:0:S1'), 'session S1')
++  const s2Nodes = await waitForSurface('dock.s2', (nodes) => textOf(nodes).includes('S2:0:S2'), 'session S2')
++  assert.ok(!textOf(s1Nodes).includes('S2:'), 'S1 surface never renders S2')
++  assert.ok(!textOf(s2Nodes).includes('S1:'), 'S2 surface never renders S1')
++  const s2OpsBefore = sessionMessages.filter((m) => m.type === 'slotOps' && m.surface === 'dock.s2').length
++  const s1Button = [...s1Nodes.values()].find((n) => n.tag === 'button')
++  await sessionRuntime.handleMessage({
++    type: 'slotEvent', surface: 'dock.s1', nodeId: s1Button.id, event: 'click', payload: {},
++  })
++  await waitForSurface('dock.s1', (nodes) => textOf(nodes).includes('S1:1:S1'), 'S1 click')
++  assert.equal(textOf(rebuild('dock.s2')).includes('S2:0:S2'), true, 'S2 state unaffected by S1 click')
++  assert.equal(sessionMessages.filter((m) => m.type === 'slotOps' && m.surface === 'dock.s2').length, s2OpsBefore)
++
++  // A strict session slot without a session is refused explicitly.
++  await sessionRuntime.handleMessage({
++    type: 'slotMount', surface: 'dock.none', slot: 'conversation.composer.dock', owner: {},
++  })
++  let sessionError
++  for (let i = 0; i < 400; i++) {
++    sessionError = sessionMessages.find((m) => m.type === 'slotError' && m.surface === 'dock.none')
++    if (sessionError) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(sessionError, 'strict session slot reports missing session')
++  assert.match(sessionError.error.message, /requires a sessionId/)
++
++  // Releasing S1 leaves S2 interactive.
++  await sessionRuntime.handleMessage({ type: 'slotRelease', surface: 'dock.s1' })
++  const s1OpsAfterRelease = sessionMessages.filter((m) => m.type === 'slotOps' && m.surface === 'dock.s1').length
++  await sessionRuntime.handleMessage({
++    type: 'slotEvent', surface: 'dock.s1', nodeId: s1Button.id, event: 'click', payload: {},
++  })
++  await new Promise((r) => setTimeout(r, 20))
++  assert.equal(sessionMessages.filter((m) => m.type === 'slotOps' && m.surface === 'dock.s1').length, s1OpsAfterRelease)
++  const s2LiveNodes = rebuild('dock.s2')
++  const s2Button = [...s2LiveNodes.values()].find((n) => n.tag === 'button')
++  await sessionRuntime.handleMessage({
++    type: 'slotEvent', surface: 'dock.s2', nodeId: s2Button.id, event: 'click', payload: {},
++  })
++  await waitForSurface('dock.s2', (nodes) => textOf(nodes).includes('S2:1:S2'), 'S2 still interactive')
++
++  // Rebinding the same surface to another session remounts with fresh state.
++  const beforeSwitch = sessionMessages.length
++  await sessionRuntime.handleMessage({
++    type: 'slotMount', surface: 'dock.s2', slot: 'conversation.composer.dock', owner: {}, sessionId: 'S3',
++  })
++  await waitForSurface('dock.s2', (nodes) => textOf(nodes).includes('S3:0:S3'), 'S3 remount', beforeSwitch)
++  assert.ok(!textOf(rebuild('dock.s2')).includes('S2:'), 'old session state is not reused')
++  await sessionRuntime.dispose()
++}
++
++// Version switch: a new boot graph rev + package rev replaces the host, runs
++// effect cleanup, drops old rules and never routes old surfaces into the new code.
++{
++  const graphFor = (rev, commit, bundleRev, configTag) => ({
++    rev,
++    release: { version: '0.3.0-rc.4', commit },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      {
++        id: 'test-version-plugin',
++        url: `plugins/??test-version-plugin/client.js&rev=${bundleRev}`,
++        rev: bundleRev,
++        config: { tag: configTag },
++      },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: `plugins/??test/client.js&rev=${bundleRev}`,
++        rev: bundleRev,
++        entries: ['test-version-plugin'],
++      },
++    ],
++  })
++  const versionBundle = (label, color) => `
++globalThis.__versionCleanup = globalThis.__versionCleanup || 0
++globalThis.__versionConfigs = globalThis.__versionConfigs || []
++window.__ModuleLoader__.load({
++  id: 'test-version-plugin',
++  meta: function () {
++    return { stylesheets: { 'version.css': { text: function () { return '.version { color: ${color}; }' } } } }
++  },
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx, config) {
++        var tag = config && config.tag && typeof config.tag.get === 'function' ? config.tag.get() : config && config.tag
++        globalThis.__versionConfigs.push(tag)
++        function Version() {
++          React.useEffect(function () {
++            return function () { globalThis.__versionCleanup += 1 }
++          }, [])
++          return React.createElement('div', { className: 'version' }, '${label}')
++        }
++        ctx.slots.register({ name: 'settings.section', id: 'version', order: 2 }, Version)
++      },
++    }
++  },
++})
++`
++  const versionMessages = []
++  const versionBundles = {
++    '/plugins/??test-version-plugin/client.js&rev=p1': versionBundle('version-one', '#111111'),
++    '/plugins/??test-version-plugin/client.js&rev=p2': versionBundle('version-two', '#222222'),
++  }
++  const versionRuntime = await createNativeCordisRuntime({
++    post: (message) => versionMessages.push(message),
++    fetchBundle: async (url) => {
++      if (versionBundles[url] !== undefined) return versionBundles[url]
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const v1 = await versionRuntime.loadStandardClients(
++    graphFor('g-version-1', 'v1', 'p1', 'cfg-one'),
++    ['test-version-plugin'],
++    { locale: 'zh', requestId: 51, engineEpoch: 11 },
++  )
++  assert.equal(v1.ok, true, JSON.stringify(v1.error))
++  assert.equal(v1.graphRev, 'g-version-1')
++  assert.deepEqual(v1.release, { version: '0.3.0-rc.4', commit: 'v1' })
++  await versionRuntime.handleMessage({ type: 'slotMount', surface: 'version.surface', slot: 'settings.section', owner: {} })
++  const v1Div = () => {
++    const ops = versionMessages.filter((m) => m.type === 'slotOps' && m.surface === 'version.surface').flatMap((m) => m.ops)
++    return ops.find((op) => op[0] === 1 && op[2] === 'div' && op[3]?.className === 'version')
++  }
++  let firstDiv
++  for (let i = 0; i < 400; i++) {
++    firstDiv = v1Div()
++    if (firstDiv) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(firstDiv, 'version one mounted')
++  assert.equal(firstDiv[3].style.color, '#111111')
++  assert.deepEqual(globalThis.__versionConfigs, ['cfg-one'], 'first graph config reaches apply')
++
++  const beforeSwitch = versionMessages.length
++  const v2 = await versionRuntime.loadStandardClients(
++    graphFor('g-version-2', 'v2', 'p2', 'cfg-two'),
++    ['test-version-plugin'],
++    { locale: 'zh', requestId: 52, engineEpoch: 11 },
++  )
++  assert.equal(v2.ok, true, JSON.stringify(v2.error))
++  assert.equal(v2.graphRev, 'g-version-2')
++  assert.deepEqual(v2.release, { version: '0.3.0-rc.4', commit: 'v2' })
++  assert.equal(v2.generation, v1.generation + 1)
++  assert.equal(globalThis.__versionCleanup, 1, 'old version effect cleanup runs')
++  assert.deepEqual(globalThis.__versionConfigs, ['cfg-one', 'cfg-two'], 'new graph config reaches apply')
++  const oldSurfaceOps = versionMessages.slice(beforeSwitch).filter((m) => m.type === 'slotOps' && m.surface === 'version.surface')
++  assert.equal(oldSurfaceOps.length, 0, 'old surface emits no ops after disposal')
++  const afterSwitch = versionMessages.length
++  await versionRuntime.handleMessage({
++    type: 'slotEvent', surface: 'version.surface', nodeId: firstDiv[1], event: 'click', payload: {},
++  })
++  await new Promise((r) => setTimeout(r, 20))
++  assert.equal(versionMessages.slice(afterSwitch).filter((m) => m.type === 'slotOps').length, 0, 'old surface is inert')
++  await versionRuntime.handleMessage({ type: 'slotMount', surface: 'version.surface', slot: 'settings.section', owner: {} })
++  let v2Div
++  for (let i = 0; i < 400; i++) {
++    const ops = versionMessages.slice(afterSwitch)
++      .filter((m) => m.type === 'slotOps' && m.surface === 'version.surface').flatMap((m) => m.ops)
++    v2Div = ops.find((op) => op[0] === 1 && op[2] === 'div' && op[3]?.className === 'version')
++    if (v2Div) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(v2Div, 'version two mounted')
++  assert.equal(v2Div[3].style.color, '#222222')
++  assert.equal(globalThis.__versionCleanup, 1, 'cleanup does not double-run')
++  let cleanups = globalThis.__versionCleanup
++  for (let round = 0; round < 3; round++) {
++    await versionRuntime.handleMessage({ type: 'slotRelease', surface: 'version.surface' })
++    for (let i = 0; i < 100 && globalThis.__versionCleanup === cleanups; i++) await new Promise((r) => setTimeout(r, 5))
++    assert.equal(globalThis.__versionCleanup, cleanups + 1, 'surface release cleans up one mount')
++    cleanups = globalThis.__versionCleanup
++    const from = versionMessages.length
++    await versionRuntime.handleMessage({ type: 'slotMount', surface: 'version.surface', slot: 'settings.section', owner: {} })
++    let roundDiv
++    for (let i = 0; i < 400; i++) {
++      const ops = versionMessages.slice(from)
++        .filter((m) => m.type === 'slotOps' && m.surface === 'version.surface').flatMap((m) => m.ops)
++      roundDiv = ops.find((op) => op[0] === 1 && op[2] === 'div' && op[3]?.className === 'version')
++      if (roundDiv) break
++      await new Promise((r) => setTimeout(r, 5))
++    }
++    assert.ok(roundDiv, 'remount after release')
++    assert.equal(globalThis.__versionCleanup, cleanups, 'remount does not leak another cleanup')
++  }
++  await versionRuntime.dispose()
++  assert.equal(globalThis.__versionCleanup, cleanups + 1, 'dispose cleans up the final mount')
++}
++
 +console.log('standard: ok')
 diff --git a/app/integration_test/ios_engine_check.dart b/app/integration_test/ios_engine_check.dart
 index 281c4259e929cbaaa5e3a977518212d049893755..aa485dd10d5ad16c266655039a834ddffda2d8e5 100644
@@ -105933,10 +107130,10 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e71c3f9a49
+index 0000000000000000000000000000000000000000..88b487e79860265f6f8f70afb64064a46f1947c7
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1005 @@
+@@ -0,0 +1,1049 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
@@ -105992,10 +107189,11 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +  List<String>? _standardPackages;
 +  String? _standardLocale;
 +  String? _standardRelease;
++  String? _standardGraphRev;
 +  final _trees = <String, CordisNativeTree>{};
 +  final _released = <String>{};
 +  static final _legacyOwner = Object();
-+  final _standardSurfaceRequests = <String, ({String slot, Map<String, Object?> owner})>{};
++  final _standardSurfaceRequests = <String, ({String slot, Map<String, Object?> owner, String? sessionId})>{};
 +  final _standardSurfaceTrees = <String, CordisNativeTree>{};
 +  final _standardSurfaceErrors = <String, String>{};
 +  final _standardSurfaceSent = <String, int>{};
@@ -106068,14 +107266,23 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +    required String surface,
 +    required String slot,
 +    Map<String, Object?> owner = const {},
++    String? sessionId,
 +  }) {
 +    if (_disposed || surface.isEmpty || slot.isEmpty) return;
++    final session = sessionId == null || sessionId.isEmpty ? null : sessionId;
 +    final existing = _standardSurfaceRequests[surface];
-+    if (existing != null && existing.slot == slot && _sameOwner(existing.owner, owner)) {
++    if (existing != null &&
++        existing.slot == slot &&
++        existing.sessionId == session &&
++        _sameOwner(existing.owner, owner)) {
 +      _syncStandardSurfaces();
 +      return;
 +    }
-+    _standardSurfaceRequests[surface] = (slot: slot, owner: Map<String, Object?>.unmodifiable(owner));
++    _standardSurfaceRequests[surface] = (
++      slot: slot,
++      owner: Map<String, Object?>.unmodifiable(owner),
++      sessionId: session,
++    );
 +    _standardSurfaceSent.remove(surface);
 +    _standardSurfaceTrees.remove(surface);
 +    _standardSurfaceErrors.remove(surface);
@@ -106085,11 +107292,10 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +  /// Drop one standard slot surface; late ops/events for it are ignored.
 +  void releaseStandardSurface(String surface) {
 +    final existed = _standardSurfaceRequests.remove(surface) != null;
-+    final hadTree = _standardSurfaceTrees.remove(surface) != null;
++    _standardSurfaceTrees.remove(surface);
 +    _standardSurfaceSent.remove(surface);
 +    _standardSurfaceErrors.remove(surface);
 +    if (existed && _ready) _send({'type': 'slotRelease', 'surface': surface});
-+    if (existed || hadTree) notifyListeners();
 +  }
 +
 +  void _syncStandardSurfaces() {
@@ -106102,6 +107308,7 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +        'surface': entry.key,
 +        'slot': entry.value.slot,
 +        'owner': entry.value.owner,
++        if (entry.value.sessionId != null) 'sessionId': entry.value.sessionId,
 +        'generation': generation,
 +        'engineEpoch': _engineEpoch,
 +      });
@@ -106205,15 +107412,23 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +  /// Choose the official client bundles to load in the standard path. The
 +  /// graph is read from the Host's `__DSH_BOOT__` page; empty unloads them.
 +  /// Calling again with the same selection while active is a no-op.
-+  void setStandardClients({List<String> packages = const [], String? locale, String? expectedRelease}) {
++  void setStandardClients({
++    List<String> packages = const [],
++    String? locale,
++    String? expectedRelease,
++    String? graphRev,
++    bool force = false,
++  }) {
 +    final sorted = [...packages]..sort();
 +    final changed =
 +        !listEquals(sorted, _standardPackages) ||
 +        locale != _standardLocale ||
-+        expectedRelease != _standardRelease;
++        expectedRelease != _standardRelease ||
++        graphRev != _standardGraphRev;
 +    _standardPackages = sorted.isEmpty ? null : sorted;
 +    _standardLocale = locale;
 +    _standardRelease = expectedRelease;
++    _standardGraphRev = graphRev;
 +    if (!_ready) return;
 +    if (sorted.isEmpty) {
 +      _standardRequestId++;
@@ -106223,7 +107438,7 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +      notifyListeners();
 +      return;
 +    }
-+    if (!changed && (standardClientState.active || standardClientState.loading)) return;
++    if (!changed && !force && (standardClientState.active || standardClientState.loading)) return;
 +    unawaited(_loadStandardClients());
 +  }
 +
@@ -106279,6 +107494,7 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +      );
 +      return;
 +    }
++    _standardGraphRev = parsed.rev;
 +    final sent = _send({
 +      'type': 'clientLoad',
 +      'requestId': requestId,
@@ -106455,7 +107671,6 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +    if (ops is! List) return;
 +    final tree = _standardSurfaceTrees.putIfAbsent(surface, CordisNativeTree.new);
 +    if (tree.apply([for (final op in ops) op])) {
-+      _standardSurfaceErrors.remove(surface);
 +      notifyListeners();
 +    }
 +  }
@@ -106476,6 +107691,30 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +        ? error
 +        : 'rendering failed';
 +    _standardSurfaceErrors[surface] = text;
++    debugPrint('cordis-native: slotError surface=$surface error=$text');
++    notifyListeners();
++  }
++
++  void _applyStandardTimeout(Map<String, Object?> message) {
++    final text = message['message'];
++    final reason = text is String && text.isNotEmpty
++        ? text
++        : 'cordis-native: script call timed out';
++    engineError = reason;
++    final surface = message['surface'];
++    final epoch = message['engineEpoch'];
++    final generation = message['generation'];
++    debugPrint('cordis-native: timeout reason=$reason surface=$surface epoch=$epoch/$_engineEpoch generation=$generation/${standardClientState.generation} active=${standardClientState.active}');
++    if (surface is String && surface.isNotEmpty) {
++      if ((epoch is! int || epoch == _engineEpoch) &&
++          !_disposed &&
++          _ready &&
++          standardClientState.active &&
++          (generation is! int || generation == standardClientState.generation) &&
++          _standardSurfaceRequests.containsKey(surface)) {
++        _standardSurfaceErrors[surface] = reason;
++      }
++    }
 +    notifyListeners();
 +  }
 +
@@ -106667,6 +107906,8 @@ index 0000000000000000000000000000000000000000..33ab466f667352a10be8231bccc1c5e7
 +        _applyStandardSlotOps(message);
 +      case 'slotError':
 +        _applyStandardSlotError(message);
++      case 'timeout':
++        _applyStandardTimeout(message);
 +      case 'workerExit':
 +        final text = message['message'];
 +        _handleWorkerExit(text is String && text.isNotEmpty ? text : 'cordis-native: isolated worker exited');
@@ -107677,10 +108918,10 @@ index 0000000000000000000000000000000000000000..044da98f454cd4493fc2e768c328d1e0
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fadf52fdbd
+index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c561d92540
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,1160 @@
+@@ -0,0 +1,1272 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -107813,7 +109054,71 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +  return true;
 +}
 +
++bool _ariaBool(Object? value) =>
++    value == true || (value is String && value.trim().toLowerCase() == 'true');
++
++String? _ariaLabel(CordisNativeNode node) {
++  final raw = node.props['aria-label'];
++  if (raw is String) {
++    final text = raw.trim();
++    if (text.isNotEmpty) return text;
++  }
++  return null;
++}
++
++Widget _applyAccessibility(CordisNativeNode node, Widget child) {
++  if (_ariaBool(node.props['aria-hidden'])) {
++    return ExcludeSemantics(child: child);
++  }
++  final tag = node.tag ?? '';
++  if (tag == 'button' || tag == 'input' || tag == 'textarea' || tag == 'select' ||
++      tag == 'option' || tag == 'optgroup') {
++    return child;
++  }
++  final rawRole = node.props['role'];
++  final role = rawRole is String ? rawRole.trim().toLowerCase() : '';
++  final heading = role == 'heading' || RegExp(r'^h[1-6]$').hasMatch(tag);
++  final image = role == 'img';
++  final liveRaw = node.props['aria-live'];
++  final live = role == 'alert' || role == 'status' ||
++      liveRaw == true || (liveRaw is String && liveRaw.trim().isNotEmpty && liveRaw.trim().toLowerCase() != 'off');
++  String? label = _ariaLabel(node);
++  if (label == null && image) {
++    final alt = node.props['alt'];
++    if (alt is String && alt.trim().isNotEmpty) label = alt.trim();
++  }
++  if (!heading && !image && !live && label == null) return child;
++  return Semantics(
++    container: true,
++    label: label,
++    header: heading ? true : null,
++    image: image ? true : null,
++    liveRegion: live ? true : null,
++    child: child,
++  );
++}
++
 +Widget? _buildNode(
++  CordisNativeNode node,
++  CordisNativeTree tree,
++  _RenderContext ctx,
++  TextStyle inherited, {
++  required bool stretchWidth,
++  required bool inHorizontalFlex,
++}) {
++  final widget = _buildNodeCore(
++    node,
++    tree,
++    ctx,
++    inherited,
++    stretchWidth: stretchWidth,
++    inHorizontalFlex: inHorizontalFlex,
++  );
++  if (widget == null || node.isText) return widget;
++  return _applyAccessibility(node, widget);
++}
++
++Widget? _buildNodeCore(
 +  CordisNativeNode node,
 +  CordisNativeTree tree,
 +  _RenderContext ctx,
@@ -107939,17 +109244,21 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +  final padding = _edgeInsets(style, 'padding');
 +  final decoration = _decoration(style, ctx);
 +  final constraints = _boxConstraints(style);
++  final overflow = style['overflow'];
++  final clips = overflow == 'hidden' || overflow == 'clip';
 +  if (decoration != null || padding != null || constraints != null) {
-+    final overflow = style['overflow'];
 +    content = Container(
 +      constraints: constraints,
 +      decoration: decoration,
 +      padding: padding,
-+      clipBehavior: overflow == 'hidden' || overflow == 'clip' ? Clip.antiAlias : Clip.none,
++      clipBehavior: clips && decoration != null ? Clip.antiAlias : Clip.none,
 +      child: content ?? const SizedBox.shrink(),
 +    );
++    if (clips && decoration == null) content = ClipRect(child: content);
 +  } else if (content == null) {
 +    return null;
++  } else if (clips) {
++    content = ClipRect(child: content);
 +  }
 +  final opacity = _double(style['opacity']);
 +  if (opacity != null && opacity < 0.999) {
@@ -108027,10 +109336,16 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +  final mainAxis = _mainAlign(style['justifyContent']);
 +  final stretchChildren = !horizontal && alignItems == CrossAxisAlignment.stretch;
 +
++  final grows = <double>[
++    for (final child in children)
++      wrap || (horizontal ? !ctx.boundedWidth : !ctx.boundedHeight) ? 0 : _flexGrow(_styleOf(child)),
++  ];
++  final shrinkText = horizontal && !wrap && ctx.boundedWidth && !grows.any((grow) => grow > 0);
 +  final widgets = <Widget>[];
-+  for (final child in children) {
++  for (var i = 0; i < children.length; i++) {
++    final child = children[i];
 +    final childStyle = _styleOf(child);
-+    final grow = wrap || (horizontal ? !ctx.boundedWidth : !ctx.boundedHeight) ? 0 : _flexGrow(childStyle);
++    final grow = grows[i];
 +    Widget? widget = _buildNode(
 +      child,
 +      tree,
@@ -108040,7 +109355,11 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +      inHorizontalFlex: horizontal,
 +    );
 +    if (widget == null) continue;
-+    if (grow > 0) widget = Expanded(flex: grow.round().clamp(1, 1000000), child: widget);
++    if (grow > 0) {
++      widget = Expanded(flex: grow.round().clamp(1, 1000000), child: widget);
++    } else if (shrinkText && _isShrinkableText(child, childStyle, tree)) {
++      widget = Flexible(fit: FlexFit.loose, child: widget);
++    }
 +    if (widgets.isNotEmpty && mainGap > 0 && !wrap) {
 +      widgets.add(SizedBox(width: horizontal ? mainGap : 0, height: horizontal ? 0 : mainGap));
 +    }
@@ -108109,10 +109428,20 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +  }
 +  final resolvedForeground = foreground.copyWith(color: defaultForeground);
 +  final key = ValueKey<int>(node.id);
++  final ariaLabel = _ariaLabel(node);
++  final textLabel = ariaLabel ?? _plainText(tree, node).trim();
++  final content = Align(
++    alignment: Alignment.center,
++    widthFactor: stretchWidth ? null : 1,
++    heightFactor: 1,
++    child: DefaultTextStyle.merge(style: resolvedForeground, child: label),
++  );
 +  return Semantics(
++    container: true,
 +    button: true,
 +    enabled: !disabled,
-+    label: _plainText(tree, node),
++    label: textLabel.isEmpty ? null : textLabel,
++    excludeSemantics: true,
 +    child: GestureDetector(
 +      key: key,
 +      behavior: HitTestBehavior.opaque,
@@ -108120,11 +109449,10 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +      child: Opacity(
 +        opacity: disabled ? 0.45 : 1,
 +        child: Container(
-+          constraints: stretchWidth ? null : const BoxConstraints(minHeight: 36),
++          constraints: const BoxConstraints(minHeight: 36),
 +          padding: padding,
 +          decoration: decoration,
-+          alignment: Alignment.center,
-+          child: DefaultTextStyle.merge(style: resolvedForeground, child: label),
++          child: content,
 +        ),
 +      ),
 +    ),
@@ -108203,6 +109531,10 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +    ),
 +  );
 +  if (stretchWidth) control = SizedBox(width: double.infinity, child: control);
++  final ariaLabel = _ariaLabel(node);
++  if (ariaLabel != null) {
++    control = MergeSemantics(child: Semantics(label: ariaLabel, child: control));
++  }
 +  final margin = _edgeInsets(style, 'margin');
 +  if (margin != null && margin != EdgeInsets.zero) control = Padding(padding: margin, child: control);
 +  return control;
@@ -108225,7 +109557,12 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +            },
 +    ),
 +  );
-+  return margin == null ? box : Padding(padding: margin, child: box);
++  Widget control = box;
++  final ariaLabel = _ariaLabel(node);
++  if (ariaLabel != null) {
++    control = MergeSemantics(child: Semantics(label: ariaLabel, child: control));
++  }
++  return margin == null ? control : Padding(padding: margin, child: control);
 +}
 +
 +Widget _buildTextField(
@@ -108268,6 +109605,10 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +    maxLength: maxLength,
 +    onEvent: ctx.onEvent,
 +  );
++  final ariaLabel = _ariaLabel(node);
++  if (ariaLabel != null) {
++    field = MergeSemantics(child: Semantics(label: ariaLabel, child: field));
++  }
 +  Widget box = Container(constraints: constraints, padding: padding, decoration: decoration, child: field);
 +  if (constraints != null && stretchWidth) {
 +    box = SizedBox(width: double.infinity, child: box);
@@ -108656,6 +109997,18 @@ index 0000000000000000000000000000000000000000..510fb5b777e4ff21a8b43aeff29a36fa
 +    minHeight: minHeight ?? height ?? 0,
 +    maxHeight: maxHeight ?? height ?? double.infinity,
 +  );
++}
++
++bool _isShrinkableText(CordisNativeNode node, Map<String, Object?> style, CordisNativeTree tree) {
++  if (node.isText || node.children.isEmpty) return false;
++  for (final id in node.children) {
++    if (tree.node(id)?.isText != true) return false;
++  }
++  if (const {'button', 'input', 'select', 'textarea', 'img', 'svg'}.contains(node.tag)) return false;
++  final shrink = _double(style['flexShrink']);
++  if (shrink != null && shrink <= 0) return false;
++  final width = _length(style['width']);
++  return width == null;
 +}
 +
 +double _flexGrow(Map<String, Object?> style) {
@@ -109600,7 +110953,7 @@ index 446bbe28b18828eb7912d1bb9c0dce9f56ed26ac..300a99a2887ff2e73042d1df74c738aa
  /// (`islandRouteGuardReportProvider`).
  final seatRouteGuardReportProvider = Provider.family<bool?, HostRef>((ref, host) {
 diff --git a/app/lib/plugins/seams/slot_catalog.dart b/app/lib/plugins/seams/slot_catalog.dart
-index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155c7ef2029 100644
+index 04c8a78681dcdbd66c8200766bd06131042634f7..106c18a705d571f8e376479fa23fc63d5993bd0b 100644
 --- a/app/lib/plugins/seams/slot_catalog.dart
 +++ b/app/lib/plugins/seams/slot_catalog.dart
 @@ -1,15 +1,14 @@
@@ -109651,7 +111004,15 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    final SeatPolicy policy;
  
    /// A surface of the app's own (not a DSH slot).
-@@ -182,14 +185,19 @@ abstract final class Slots {
+@@ -169,6 +172,7 @@ abstract final class Slots {
+   static const inputRight = 'conversation.input.right';
+   static const inputOverlay = 'conversation.input.overlay';
+   static const composerDock = 'conversation.composer.dock';
++  static const heroOptions = 'conversation.hero.options';
+   static const headerActions = 'conversation.session.header.actions';
+   static const headerUtilities = 'conversation.session.header.utilities';
+ 
+@@ -182,14 +186,19 @@ abstract final class Slots {
    static const guideActions = 'sidebar.right.tab.guide.actions';
    static const generalItem = 'settings.general.item';
    static const shellOverlay = 'shell.overlay';
@@ -109673,7 +111034,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    /// a plugin's web part anywhere else is listed under 「网页版界面」 in its
    /// details instead.
    static const seated = {
-@@ -200,9 +208,10 @@ abstract final class Slots {
+@@ -200,9 +209,10 @@ abstract final class Slots {
      main,
      panelList,
      rightPaneTab,
@@ -109685,7 +111046,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
      conversationView,
      sidebarFooter,
      settingsPluginsTab,
-@@ -211,9 +220,9 @@ abstract final class Slots {
+@@ -211,9 +221,9 @@ abstract final class Slots {
    };
  
    /// The chat page's 「插件」 sheet: one panel island of the app's own
@@ -109697,7 +111058,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
  
    /// The slots one chat-page panel island shows stacked (§3).
    static const chatPanel = [
-@@ -227,14 +236,33 @@ abstract final class Slots {
+@@ -227,14 +237,33 @@ abstract final class Slots {
    ];
  }
  
@@ -109734,7 +111095,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'contextMenu.content': SlotInfo('contextMenu.content', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
    'contextMenu.icon': SlotInfo('contextMenu.icon', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
    'conversation.approval.detail': SlotInfo(
-@@ -244,13 +272,24 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -244,13 +273,24 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109760,7 +111121,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.chat.flow': SlotInfo(
      'conversation.chat.flow',
      SlotKind.single,
-@@ -258,6 +297,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -258,6 +298,12 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109773,7 +111134,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.chat.message.images': SlotInfo(
      'conversation.chat.message.images',
      SlotKind.single,
-@@ -279,6 +324,11 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -279,6 +325,11 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109785,7 +111146,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.chat.text-interaction': SlotInfo(
      'conversation.chat.text-interaction',
      SlotKind.keyed,
-@@ -291,6 +341,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -291,6 +342,7 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotScope.session,
      policy: SeatPolicy.message,
    ),
@@ -109793,7 +111154,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.chat.user.before': SlotInfo('conversation.chat.user.before', SlotKind.chain, SlotScope.session),
    'conversation.chat.user.images': SlotInfo(
      'conversation.chat.user.images',
-@@ -329,6 +380,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -329,6 +381,7 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.never,
    ),
    'conversation.hero.brand.mark': SlotInfo('conversation.hero.brand.mark', SlotKind.single, SlotScope.root),
@@ -109801,7 +111162,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.hero.options': SlotInfo('conversation.hero.options', SlotKind.list, SlotScope.session),
    'conversation.hero.workspace': SlotInfo(
      'conversation.hero.workspace',
-@@ -383,6 +435,13 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -383,6 +436,13 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotScope.session,
      policy: SeatPolicy.never,
    ),
@@ -109815,7 +111176,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.input.overlay': SlotInfo(
      'conversation.input.overlay',
      SlotKind.list,
-@@ -396,6 +455,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -396,6 +456,7 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109823,7 +111184,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.input.plan': SlotInfo(
      'conversation.input.plan',
      SlotKind.single,
-@@ -455,6 +515,51 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -455,6 +516,51 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.root,
    ),
@@ -109875,7 +111236,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'conversation.trajectory.images': SlotInfo(
      'conversation.trajectory.images',
      SlotKind.single,
-@@ -472,6 +577,18 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -472,6 +578,18 @@ const Map<String, SlotInfo> slotCatalog = {
    'conversation.view': SlotInfo('conversation.view', SlotKind.list, SlotScope.session, policy: SeatPolicy.p1ViewPage),
    'deliverables.file.actions': SlotInfo('deliverables.file.actions', SlotKind.list, SlotScope.session),
    'deliverables.review.file.actions': SlotInfo('deliverables.review.file.actions', SlotKind.list, SlotScope.session),
@@ -109894,7 +111255,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'main': SlotInfo('main', SlotKind.keyed, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.p0Page),
    'main.conversation': SlotInfo(
      'main.conversation',
-@@ -504,7 +621,14 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -504,7 +622,14 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.p1MaskedPage,
    ),
    'plugins.item': SlotInfo('plugins.item', SlotKind.list, SlotScope.root),
@@ -109910,7 +111271,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'plugins.tab': SlotInfo('plugins.tab', SlotKind.list, SlotScope.root),
    'rightbar': SlotInfo('rightbar', SlotKind.single, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.never),
    'rightbar.session': SlotInfo(
-@@ -523,6 +647,20 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -523,6 +648,20 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109931,7 +111292,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'settings.general.item': SlotInfo(
      'settings.general.item',
      SlotKind.list,
-@@ -543,6 +681,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -543,6 +682,12 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109944,7 +111305,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'settings.models.footer': SlotInfo('settings.models.footer', SlotKind.list, SlotScope.root),
    'settings.models.provider-card': SlotInfo('settings.models.provider-card', SlotKind.keyed, SlotScope.root),
    'settings.models.sign-in': SlotInfo(
-@@ -552,12 +696,18 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -552,12 +697,18 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -109966,7 +111327,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    ),
    'settings.section': SlotInfo('settings.section', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Page),
    'settings.section.icon': SlotInfo('settings.section.icon', SlotKind.list, SlotScope.root),
-@@ -614,6 +764,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -614,6 +765,7 @@ const Map<String, SlotInfo> slotCatalog = {
    ),
    'sidebar.panellist': SlotInfo('sidebar.panellist', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Entry),
    'sidebar.panellist.actions': SlotInfo('sidebar.panellist.actions', SlotKind.list, SlotScope.root),
@@ -109974,7 +111335,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'sidebar.right.pane.tab': SlotInfo(
      'sidebar.right.pane.tab',
      SlotKind.keyed,
-@@ -633,11 +784,29 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -633,11 +785,29 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.session,
    ),
@@ -110004,7 +111365,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'sidebar.right.tab.document.unpreviewable': SlotInfo(
      'sidebar.right.tab.document.unpreviewable',
      SlotKind.list,
-@@ -648,6 +817,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -648,6 +818,7 @@ const Map<String, SlotInfo> slotCatalog = {
    'sidebar.right.tab.guide.actions': SlotInfo('sidebar.right.tab.guide.actions', SlotKind.list, SlotScope.root),
    'sidebar.right.tab.guide.entry': SlotInfo('sidebar.right.tab.guide.entry', SlotKind.keyed, SlotScope.session),
    'sidebar.right.tab.menu.item': SlotInfo('sidebar.right.tab.menu.item', SlotKind.list, SlotScope.session),
@@ -110012,7 +111373,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'sidebar.session.row.hover': SlotInfo('sidebar.session.row.hover', SlotKind.list, SlotScope.root),
    'sidebar.session.row.leading': SlotInfo('sidebar.session.row.leading', SlotKind.list, SlotScope.root),
    'sidebar.session.row.trailing': SlotInfo('sidebar.session.row.trailing', SlotKind.list, SlotScope.root),
-@@ -689,6 +859,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -689,6 +860,12 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.root,
    ),
@@ -110025,7 +111386,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'tool.call.images': SlotInfo(
      'tool.call.images',
      SlotKind.single,
-@@ -704,6 +880,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -704,6 +881,12 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.message,
    ),
    'tool.view.cordis': SlotInfo('tool.view.cordis', SlotKind.keyed, SlotScope.session, policy: SeatPolicy.p0Page),
@@ -110038,7 +111399,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..3769945a802ba300b9e06bb2453a9155
    'workspace.toast': SlotInfo(
      'workspace.toast',
      SlotKind.keyed,
-@@ -711,8 +893,8 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -711,8 +894,8 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -112940,10 +114301,10 @@ index 04d52cd1bce630f9b93757b675fbd11711dabbc4..9fbd2b119ca12e39e5c356b4037980de
  /// Connects to the local `dsh web` once the native runtime reports it running.
 diff --git a/app/lib/state/cordis_native_state.dart b/app/lib/state/cordis_native_state.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..1e9e9e54cedb04ca986102c664822bfea26becae
+index 0000000000000000000000000000000000000000..9547c39d5cc830867dc181a277467574213ed7e5
 --- /dev/null
 +++ b/app/lib/state/cordis_native_state.dart
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,50 @@
 +// The native Cordis runtime of the active host: one engine per app process,
 +// started lazily by the Cordis UI, reset when the connection changes.
 +
@@ -112961,7 +114322,7 @@ index 0000000000000000000000000000000000000000..1e9e9e54cedb04ca986102c664822bfe
 +/// that are installed, selected and have a browser-half entry in the Host's
 +/// boot graph. Official DSH bundles are the Web shell and stay out of the
 +/// native client runtime for now.
-+typedef CordisStandardSelection = ({List<String> packages, String? release, String locale});
++typedef CordisStandardSelection = ({List<String> packages, String? release, String? rev, String locale});
 +
 +final cordisStandardSelectionProvider = Provider.autoDispose<CordisStandardSelection?>((ref) {
 +  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
@@ -112974,7 +114335,7 @@ index 0000000000000000000000000000000000000000..1e9e9e54cedb04ca986102c664822bfe
 +    for (final bundle in bundles)
 +      if (!bundle.official && bundle.installed && bundle.enabled && boot.entry(bundle.name) != null) bundle.name,
 +  ]..sort();
-+  return (packages: packages, release: boot.release?.version, locale: AppLocale.current.languageCode);
++  return (packages: packages, release: boot.release?.version, rev: boot.rev, locale: AppLocale.current.languageCode);
 +});
 +
 +final cordisNativeEngineProvider = Provider<CordisNativeEngine>((ref) {
@@ -112989,6 +114350,7 @@ index 0000000000000000000000000000000000000000..1e9e9e54cedb04ca986102c664822bfe
 +      packages: next.packages,
 +      locale: next.locale,
 +      expectedRelease: next.release,
++      graphRev: next.rev,
 +    );
 +  }, fireImmediately: true);
 +  return engine;
@@ -132058,7 +133420,7 @@ index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac69
          onAllowAll: _allowAll,
          autoAnswered: _autoAnswered,
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
-index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d096ee267 100644
+index 23b041004563aa0ae424497b34bed475b95debf1..d45d38695a20fe8e1e2931239d4d994bf1e0c8c1 100644
 --- a/app/lib/ui/chat/chat_screen.dart
 +++ b/app/lib/ui/chat/chat_screen.dart
 @@ -56,13 +56,14 @@ import '../../state/notify_state.dart' show isViewedChat, viewedChatProvider;
@@ -132077,7 +133439,18 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
  import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
  import '../../usage/usage_stats.dart';
  import '../common/app_sheet.dart';
-@@ -89,6 +90,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
+@@ -79,8 +80,10 @@ import '../pets/pet_perch.dart';
+ import '../pets/pet_stage.dart';
+ import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
+ import '../plugins/native/native_composer_bar.dart';
++import '../../plugins/seams/slot_catalog.dart' show Slots;
+ import '../plugins/native/native_taps.dart' show NativeComposerHost, NativeComposerScope, runNativeAction;
+ import '../plugins/seats/plugin_overlay_layer.dart';
++import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSlot, cordisSessionSurface;
+ import '../remote/host_status.dart';
+ import '../safe_mode/engine_failure_card.dart';
+ import '../safe_mode/safe_mode_banner.dart';
+@@ -89,6 +92,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
  import '../settings/settings_widgets.dart' show SettingsTile;
  import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
  import '../shell/drawer/folder_sheets.dart';
@@ -132085,7 +133458,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
  import '../theme/app_icons.dart';
  import '../theme/theme.dart';
  import '../wallpaper/wallpaper_backdrop.dart';
-@@ -119,6 +121,7 @@ import 'voice/voice_controller.dart';
+@@ -119,6 +123,7 @@ import 'voice/voice_controller.dart';
  import 'widgets/activity_strip.dart';
  import 'widgets/attachments.dart';
  import 'widgets/notice_row.dart';
@@ -132093,7 +133466,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
  import 'widgets/permission_pill.dart';
  import 'widgets/plus_panel.dart';
  import 'widgets/quote_chip.dart';
-@@ -683,7 +686,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -683,7 +688,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
        if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
        onCreated?.call(sessionId);
        ref.read(composerQuoteProvider.notifier).move('new', sessionId);
@@ -132102,7 +133475,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
        if (!ownsCreation() || _draftKey != sessionId) return null;
        _draftStore.clear('new');
        if (!setup.isEmpty) {
-@@ -760,7 +763,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -760,7 +765,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if ((typed.isEmpty && drafts.isEmpty) || _creating != null || _syncWait != null) return;
      // Generation mode: an ordinary message whose first line is the
      // parameter header (media-generation §8, revision of 2026-10-28).
@@ -132111,7 +133484,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
      if (generate != null && !_generateReady(generate, typed, drafts)) return;
      final client = ref.read(activeConnectionProvider).value?.client;
      if (client == null) return;
-@@ -958,6 +961,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -958,6 +963,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
    }
  
@@ -132128,7 +133501,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
    /// 「引用」 on a reply of [sessionId]: the passage above its composer.
    void _quote(String sessionId, String passage) {
      ref.read(composerQuoteProvider.notifier).set(sessionId, passage);
-@@ -975,7 +988,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -975,7 +990,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // A valid generation request, where this host can generate: its header
      // becomes the mode again, the description (as it was) the text. Anywhere
      // else the whole message stays as it was, header and all (§4.6.6).
@@ -132137,7 +133510,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
        if (GenerateHeader.parse(text) case (:final header, :final description)) {
          _restoreGenerate(header);
          text = description;
-@@ -1186,20 +1199,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1186,20 +1201,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          context,
          files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
          sessionId: ref.read(currentSessionProvider),
@@ -132161,7 +133534,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
            unawaited(runNativeAction(context, ref, choice.action, scope: scope, composer: _nativeHost));
          }
          return;
-@@ -1299,13 +1312,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1299,13 +1314,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
    /// This host can generate now: the plugin runs, its catalogue reads, and a
    /// configured service with its key offers a model (media-generation §4.3).
    bool get _generationOn =>
@@ -132179,7 +133552,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
      if (ref.read(mediaPluginProvider) != MediaPluginState.ready) {
        unawaited(showMediaInstallSheet(context));
        return;
-@@ -1612,7 +1628,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1612,7 +1630,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
      final sessionId = ref.read(currentSessionProvider);
      final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
@@ -132190,7 +133563,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
      // The call stays with the conversation it began in, whatever is opened meanwhile.
      var pinned = sessionId;
      unawaited(
-@@ -1886,7 +1904,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1886,7 +1906,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      }
  
      final title = switch (chat?.title ?? listedTitle) {
@@ -132199,7 +133572,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
        _ => l10n.commonNewChat,
      };
      final approval = chat?.approval;
-@@ -1965,23 +1983,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1965,23 +1985,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          ),
      ];
      // 生成模式: this conversation's, and what the host can do.
@@ -132228,7 +133601,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
          ? null
          : ref.watch(mediaCatalogProvider.select((c) => c.resolve(generate.model, generate.kind)?.model));
      // 引用追问: the passage waiting above this conversation's composer.
-@@ -2001,19 +2021,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2001,19 +2023,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // messages stay in sight above the composer.
      final typing =
          MediaQuery.sizeOf(context).height < WindowClass.compactHeight && MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -132258,7 +133631,39 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
      final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
  
      Widget backdrop(Widget child) {
-@@ -2093,12 +2113,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2066,13 +2088,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                           ? _reconnect
+                                           : null,
+                                       onSuggestion: _onSuggestion,
+-                                      options: NewChatOptions(
+-                                        folderLabel: !hasFolders
+-                                            ? null
+-                                            : newFolder == null
+-                                            ? context.l10n.shellFolders
+-                                            : context.l10n.shellFolderLabel(newFolder.name),
+-                                        onFolder: hasFolders ? _pickNewChatFolder : null,
++                                      options: Column(
++                                        mainAxisSize: MainAxisSize.min,
++                                        children: [
++                                          NewChatOptions(
++                                            folderLabel: !hasFolders
++                                                ? null
++                                                : newFolder == null
++                                                ? context.l10n.shellFolders
++                                                : context.l10n.shellFolderLabel(newFolder.name),
++                                            onFolder: hasFolders ? _pickNewChatFolder : null,
++                                          ),
++                                          if (sessionId != null)
++                                            CordisStandardSlot(
++                                              slot: Slots.heroOptions,
++                                              surface: cordisSessionSurface(Slots.heroOptions, sessionId),
++                                              sessionId: sessionId,
++                                            ),
++                                        ],
+                                       ),
+                                       workspace: workspace != null
+                                           ? workspaceTitle(workspace)
+@@ -2093,12 +2126,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                            )
                          : _ChatTextScale(
                              child: MediaCardActions(
@@ -132275,7 +133680,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                    ? null
                                    : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
                                // Keyed by conversation: opening another one fades it in.
-@@ -2158,7 +2178,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2158,7 +2191,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                              ? null
                              : () {
                                  Feel.tick();
@@ -132284,7 +133689,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                },
                          onCall: isChild ? null : _callFromHeader,
                          // The title pill opens the whole session's details (on a
-@@ -2166,12 +2186,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2166,12 +2199,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                          onTitleTap: sessionId == null
                              ? null
                              : () => SessionDetailPage.open(context, sessionId, toggle: true),
@@ -132303,7 +133708,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                              ? null
                              : ModelChip(
                                  selection: sessionId == null ? pendingModel : chat?.model,
-@@ -2340,7 +2360,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2340,7 +2373,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                    curve: AppMotion.std,
                                    alignment: Alignment.bottomCenter,
                                    child: sessionId != null && !readOnly
@@ -132315,7 +133720,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                        : const SizedBox(width: double.infinity),
                                  ),
                                  SmoothSize(
-@@ -2382,7 +2405,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2382,7 +2418,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                          // It gives the activity strip its place while a reply generates.
                                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
                                        ],
@@ -132324,7 +133729,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                            ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
                                            : null,
                                      ),
-@@ -2417,10 +2440,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2417,10 +2453,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                              style: Theme.of(context).textTheme.titleSmall,
                                            ),
                                            const SizedBox(height: 6),
@@ -132336,7 +133741,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                            const SizedBox(height: 10),
                                            Row(
                                              mainAxisAlignment: MainAxisAlignment.end,
-@@ -2493,12 +2513,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2493,12 +2526,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                      hasAttachments: _drafts.isNotEmpty,
                                      leading: AttachButton(onPressed: connected ? _attach : null),
                                      keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
@@ -132405,7 +133810,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                      tray: ComposerTrayStack.maybe(
                                        quote: switch (quote) {
                                          final quote? => QuoteChip(
-@@ -2512,10 +2587,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2512,16 +2600,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                            : ComposerTray(
                                                items: _drafts,
                                                onRemove: _removeDraft,
@@ -132418,7 +133823,19 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
                                          ? null
                                          : ContextRing(
                                              fraction: contextFraction,
-@@ -2539,11 +2614,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+                                             onTap: () => _openUsage(sessionId, chat?.model),
+                                           ),
+                                   ),
++                                if (!readOnly && sessionId != null)
++                                  CordisStandardSlot(
++                                    slot: Slots.composerDock,
++                                    surface: cordisSessionSurface(Slots.composerDock, sessionId),
++                                    sessionId: sessionId,
++                                  ),
+                               ],
+                             ),
+                           ),
+@@ -2539,11 +2633,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      return UiTrace(scope: 'chat', child: screen);
    }
  
@@ -132442,7 +133859,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
      final capsule = generate == null
          ? null
          : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
-@@ -2555,7 +2637,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2555,7 +2656,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      } else if (sessionId != null) {
        final risky = ref.watch(sessionModesProvider(sessionId).select((m) => m.risky ? m.preset : null));
        if (risky != null) {
@@ -132450,7 +133867,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d8ee36983b2f9f0178d1c6c2dad0a66d
          pill = PermissionPill(
            preset: risky,
            compact: capsule != null,
-@@ -2575,7 +2656,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2575,7 +2675,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      );
    }
  
@@ -155022,10 +156439,10 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +}
 diff --git a/app/lib/ui/plugins/seats/cordis_standard_slot.dart b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c928b18c4a
+index 0000000000000000000000000000000000000000..ead5378cf16469fe9648210394f17fac8f3639e5
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
-@@ -0,0 +1,319 @@
+@@ -0,0 +1,381 @@
 +// Native surfaces for the standard client slots (docs/cordis-native-rendering.md
 +// §3.3-§3.4): one official slot is rendered by the isolated Cordis runtime and
 +// committed as HostOps into the shared Flutter node renderer.
@@ -155037,6 +156454,7 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +
 +import '../../../l10n/l10n.dart';
 +import '../../../plugins/native/cordis/cordis_native_engine.dart';
++import '../../../plugins/native/cordis/cordis_native_protocol.dart';
 +import '../../../plugins/native/cordis/cordis_native_renderer.dart';
 +import '../../../plugins/seams/slot_catalog.dart' show Slots;
 +import '../../../state/cordis_native_state.dart';
@@ -155045,6 +156463,8 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +import '../../theme/app_icons.dart';
 +import '../../web/web_target.dart';
 +import 'seat_links.dart' show seatWebOpenerProvider;
++
++String cordisSessionSurface(String slot, String sessionId) => '$slot:$sessionId';
 +
 +/// One official slot surface rendered by the standard client runtime.
 +///
@@ -155058,12 +156478,14 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +    required this.slot,
 +    required this.surface,
 +    this.owner = const {},
++    this.sessionId,
 +    this.pending,
 +  });
 +
 +  final String slot;
 +  final String surface;
 +  final Map<String, Object?> owner;
++  final String? sessionId;
 +  final Widget? pending;
 +
 +  @override
@@ -155089,7 +156511,7 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +      WidgetsBinding.instance.addPostFrameCallback((_) {
 +        if (mounted) _ensure();
 +      });
-+    } else if (oldWidget.owner != widget.owner) {
++    } else if (oldWidget.owner != widget.owner || oldWidget.sessionId != widget.sessionId) {
 +      WidgetsBinding.instance.addPostFrameCallback((_) {
 +        if (mounted) _ensure();
 +      });
@@ -155112,7 +156534,12 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +      unawaited(_engine.ensureStarted());
 +      return;
 +    }
-+    _engine.requestStandardSurface(surface: widget.surface, slot: widget.slot, owner: widget.owner);
++    _engine.requestStandardSurface(
++      surface: widget.surface,
++      slot: widget.slot,
++      owner: widget.owner,
++      sessionId: widget.sessionId,
++    );
 +  }
 +
 +  @override
@@ -155219,18 +156646,20 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +            });
 +          }
 +          if (state.failed && selection != null && selection.packages.isNotEmpty) {
++            final failures = _standardFailures(state, selection.packages);
 +            final l10n = context.l10n;
 +            return SettingsTile(
 +              icon: AppIcons.plugin,
 +              tint: tint,
 +              title: l10n.stateCordisClientLoadFailed,
++              subtitle: failures.packages.join(' · '),
 +              value: Text(l10n.commonWeb),
 +              chevron: true,
 +              onTap: () => Navigator.of(context).push(
 +                MaterialPageRoute<void>(
 +                  builder: (_) => CordisStandardFallbackPage(
-+                    packages: selection.packages,
-+                    message: state.errorMessage ?? state.errorCode ?? '',
++                    packages: failures.packages,
++                    message: failures.message,
 +                  ),
 +                ),
 +              ),
@@ -155238,30 +156667,78 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +          }
 +          return const SizedBox.shrink();
 +        }
++        final tiles = <Widget>[];
 +        final occupants = state
 +            .occupantsOf(Slots.settingsSection)
 +            .where((o) => o.active)
 +            .toList();
-+        if (occupants.isEmpty) return const SizedBox.shrink();
-+        final labels = [
-+          for (final o in occupants)
-+            if ((o.label ?? o.id ?? o.module ?? '').trim().isNotEmpty) (o.label ?? o.id ?? o.module!).trim(),
-+        ];
-+        final title = labels.join(' · ');
-+        return SettingsTile(
-+          icon: AppIcons.plugin,
-+          tint: tint,
-+          title: title.isEmpty ? (occupants.first.id ?? occupants.first.module ?? '') : title,
-+          chevron: true,
-+          onTap: () => Navigator.of(context).push(
-+            MaterialPageRoute<void>(
-+              builder: (_) => CordisStandardSlotPage(title: title, slot: Slots.settingsSection),
++        if (occupants.isNotEmpty) {
++          final labels = [
++            for (final o in occupants)
++              if ((o.label ?? o.id ?? o.module ?? '').trim().isNotEmpty) (o.label ?? o.id ?? o.module!).trim(),
++          ];
++          final title = labels.join(' · ');
++          tiles.add(
++            SettingsTile(
++              icon: AppIcons.plugin,
++              tint: tint,
++              title: title.isEmpty ? (occupants.first.id ?? occupants.first.module ?? '') : title,
++              chevron: true,
++              onTap: () => Navigator.of(context).push(
++                MaterialPageRoute<void>(
++                  builder: (_) => CordisStandardSlotPage(title: title, slot: Slots.settingsSection),
++                ),
++              ),
 +            ),
-+          ),
-+        );
++          );
++        }
++        final failures = _standardFailures(state, selection?.packages ?? const []);
++        if (failures.packages.isNotEmpty) {
++          final l10n = context.l10n;
++          tiles.add(
++            SettingsTile(
++              icon: AppIcons.plugin,
++              tint: tint,
++              title: l10n.stateCordisClientLoadFailed,
++              subtitle: failures.packages.join(' · '),
++              value: Text(l10n.commonWeb),
++              chevron: true,
++              onTap: () => Navigator.of(context).push(
++                MaterialPageRoute<void>(
++                  builder: (_) => CordisStandardFallbackPage(
++                    packages: failures.packages,
++                    message: failures.message,
++                  ),
++                ),
++              ),
++            ),
++          );
++        }
++        if (tiles.isEmpty) return const SizedBox.shrink();
++        if (tiles.length == 1) return tiles.single;
++        return Column(mainAxisSize: MainAxisSize.min, children: tiles);
 +      },
 +    );
 +  }
++}
++
++({List<String> packages, String message}) _standardFailures(
++  CordisNativeClientState state,
++  List<String> selected,
++) {
++  final inactive = state.entries.where((e) => !e.active).toList();
++  if (inactive.isNotEmpty) {
++    return (
++      packages: [for (final e in inactive) e.id],
++      message: [
++        for (final e in inactive) '${e.id}: ${e.error ?? e.state}',
++      ].join('\n'),
++    );
++  }
++  if (state.entries.isNotEmpty) {
++    return (packages: const <String>[], message: '');
++  }
++  return (packages: selected, message: state.errorMessage ?? state.errorCode ?? '');
 +}
 +
 +/// Explicit fallback when the native isolated client could not load a
@@ -155314,6 +156791,8 @@ index 0000000000000000000000000000000000000000..9928a965b14be01bd6a8d29a956a51c9
 +                        packages: selection.packages,
 +                        locale: selection.locale,
 +                        expectedRelease: selection.release,
++                        graphRev: selection.rev,
++                        force: true,
 +                      ),
 +                child: Text(l10n.commonRetry),
 +              ),
@@ -188822,7 +190301,7 @@ index f91719e504d9d9ff85f270465dbbe4bd558ed974..df115783eb37eb9bf5f7582eb38fbacf
  所以「alias 存在但密钥不可用」也能恢复。公开 `huks.deleteKeyItem` 只传固定 alias 和
  `HUKS_TAG_AUTH_STORAGE_LEVEL_CE`；仅 `12000011`（明确不存在）视为已经完成，权限、
 diff --git a/app/pubspec.yaml b/app/pubspec.yaml
-index bdce24bb8a9660affa1107bb4442ba6308e31848..c0bdbc78b3b2941bdd8e0419a1c23292fd057a60 100644
+index bdce24bb8a9660affa1107bb4442ba6308e31848..43cc8340f2c42ff4a88f7b108f6b2d0bd65d47c9 100644
 --- a/app/pubspec.yaml
 +++ b/app/pubspec.yaml
 @@ -17,10 +17,10 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -188834,7 +190313,7 @@ index bdce24bb8a9660affa1107bb4442ba6308e31848..c0bdbc78b3b2941bdd8e0419a1c23292
  # versionCode is the build minute, stamped by tooling/build-apk.sh (see
  # docs/release.md「构建号」). Don't bump it by hand.
 -version: 1.7.0+1
-+version: 0.1.8+1
++version: 0.1.9+1
  
  environment:
    sdk: ^3.13.4
@@ -261753,10 +263232,10 @@ index 0000000000000000000000000000000000000000..dc49c972650754fe10d737fc84992c6a
 +}
 diff --git a/app/test/plugins/native/cordis_native_input_test.dart b/app/test/plugins/native/cordis_native_input_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..212675b53d69e37d0e0f821339b31fc138498718
+index 0000000000000000000000000000000000000000..b861ef1d825004f1d69688ca03796703fdb4f500
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_input_test.dart
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,172 @@
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_protocol.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_renderer.dart';
 +import 'package:flutter/material.dart';
@@ -261875,7 +263354,60 @@ index 0000000000000000000000000000000000000000..212675b53d69e37d0e0f821339b31fc1
 +    await tester.pumpAndSettle();
 +    expect(events, [('change', 'a')]);
 +  });
++
++  testWidgets('exposes aria labels and roles without leaking hidden text', (tester) async {
++    final handle = tester.ensureSemantics();
++    final tree = CordisNativeTree();
++    tree.apply([
++      [1, 2, 'section', {}],
++      [1, 3, 'h2', {}],
++      [2, 4, '探针标题'],
++      [5, 3, 4, null],
++      [5, 2, 3, null],
++      [1, 5, 'button', {'aria-label': '关闭对话框'}],
++      [2, 6, '×'],
++      [5, 5, 6, null],
++      [5, 2, 5, null],
++      [1, 7, 'input', {'aria-label': '搜索框', 'placeholder': '搜'}],
++      [5, 2, 7, null],
++      [1, 8, 'input', {'type': 'checkbox', 'aria-label': '同意条款', 'checked': true}],
++      [5, 2, 8, null],
++      [1, 9, 'select', {'aria-label': '语言', 'value': 'zh'}],
++      [1, 10, 'option', {'value': 'zh'}],
++      [2, 11, '中文'],
++      [5, 10, 11, null],
++      [5, 9, 10, null],
++      [5, 2, 9, null],
++      [1, 12, 'div', {'aria-hidden': true}],
++      [2, 13, '隐藏内容'],
++      [5, 12, 13, null],
++      [5, 2, 12, null],
++      [1, 14, 'div', {'role': 'status'}],
++      [2, 15, '已完成'],
++      [5, 14, 15, null],
++      [5, 2, 14, null],
++      [5, 1, 2, null],
++    ]);
++    await tester.pumpWidget(_app(tree, (_, _, _) {}));
++    await tester.pump();
++
++    expect(find.bySemanticsLabel('关闭对话框'), findsOneWidget);
++    expect(find.bySemanticsLabel('×'), findsNothing);
++    expect(find.bySemanticsLabel(RegExp(r'^搜索框(\n|$)')), findsOneWidget);
++    expect(find.bySemanticsLabel('同意条款'), findsOneWidget);
++    expect(find.bySemanticsLabel(RegExp(r'^语言(\n|$)')), findsOneWidget);
++    expect(find.bySemanticsLabel('隐藏内容'), findsNothing);
++    expect(find.bySemanticsLabel('已完成'), findsOneWidget);
++    final checkbox = tester.getSemantics(find.bySemanticsLabel('同意条款'));
++    expect(checkbox, isSemantics(label: '同意条款', isChecked: true, hasCheckedState: true, hasEnabledState: true, isEnabled: true));
++    final heading = tester.getSemantics(find.bySemanticsLabel('探针标题'));
++    expect(heading, isSemantics(isHeader: true));
++    final live = tester.getSemantics(find.bySemanticsLabel('已完成'));
++    expect(live, isSemantics(isLiveRegion: true));
++    handle.dispose();
++  });
 +}
++
 diff --git a/app/test/plugins/native/cordis_native_sheet_test.dart b/app/test/plugins/native/cordis_native_sheet_test.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..5c23f757a7db9ce0b17baffde7fe3b4d6226b9da
@@ -262161,10 +263693,10 @@ index 0000000000000000000000000000000000000000..5c23f757a7db9ce0b17baffde7fe3b4d
 +}
 diff --git a/app/test/plugins/native/cordis_native_standard_test.dart b/app/test/plugins/native/cordis_native_standard_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a28425835d76b1665d26af1e26b50984598c45c
+index 0000000000000000000000000000000000000000..1b288c082884d6b566f68efdc5469d82e11d2ff9
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_standard_test.dart
-@@ -0,0 +1,719 @@
+@@ -0,0 +1,944 @@
 +import 'dart:async';
 +import 'dart:convert';
 +import 'dart:io';
@@ -262441,6 +263973,207 @@ index 0000000000000000000000000000000000000000..9a28425835d76b1665d26af1e26b5098
 +    expect(engine.standardClientState.releaseVersion, '0.3.0-rc.4');
 +  }));
 +
++  test('reloads standard clients when the boot graph revision changes', () => scenario((client) async {
++    await startReady(client);
++    engine.setStandardClients(
++      packages: const [_plugin],
++      expectedRelease: '0.3.0-rc.4',
++      graphRev: 'g-standard',
++    );
++    final firstLoad = await waitForSent('clientLoad');
++    expect((firstLoad['graph'] as Map)['rev'], 'g-standard');
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'requestId': firstLoad['requestId'],
++      'graphRev': 'g-standard',
++      'entries': [
++        {'id': _plugin, 'state': 'active'},
++      ],
++      'slots': <Object?>[],
++    });
++    await pumpEventQueue();
++    expect(engine.standardClientState.active, isTrue);
++
++    // Same package/release/locale and graph rev: no redundant reload.
++    engine.setStandardClients(
++      packages: const [_plugin],
++      expectedRelease: '0.3.0-rc.4',
++      graphRev: 'g-standard',
++    );
++    await pumpEventQueue();
++    expect(platform.ofType('clientLoad').length, 1);
++
++    final updated = jsonDecode(jsonEncode(_graph)) as Map<String, dynamic>;
++    updated['rev'] = 'g-standard-2';
++    final entry = (updated['entries'] as List)[1] as Map<String, dynamic>;
++    entry['url'] = 'plugins/??test-standard-plugin/client.js&rev=p2';
++    entry['rev'] = 'p2';
++    ((updated['batches'] as List)[1] as Map<String, dynamic>)['rev'] = 'p2';
++    host.index = _indexHtml(updated.cast<String, Object?>());
++    engine.requestStandardSurface(surface: 'settings.section', slot: 'settings.section');
++    await pumpEventQueue();
++    expect(platform.ofType('slotMount').last['generation'], 2);
++
++    engine.setStandardClients(
++      packages: const [_plugin],
++      expectedRelease: '0.3.0-rc.4',
++      graphRev: 'g-standard-2',
++    );
++    final secondLoad = await waitForSent(
++      'clientLoad',
++      where: (m) => m['requestId'] != firstLoad['requestId'],
++    );
++    expect((secondLoad['graph'] as Map)['rev'], 'g-standard-2');
++    expect((secondLoad['graph'] as Map)['entries'], contains(containsPair('rev', 'p2')));
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 3,
++      'requestId': secondLoad['requestId'],
++      'graphRev': 'g-standard-2',
++      'entries': [
++        {'id': _plugin, 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'settings.section',
++          'kind': 'list',
++          'scope': 'root',
++          'occupants': [
++            {
++              'id': 'test-plugin',
++              'order': 18,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': _plugin,
++            },
++          ],
++        },
++      ],
++    });
++    await pumpEventQueue();
++    expect(engine.standardClientState.active, isTrue);
++    expect(engine.standardClientState.graphRev, 'g-standard-2');
++    final mount = await waitForSent(
++      'slotMount',
++      where: (m) => m['generation'] == 3,
++    );
++    expect(mount['surface'], 'settings.section');
++  }));
++
++  test('passes sessionId on session slots and keeps two session trees apart', () => scenario((client) async {
++    await startReady(client);
++    engine.setStandardClients(
++      packages: const [_plugin],
++      expectedRelease: '0.3.0-rc.4',
++      graphRev: 'g-standard',
++    );
++    final load = await waitForSent('clientLoad');
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'requestId': load['requestId'],
++      'graphRev': 'g-standard',
++      'entries': [
++        {'id': _plugin, 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'conversation.composer.dock',
++          'kind': 'list',
++          'scope': 'session',
++          'occupants': [
++            {
++              'id': 'test-dock',
++              'order': 60,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': _plugin,
++            },
++          ],
++        },
++      ],
++    });
++    await pumpEventQueue();
++    engine.requestStandardSurface(
++      surface: 'dock.s1',
++      slot: 'conversation.composer.dock',
++      sessionId: 'session-1',
++    );
++    engine.requestStandardSurface(
++      surface: 'dock.s2',
++      slot: 'conversation.composer.dock',
++      sessionId: 'session-2',
++    );
++    final mounts = platform.ofType('slotMount');
++    expect(mounts.length, 2);
++    expect(mounts[0]['surface'], 'dock.s1');
++    expect(mounts[0]['sessionId'], 'session-1');
++    expect(mounts[1]['surface'], 'dock.s2');
++    expect(mounts[1]['sessionId'], 'session-2');
++
++    platform.emit({
++      'type': 'slotOps',
++      'surface': 'dock.s1',
++      'generation': 2,
++      'revision': 1,
++      'ops': [
++        [1, 2, 'span', {}],
++        [2, 3, 'one'],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ],
++    });
++    platform.emit({
++      'type': 'slotOps',
++      'surface': 'dock.s2',
++      'generation': 2,
++      'revision': 1,
++      'ops': [
++        [1, 2, 'span', {}],
++        [2, 3, 'two'],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ],
++    });
++    await pumpEventQueue();
++    expect(engine.standardTreeFor('dock.s1').node(3)!.text, 'one');
++    expect(engine.standardTreeFor('dock.s2').node(3)!.text, 'two');
++
++    engine.sendStandardEvent('dock.s2', 2, 'click', const {});
++    expect(platform.ofType('slotEvent').last, {
++      'type': 'slotEvent',
++      'surface': 'dock.s2',
++      'nodeId': 2,
++      'event': 'click',
++      'payload': const <String, Object?>{},
++      'generation': 2,
++      'engineEpoch': load['engineEpoch'],
++    });
++
++    engine.releaseStandardSurface('dock.s1');
++    platform.emit({
++      'type': 'slotOps',
++      'surface': 'dock.s1',
++      'generation': 2,
++      'revision': 2,
++      'ops': [
++        [4, 3, 'late'],
++      ],
++    });
++    await pumpEventQueue();
++    expect(engine.standardTreeFor('dock.s1').node(3)?.text, isNot('late'));
++    expect(engine.standardTreeFor('dock.s2').node(3)!.text, 'two');
++  }));
++
 +  test('mounts standard slot surfaces, applies ops, and forwards events and errors', () => scenario((client) async {
 +    await startReady(client);
 +    engine.setStandardClients(packages: const [_plugin], expectedRelease: '0.3.0-rc.4');
@@ -262548,12 +264281,36 @@ index 0000000000000000000000000000000000000000..9a28425835d76b1665d26af1e26b5098
 +    });
 +    await pumpEventQueue();
 +    expect(tree.node(4)!.text, 'fixed');
-+    expect(engine.standardErrorFor('settings.section'), isNull);
++    expect(engine.standardErrorFor('settings.section'), 'boom');
++
++    platform.emit({
++      'type': 'timeout',
++      'surface': 'settings.section',
++      'generation': 2,
++      'engineEpoch': epoch,
++      'message': 'cordis-native: script call timed out',
++    });
++    await pumpEventQueue();
++    expect(engine.standardErrorFor('settings.section'), 'cordis-native: script call timed out');
++    platform.emit({
++      'type': 'slotOps',
++      'surface': 'settings.section',
++      'generation': 2,
++      'engineEpoch': epoch,
++      'revision': 4,
++      'ops': [
++        [4, 4, 'looping'],
++      ],
++    });
++    await pumpEventQueue();
++    expect(tree.node(4)!.text, 'looping');
++    expect(engine.standardErrorFor('settings.section'), 'cordis-native: script call timed out');
 +
 +    engine.releaseStandardSurface('settings.section');
 +    final release = await waitForSent('slotRelease');
 +    expect(release['surface'], 'settings.section');
 +    expect(engine.standardTreeFor('settings.section').root.children, isEmpty);
++    expect(engine.standardErrorFor('settings.section'), isNull);
 +    final eventsBefore = platform.ofType('slotEvent').length;
 +    engine.sendStandardEvent('settings.section', 3, 'click', const {});
 +    platform.emit({
@@ -262561,7 +264318,7 @@ index 0000000000000000000000000000000000000000..9a28425835d76b1665d26af1e26b5098
 +      'surface': 'settings.section',
 +      'generation': 2,
 +      'engineEpoch': epoch,
-+      'revision': 4,
++      'revision': 5,
 +      'ops': [
 +        [4, 4, 'late'],
 +      ],
@@ -263175,16 +264932,161 @@ index 0000000000000000000000000000000000000000..557dd2bb4806be2ad3befc4d7e1e2477
 +    expect(events, contains((9, 'click', const <String, Object?>{})));
 +  });
 +}
-diff --git a/app/test/plugins/native/cordis_standard_slot_test.dart b/app/test/plugins/native/cordis_standard_slot_test.dart
+diff --git a/app/test/plugins/native/cordis_session_slots_test.dart b/app/test/plugins/native/cordis_session_slots_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..fdde98f36769ea41fec31e87ec0388fdad479bb3
+index 0000000000000000000000000000000000000000..59d84a79e4b2465af4cc094560508cf518eef3e9
 --- /dev/null
-+++ b/app/test/plugins/native/cordis_standard_slot_test.dart
-@@ -0,0 +1,198 @@
++++ b/app/test/plugins/native/cordis_session_slots_test.dart
+@@ -0,0 +1,138 @@
 +import 'dart:convert';
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_platform.dart';
++import 'package:dsh_app/state/cordis_native_state.dart';
++import 'package:dsh_app/state/sessions_state.dart';
++import 'package:dsh_app/ui/chat/chat_screen.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import '../../chat/support/harness.dart';
++import '../support/fake_plugin_host.dart';
++
++class _FakePlatform implements CordisNativePlatform {
++  void Function(String message)? _onMessage;
++  final sent = <Map<String, Object?>>[];
++
++  @override
++  set onMessage(void Function(String message)? handler) => _onMessage = handler;
++
++  @override
++  Future<bool> start({required String prelude, required String library, required String bootstrap}) async => true;
++
++  @override
++  Future<bool> post(String message) async {
++    sent.add((jsonDecode(message) as Map).cast<String, Object?>());
++    return true;
++  }
++
++  @override
++  Future<void> stop() async {}
++
++  void emit(Map<String, Object?> message) => _onMessage?.call(jsonEncode(message));
++
++  List<Map<String, Object?>> ofType(String type) => sent.where((m) => m['type'] == type).toList();
++}
++
++void main() {
++  late _FakePlatform platform;
++  late CordisNativeEngine engine;
++  late DshClient client;
++
++  setUp(() async {
++    platform = _FakePlatform();
++    engine = CordisNativeEngine(platform: platform, loadAsset: (key) async => '// $key');
++    client = DshClient.withCarrier(FakePluginCarrier());
++    engine.attachClient(client);
++    await engine.ensureStarted();
++    platform.emit({'type': 'ready'});
++    await pumpEventQueue();
++  });
++
++  tearDown(() async {
++    engine.dispose();
++    await client.close();
++  });
++
++  testWidgets('chat screen mounts per-session standard docks and isolates session switches', (tester) async {
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'graphRev': 'g-standard',
++      'entries': [
++        {'id': 'test-standard-plugin', 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'conversation.composer.dock',
++          'kind': 'list',
++          'scope': 'session',
++          'occupants': [
++            {
++              'id': 'test-dock',
++              'order': 60,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': 'test-standard-plugin',
++            },
++          ],
++        },
++        {
++          'slot': 'conversation.hero.options',
++          'kind': 'list',
++          'scope': 'session',
++          'occupants': [
++            {
++              'id': 'test-hero',
++              'order': 60,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': 'test-standard-plugin',
++            },
++          ],
++        },
++      ],
++    });
++
++    final selection = (packages: const <String>['test-standard-plugin'], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
++    final harness = ChatHarness(
++      session: 'session-1',
++      extra: [
++        cordisNativeEngineProvider.overrideWithValue(engine),
++        cordisStandardSelectionProvider.overrideWith((ref) => selection),
++      ],
++    );
++    usePhoneView(tester);
++    mockClipboard(tester);
++    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
++    await pumpFrames(tester);
++
++    final firstDock = 'conversation.composer.dock:session-1';
++    final secondDock = 'conversation.composer.dock:session-2';
++    expect(
++      platform.ofType('slotMount').any(
++        (m) => m['surface'] == firstDock && m['slot'] == 'conversation.composer.dock' && m['sessionId'] == 'session-1',
++      ),
++      isTrue,
++    );
++
++    final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
++    container.read(currentSessionProvider.notifier).select('session-2');
++    await pumpFrames(tester);
++
++    expect(platform.ofType('slotRelease').any((m) => m['surface'] == firstDock), isTrue);
++    expect(
++      platform.ofType('slotMount').any(
++        (m) => m['surface'] == secondDock && m['sessionId'] == 'session-2',
++      ),
++      isTrue,
++    );
++    expect(platform.ofType('slotRelease').any((m) => m['surface'] == secondDock), isFalse);
++  });
++}
+diff --git a/app/test/plugins/native/cordis_standard_slot_test.dart b/app/test/plugins/native/cordis_standard_slot_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e79a11b662492a6aff593c87d4e59e839fcecdb
+--- /dev/null
++++ b/app/test/plugins/native/cordis_standard_slot_test.dart
+@@ -0,0 +1,557 @@
++import 'dart:convert';
++
++import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
++import 'package:dsh_app/plugins/native/cordis/cordis_native_platform.dart';
++import 'package:dsh_app/plugins/native/cordis/cordis_native_protocol.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_renderer.dart';
 +import 'package:dsh_app/state/cordis_native_state.dart';
 +import 'package:dsh_app/ui/plugins/seats/cordis_standard_slot.dart';
@@ -263240,7 +265142,7 @@ index 0000000000000000000000000000000000000000..fdde98f36769ea41fec31e87ec0388fd
 +  tearDown(() => engine.dispose());
 +
 +  testWidgets('mounts a standard slot, renders nodes, forwards input, and releases', (tester) async {
-+    final selection = (packages: const <String>['test-standard-plugin'], release: '0.3.0-rc.4', locale: 'zh');
++    final selection = (packages: const <String>['test-standard-plugin'], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
 +    final overrides = <Override>[
 +      cordisNativeEngineProvider.overrideWithValue(engine),
 +      cordisStandardSelectionProvider.overrideWith((ref) => selection),
@@ -263343,8 +265245,212 @@ index 0000000000000000000000000000000000000000..fdde98f36769ea41fec31e87ec0388fd
 +    expect(platform.ofType('slotRelease').last['surface'], 'settings.section');
 +  });
 +
++  testWidgets('passes sessionId for session surfaces and rebinds when it changes', (tester) async {
++    final selection = (
++      packages: const <String>['test-standard-plugin'],
++      release: '0.3.0-rc.4',
++      rev: 'g-standard',
++      locale: 'zh',
++    );
++    final overrides = <Override>[
++      cordisNativeEngineProvider.overrideWithValue(engine),
++      cordisStandardSelectionProvider.overrideWith((ref) => selection),
++    ];
++    await tester.runAsync(loadGoldenFonts);
++    usePhoneSurface(tester);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'graphRev': 'g-standard',
++      'entries': [
++        {'id': 'test-standard-plugin', 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'conversation.composer.dock',
++          'kind': 'list',
++          'scope': 'session',
++          'occupants': [
++            {
++              'id': 'test-dock',
++              'order': 60,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': 'test-standard-plugin',
++            },
++          ],
++        },
++      ],
++    });
++    await tester.pumpWidget(
++      goldenApp(
++        home: const Scaffold(
++          body: CordisStandardSlot(
++            slot: 'conversation.composer.dock',
++            surface: 'dock:surface',
++            sessionId: 'session-1',
++          ),
++        ),
++        brightness: Brightness.light,
++        overrides: overrides,
++      ),
++    );
++    await tester.pump();
++    final first = platform.ofType('slotMount').single;
++    expect(first['surface'], 'dock:surface');
++    expect(first['slot'], 'conversation.composer.dock');
++    expect(first['sessionId'], 'session-1');
++    expect(first['generation'], 2);
++
++    await tester.pumpWidget(
++      goldenApp(
++        home: const Scaffold(
++          body: CordisStandardSlot(
++            slot: 'conversation.composer.dock',
++            surface: 'dock:surface',
++            sessionId: 'session-2',
++          ),
++        ),
++        brightness: Brightness.light,
++        overrides: overrides,
++      ),
++    );
++    await tester.pump();
++    final mounts = platform.ofType('slotMount');
++    expect(mounts.length, 2);
++    expect(mounts.last['surface'], 'dock:surface');
++    expect(mounts.last['sessionId'], 'session-2');
++  });
++
++  testWidgets('keeps two session surfaces isolated and releases only the dropped session', (tester) async {
++    final selection = (packages: const <String>['test-standard-plugin'], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
++    final overrides = <Override>[
++      cordisNativeEngineProvider.overrideWithValue(engine),
++      cordisStandardSelectionProvider.overrideWith((ref) => selection),
++    ];
++    await tester.runAsync(loadGoldenFonts);
++    usePhoneSurface(tester);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'graphRev': 'g-standard',
++      'entries': [
++        {'id': 'test-standard-plugin', 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'conversation.composer.dock',
++          'kind': 'list',
++          'scope': 'session',
++          'occupants': [
++            {
++              'id': 'test-dock',
++              'order': 60,
++              'priority': 0,
++              'active': true,
++              'registrant': 'Loader',
++              'module': 'test-standard-plugin',
++            },
++          ],
++        },
++      ],
++    });
++    final s1 = cordisSessionSurface('conversation.composer.dock', 'session-1');
++    final s2 = cordisSessionSurface('conversation.composer.dock', 'session-2');
++    expect(s1, 'conversation.composer.dock:session-1');
++    Widget both({required bool first}) => goldenApp(
++      home: Scaffold(
++        body: Row(
++          children: [
++            if (first)
++              Expanded(
++                key: const ValueKey('one'),
++                child: CordisStandardSlot(
++                  slot: 'conversation.composer.dock',
++                  surface: s1,
++                  sessionId: 'session-1',
++                ),
++              ),
++            Expanded(
++              key: const ValueKey('two'),
++              child: CordisStandardSlot(
++                slot: 'conversation.composer.dock',
++                surface: s2,
++                sessionId: 'session-2',
++              ),
++            ),
++          ],
++        ),
++      ),
++      brightness: Brightness.light,
++      overrides: overrides,
++    );
++    await tester.pumpWidget(both(first: true));
++    await tester.pump();
++    final mounts = platform.ofType('slotMount');
++    expect(mounts.map((m) => m['surface']), [s1, s2]);
++    expect(mounts.map((m) => m['sessionId']), ['session-1', 'session-2']);
++
++    platform.emit({
++      'type': 'slotOps',
++      'surface': s1,
++      'generation': 2,
++      'revision': 1,
++      'ops': [
++        [1, 2, 'div', {}],
++        [1, 3, 'span', {}],
++        [1, 4, 'button', {}],
++        [2, 5, 'one'],
++        [2, 6, 'one-go'],
++        [5, 2, 3, null],
++        [5, 2, 4, null],
++        [5, 3, 5, null],
++        [5, 4, 6, null],
++        [5, 1, 2, null],
++      ],
++    });
++    platform.emit({
++      'type': 'slotOps',
++      'surface': s2,
++      'generation': 2,
++      'revision': 1,
++      'ops': [
++        [1, 2, 'div', {}],
++        [1, 3, 'span', {}],
++        [1, 4, 'button', {}],
++        [2, 5, 'two'],
++        [2, 6, 'two-go'],
++        [5, 2, 3, null],
++        [5, 2, 4, null],
++        [5, 3, 5, null],
++        [5, 4, 6, null],
++        [5, 1, 2, null],
++      ],
++    });
++    await tester.pump();
++    expect(find.text('one'), findsOneWidget);
++    expect(find.text('two'), findsOneWidget);
++    await tester.tap(find.text('one-go'));
++    await tester.pump();
++    final event = platform.ofType('slotEvent').single;
++    expect(event['surface'], s1);
++    expect(event['nodeId'], 4);
++
++    await tester.pumpWidget(both(first: false));
++    await tester.pump();
++    expect(platform.ofType('slotRelease').map((m) => m['surface']), [s1]);
++    expect(platform.ofType('slotMount').length, 2);
++    expect(find.text('one'), findsNothing);
++    expect(find.text('two'), findsOneWidget);
++  });
++
 +  testWidgets('a failed standard client shows the reason and opens official web', (tester) async {
-+    final selection = (packages: const <String>['dsh-xingxi'], release: '0.3.0-rc.4', locale: 'zh');
++    final selection = (packages: const <String>['dsh-xingxi'], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
 +    DshWebTarget? opened;
 +    final overrides = <Override>[
 +      cordisNativeEngineProvider.overrideWithValue(engine),
@@ -263378,6 +265484,160 @@ index 0000000000000000000000000000000000000000..fdde98f36769ea41fec31e87ec0388fd
 +    expect(opened, const DshWebTarget(sidebar: true));
 +  });
 +
++  testWidgets('an all-active client shows no failure tile', (tester) async {
++    final selection = (packages: const <String>['dsh-persona-dafeiyu'], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
++    final overrides = <Override>[
++      cordisNativeEngineProvider.overrideWithValue(engine),
++      cordisStandardSelectionProvider.overrideWith((ref) => selection),
++    ];
++    await tester.runAsync(loadGoldenFonts);
++    usePhoneSurface(tester);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 4,
++      'entries': [
++        {'id': 'dsh-persona-dafeiyu', 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'settings.section',
++          'occupants': [
++            {'id': 'dafeiyu', 'active': true, 'label': '大肥鱼', 'module': 'dsh-persona-dafeiyu'},
++          ],
++        },
++      ],
++    });
++    await tester.pumpWidget(
++      goldenApp(
++        home: const Scaffold(body: CordisStandardSettingsTile()),
++        brightness: Brightness.light,
++        overrides: overrides,
++      ),
++    );
++    await tester.pump();
++    expect(find.text('大肥鱼'), findsOneWidget);
++    expect(find.text('界面没能加载'), findsNothing);
++  });
++
++  testWidgets('keeps an active package native when its sibling fails', (tester) async {
++    const healthy = 'dsh-persona-dafeiyu';
++    const broken = 'dsh-xingxi';
++    final selection = (packages: const <String>[healthy, broken], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
++    final overrides = <Override>[
++      cordisNativeEngineProvider.overrideWithValue(engine),
++      cordisStandardSelectionProvider.overrideWith((ref) => selection),
++    ];
++    await tester.runAsync(loadGoldenFonts);
++    usePhoneSurface(tester);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 3,
++      'entries': [
++        {'id': healthy, 'state': 'active'},
++        {'id': broken, 'state': 'pending', 'error': 'pending: waiting for injected services or parent slots'},
++      ],
++      'slots': [
++        {
++          'slot': 'settings.section',
++          'kind': 'list',
++          'scope': 'root',
++          'occupants': [
++            {
++              'id': 'dafeiyu',
++              'order': 10,
++              'priority': 0,
++              'active': true,
++              'label': '大肥鱼',
++              'registrant': 'Loader',
++              'module': healthy,
++            },
++          ],
++        },
++      ],
++    });
++    await tester.pumpWidget(
++      goldenApp(
++        home: const Scaffold(
++          body: Column(
++            children: [
++              CordisStandardSettingsTile(),
++              CordisStandardSlot(slot: 'settings.section', surface: 'settings.section'),
++            ],
++          ),
++        ),
++        brightness: Brightness.light,
++        overrides: overrides,
++      ),
++    );
++    await tester.pump();
++    await tester.pump();
++    expect(find.text('大肥鱼'), findsOneWidget);
++    expect(find.text('界面没能加载'), findsOneWidget);
++    expect(find.text(broken), findsOneWidget);
++    expect(platform.ofType('slotMount').single['generation'], 3);
++
++    platform.emit({
++      'type': 'slotOps',
++      'surface': 'settings.section',
++      'generation': 3,
++      'revision': 1,
++      'ops': [
++        [1, 2, 'div', {}],
++        [2, 3, 'healthy-native'],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ],
++    });
++    await tester.pump();
++    expect(find.byType(CordisNativeRenderer), findsOneWidget);
++    expect(find.text('healthy-native'), findsOneWidget);
++
++    await tester.tap(find.text('界面没能加载'));
++    await tester.pumpAndSettle();
++    expect(find.textContaining('$broken: pending: waiting for injected services'), findsOneWidget);
++    expect(find.textContaining(healthy), findsNothing);
++
++    await tester.tap(find.text('重试'));
++    await tester.pump();
++    expect(engine.standardClientState.active, isFalse, reason: 'retry reloads a partially active selection');
++  });
++
++
++  testWidgets('shrinks a long text child beside a button in a row', (tester) async {
++    final tree = CordisNativeTree();
++    expect(tree.apply([
++      [1, 2, 'div', {'data-plugin': '', 'data-slot': 'root', 'style': {'display': 'contents'}}],
++      [1, 3, 'div', {'style': {'display': 'flex', 'alignItems': 'center', 'gap': '8px', 'padding': '8px 12px'}}],
++      [5, 2, 3, null],
++      [1, 4, 'span', {'style': {'fontSize': '12px'}}],
++      [5, 3, 4, null],
++      [2, 5, 'SESSION_PROBE:V2|dock|sid:session-76544089-2427-4fb0-8d36-14c9facf82f2|count:0|cleanup:0'],
++      [5, 4, 5, null],
++      [2, 6, 'INC'],
++      [1, 7, 'button', {'type': 'button', 'aria-label': 'SESSION_PROBE_INC_dock', 'style': {'padding': '6px 12px'}}],
++      [5, 7, 6, null],
++      [5, 3, 7, null],
++      [5, 1, 2, null],
++    ]), isTrue);
++    final events = <String>[];
++    await tester.pumpWidget(MaterialApp(
++      home: Scaffold(
++        body: SizedBox(
++          width: 336,
++          child: CordisNativeRenderer(tree: tree, onEvent: (node, event, _) => events.add('$node:$event')),
++        ),
++      ),
++    ));
++    final inc = find.text('INC');
++    expect(inc, findsOneWidget);
++    expect(tester.getRect(inc).right, lessThanOrEqualTo(336));
++    await tester.tap(inc);
++    expect(events, ['7:click']);
++  });
 +}
 diff --git a/app/test/plugins/native/message_menu_plugins_test.dart b/app/test/plugins/native/message_menu_plugins_test.dart
 index 562e48507badc9bad421d4b88be6b49f7be5410f..0dd2f411b16a1eadb53a674e0a6244752f7edbad 100644

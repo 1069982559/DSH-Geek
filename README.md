@@ -6,7 +6,7 @@
 
 DSH Geek 是为 Android 构建的 **DSH（DeepSeek Harness）应用**。它不只是安卓上的 Agent 客户端，也可以直接当作 **Termux** 使用：内置终端、Bash、Node 和完整 Termux 软件源环境。
 
-当前公开主线版本：**0.1.7**（ARM64 · Android 10+）。
+当前公开主线版本：**0.1.8**（ARM64 · Android 10+）。
 
 [下载最新版](https://github.com/1069982559/DSH-Geek/releases/latest) · [适配情况](ADAPTATION.md) · [从源码构建](BUILDING.md)
 
@@ -78,6 +78,8 @@ DSH 是一个分层的 Agent 平台：客户端通过 HTTP + WebSocket 连接引
 | 安装 APK | 274.5 MiB（287,809,158 B） | 267.9 MiB（280,853,839 B，v73 实测） | **200.7 MiB（210,476,367 B）** |
 | 独立 Node 启动中位数 | 93 ms（10 次） | 276 ms（10 次） | **258 ms（15 次）** |
 
+DSH Geek 0.1.8 接入官方 Cordis 标准插件的原生渲染：在设置→能力→大肥鱼可直接打开 React 设置页并操作停用/启用；QuickJS 运行在 Android `isolatedProcess`，worker 退出后自动恢复；补输入法合成、焦点/失焦、键盘类型与 `select`/`optgroup`；不支持的原生界面（如星汐 Canvas）会提示原因并回退官方 Web。当前原生覆盖 `settings.section`、`conversation.composer.dock`、`shell.overlay`、`conversation.hero.options` 四类插槽，图片、聊天内联卡片与模块样式资源待后续版本。
+
 DSH Geek 0.1.7 接入官方 DSH 0.3.0-rc.4 引擎（`dsh-termux 0.3.0-rc.4-termux.1`），插槽目录对齐 rc.4（152 个官方键，含 `app-cast.overlay`），Cordis 动态插件按 `dyn/<pluginId>` 与 `<pluginId>.<packageId>` 匹配并遵守 active 占用；同步岛屿查找、配方与 ui.json schema。
 
 DSH Geek 0.1.6 插件市场只显示使用标准 DSH 协议（未启用 DSH Go 原生适配）的插件；读取 `dsh-go.json` 的 `dshGo.adapted` 标记过滤，不展示 DSH Go 适配分区、风险、截图等 sidecar 信息。
@@ -101,9 +103,9 @@ DSH Geek 0.1.2 相对 DSH Go 2.0.0：常驻进程减半，前台空闲 CPU 低�
 
 ## 下载与安装
 
-- 当前版本：**0.1.7**
+- 当前版本：**0.1.8**
 - 平台：**Android 10+（API 29+）**，**arm64-v8a**
-- Release 文件：`dsh-geek-0.1.7-arm64.apk`、`SHA256SUMS`、`update.json`
+- Release 文件：`dsh-geek-0.1.8-arm64.apk`、`SHA256SUMS`、`update.json`
 - 首次启动需要联网完成 Termux 软件源和运行时的首次准备。
 - 再次强调：**安装前请先卸载官方 Termux 并备份其数据**；DSH Geek 与官方 Termux 不能共存。
 

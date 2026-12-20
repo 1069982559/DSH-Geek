@@ -119,6 +119,7 @@ g1/src/TerminalPane.java
 g1/stage-engine.py
 g1/stage-runtime.py
 single-apk/DirectHost.kt
+single-apk/NativeProfileStore.kt
 single-apk/ProvisionRuntime.kt
 single-apk/R.java
 single-apk/TerminalActivity.java
@@ -185,8 +186,10 @@ single-apk/provision/probe.cjs
 single-apk/provision/supervisor.c
 single-apk/seam.tar.gz
 single-apk/tests/DeepSeekKeySmoke.java
+single-apk/tests/NativeProfileStoreTest.kt
 single-apk/tests/backend-smoke.cjs
 single-apk/tests/guest-terminal-smoke.bash
+single-apk/tests/native-profile-smoke.bash
 single-apk/tests/package-approval.test.mjs
 single-apk/tests/provision-smoke.bash
 single-apk/tools/ReplaceEngine.java

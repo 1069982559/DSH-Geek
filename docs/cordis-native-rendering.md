@@ -1,16 +1,36 @@
-# DSH Geek：升级到 DSH 0.3.0-rc.4 后原生渲染 Cordis 插件
+# DSH Geek 官方 Cordis 插件兼容与原生渲染实施规范
 
-状态：设计方案；第一阶段（rc.4 引擎升级及问题一、二）已在 0.1.7 接入，第二阶段原生渲染器尚未实现。原现状基线为 Geek `v0.1.6`，目标基线为官方 [DSH `dsh-v0.3.0-rc.4`](https://github.com/deepseek-ai/deepseek-harness/tree/22a53e17f6b4c38096bfa655da76c46f2f9887b3)。
+**交付目标：同一个符合官方 DSH 规范的插件包，不修改源码、不二次打包，能在官方 DSH 与 Geek 安装。Geek 在已验证的插槽用 Flutter 绘制并回传交互；不支持的界面明确转到官方 Web。** 插件作者只维护一个官方工程。适配工作由 Geek 承担。
 
-**先完成 rc.4 升级并修复以下两项兼容问题，再单独开发原生渲染器。** 第一阶段仍用官方 Web 客户端验证插件行为；第二阶段用同一份未经修改的插件代码对照原生实现。不要在升级时同时更换渲染后端，否则难以定位回归。
+基线：Android 单 APK `0.1.7+77`，`dsh-termux 0.3.0-rc.4-termux.1`，官方 [DSH `dsh-v0.3.0-rc.4`](https://github.com/deepseek-ai/deepseek-harness/tree/22a53e17f6b4c38096bfa655da76c46f2f9887b3)。本文替代原先以动态运行卡片为第一目标的计划。`single-apk/`、`export/` 相对本仓库；`app/`、`packages/` 相对 [按固定基线导出的前端](../BUILDING.md)。
 
-**插件契约只认官方 DSH。** 插件继续使用 `apply(ctx)`、`ctx.slots`、React、`styles.insert` 和 `host.call` 等官方接口。不要求添加 `dshGo`、`dshGeek`、专用 SDK、JSON 视图或第二份插件入口。市场来源和 `adapted` 标记不决定一个组件能否原生渲染。
+**当前进度：** rc.4 引擎、插槽目录和动态渲染骨架已接入。P0-1 的 profile 持久化修复、主机侧测试和 test1 回归已完成（§2.1、§4.4）；P0-2 的固定 A/B/C 样本、rc.4 `pluginManager/*` 回执核对及官方 Web/Geek 安装、启停、重启、卸载对照也已完成（§2.2、§4.4）。P0-3 的标准 Client 加载器已接通：官方启动图条目校验、`/plugins` 原始 Bundle 经认证载体抵达、官方 `ClientModuleSystem` 依赖物化、入口 `apply` 激活、四个官方插槽注册、缺依赖定位、卸载和切连接后旧响应丢弃均由 Node/Dart 单测覆盖（§4.4）。P0-4 的原生插槽绘制与交互已接通并完成首轮设备复验：候选 APK `67aac4cd…`（GEEK `28e8b776…`）在 test1 的设置→大肥鱼页原生显示 React 控件，`停用`/`启用` 经 `fetchRequest/fetchResult` 与官方状态更新生效并可返回再次挂载；Node/Dart/Flutter 测试覆盖 `slotMount/slotOps/slotEvent/slotRelease`、`fetch` 来源/方法/路径限制与代次过滤（§3.3、§4.4）。P1-1 已把 QuickJS 移入 Android `isolatedProcess` 服务（`CordisIsolatedService`），脚本和 JSON 消息经两条管道传输；test1 杀掉 worker 后聊天进程存活、标准页面自动恢复，旧 epoch 回调被丢弃（§3.5、§4.4）。P1-2 已补输入法合成事件、焦点/失焦值、键盘类型与 `optgroup`/禁用 `option` 处理及单测；样本 C 的显式回退与原因提示也已实现并在 test1 验证：C 因 `pending: waiting for injected services or parent slots` 无法激活时，设置页显示“界面没能加载/网页版”，回退页展示原因并可打开官方 Web（候选 APK `4db33af7…`，GEEK `d0718453…`；§4.4）。模块样式资源、双会话/版本切换和资源超限/权限拒绝的设备验收仍待补。另修复标准 Client 重载后的代次错配：`clientState/slotOps/slotError` 统一携带 runtime 的 `standardGeneration`，在 test1 开启再关闭 C 后进入设置→大肥鱼页可正常显示原生内容（APK `2515e60d…`，GEEK `6433ac1a…`；§3.3、§4.4）。**下一步推进 P1-2 其余项与 P1-1 的超限验收**，不要先补 `cordis_run`。§3 是实现约束，§4 是验收清单和交接记录。
 
-## 1. Geek 0.1.6 的两个问题
+## 1. 兼容契约与基线
 
-### 问题一：后端与前端插槽目录版本不一致（已确认）
+### 1.1 不另建插件标准
 
-Geek `v0.1.6` 的 [APK 装配脚本](../single-apk/build.py) 检查 `dsh-termux 0.3.0-rc.2-termux.7` 和 `@deepseek-ai/dsh 0.3.0-rc.2`。但 [前端基线](../export/upstream-revision) 为 `e8152835`，其 [slot_catalog.dart](https://github.com/ccch1mneyyy/dsh-Go/blob/e8152835587945187132c871dc98ba1af8227a06/app/lib/plugins/seams/slot_catalog.dart#L1-L16) 仍声明 `0.2.2-rc.1`。Geek 发布补丁改了本地面板名称，未升级这份目录。
+| 范围 | 必须遵循 | 不接受的实现 |
+| --- | --- | --- |
+| 开发与分发 | 使用官方包清单、Bundle patch、标准构建产物及依赖；已发布包直接使用 | Geek SDK、第二个入口、额外 manifest、私有包格式、要求作者提交 Flutter 或 JSON 界面 |
+| 安装与管理 | 用官方 [Plugin Manager](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/boot/plugin-manager/README.zh.md) 管理 profile，沿用其权限、版本和平台检查 | 另建安装数据库作为事实来源，靠修改设备 `node_modules`、市场上架或 `adapted` 标记获得原生能力 |
+| 客户端 | 遵循 [Client Modules](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/modules/README.zh.md)、Cordis 注入、官方服务、React 和插槽语义 | 要求 `dshGo`、`dshGeek`、专用插槽或 API；按包名硬编码界面；把安装包拆成动态代码重新注册 |
+| Geek 内部 | 可实现模块传输、受限 IPC、React 宿主、`HostOp`、Flutter 布局、能力判断与诊断 | 插件必须生成或解析这些内部消息，或必须调用 Geek 私有桥才能运行 |
+
+现有 `dsh-geek.panel`、`DshUiPanelAdapter`、市场标记及 Web 占用探针不作为新路线的依赖，也不计入标准 Bundle 原生覆盖。保留已有用户功能，不在本次适配中强制迁移。**判断方法：去掉 Geek 客户端后，同一安装包仍能在干净的官方同版本环境按原方式使用。**
+
+### 1.2 两条加载路径分别验收
+
+| 路径 | 来源与生命周期 | 渲染依据 |
+| --- | --- | --- |
+| **主线：标准安装型** | Plugin Manager 安装并选入 profile；Host 按 Loader 配置激活；跨重启保留安装选择 | 有界面时按官方 `dsh.client`、`./client` 导出和启动图加载，在插件实际注册的插槽显示；纯 Host 插件不创建界面 |
+| **保留：动态定义** | [Host Runner](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-host-runner/README.zh.md) 管理会话内的版本与运行实例，进程重启后定义消失 | 官方动态 Client Runner 的 `getClientCode`、`key: 'self'`、`host.call` 和审批流程，详见 §3.6 |
+
+rc.4 的 [工具包](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/tool-cordis/README.zh.md) 提供只读 `cordis_inspect`；安装可用官方 `plugin_manager` 或管理页。主线不依赖新增模型工具、解析模型 Markdown 执行代码或伪造历史调用。安装型插件无须拥有动态 `pluginRunId`，也不能假设它拥有动态求值器注入的 `harness`、`styles` 或 `host`。
+
+### 1.3 升级时保留的回归基线
+
+Geek `v0.1.6` 用 rc.2 引擎配旧 [前端插槽目录](https://github.com/ccch1mneyyy/dsh-Go/blob/e8152835587945187132c871dc98ba1af8227a06/app/lib/plugins/seams/slot_catalog.dart#L1-L16)。当前 `app/lib/plugins/seams/slot_catalog.dart` 已标为 rc.4。今后升级须同时核对运行时版本、客户端模块图、插槽目录和测试夹具，不能只改版本字符串。
 
 | 基线 | 官方插槽数 | 类型 |
 | --- | ---: | --- |
@@ -20,11 +40,9 @@ Geek `v0.1.6` 的 [APK 装配脚本](../single-apk/build.py) 检查 `dsh-termux 
 
 数字只统计官方目录唯一键，不含 Geek 自有展示位置。逐键比较 rc.2 与 rc.4，新增的是 `app-cast.overlay`，没有删除键。它由 `shell.overlay` 中的 `app-cast` 条目声明，并非始终可用。**目录有 152 个键，不等于运行时挂载了 152 个插槽，更不等于支持了 152 种原生界面。**
 
-影响：旧目录无法正确描述新位置和 `hoc` 的包裹语义。即使宿主运行正常，App 也可能没有对应入口，或只能提示在网页版打开。
+目录按键比对 `kind`、`scope`、`declaredBy`、`replaceRisk`；接入时另查 `ownerProps`、`slotInject`、`hookContext`。官方元数据与 Geek 的展示策略分开，未知位置不得默认替换原生界面。
 
-修复：直接按 rc.4 更新目录和测试夹具，不中途锁定 rc.2。按键比对 `kind`、`scope`、`declaredBy`、`replaceRisk`，另核对实际接入位置的 `ownerProps`、`slotInject`、`hookContext`。把官方元数据与 Geek 的展示策略分开；未知位置不得默认替换原生界面。
-
-### 问题二：动态 Cordis 交互区可能匹配不到插件（源码差异已确认，真机待复现）
+### 1.4 动态交互区的身份规则（仅用于动态路径）
 
 rc.4 [运行时](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-client-runner/src/client/runtime.ts#L155-L158) 使用 `dyn/{pluginId}` 作为动态模块名。[注册守卫](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-client-runner/src/client/guard.ts#L119-L124) 把 `tool.view.cordis` 的 `key: 'self'` 改写为 `{pluginId}.{packageId}`。
 
@@ -39,59 +57,155 @@ rc.4 [运行时](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0
 
 Geek 的[旧匹配逻辑](https://github.com/ccch1mneyyy/dsh-Go/blob/e8152835587945187132c871dc98ba1af8227a06/app/lib/plugins/seams/adapters/cordis_adapter.dart#L39-L44)只把 `package` 或 `cell` 与裸 ID 比较。如果桥接原样报告上表的值，列表能看到 `p1`，详情却可能找不到交互区。当前未采集发布版设备的实际占用记录，不能据此断言所有缺失界面都由它引起。
 
-修复与复现：
+动态路径回归检查：
 
 1. 在已启用动态 Cordis 的测试主机上运行一个注册 `key: 'self'` 的官方插件。核对官方 Web 卡片、宿主 `inventory`、浏览器上报的占用记录及 Flutter 的 `SeatRequest`。只记录脱敏标识，不保存插件源码、凭据或会话内容。
 2. 在 `app/lib/plugins/seams/adapters/cordis_adapter.dart` 中，对动态格式同时校验模块所有者和复合键。用已知 ID 构造完整字符串比较，不按 `.` 拆分；不允许不一致的动态记录退回裸 ID 匹配。仅对确认仍使用裸 ID 的旧来源保留旧规则。可参考 [DSH Go 的匹配修复](https://github.com/ccch1mneyyy/dsh-Go/blob/82dd2e670ec953761d0c56f212c74d601ac08cba/app/lib/plugins/seams/adapters/cordis_adapter.dart#L39-L46)。
 3. 区分“属于这个插件”和“此刻允许交互”。前者可识别历史包；后者还必须确认主机、会话、活动包与 `pluginRunId`，并遵守[官方运行卡片的替代规则](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/ui-cordis/src/client/CordisRunRow.tsx#L53-L127)。旧卡片不能调用新实例。
 4. 覆盖正确组合、错误所有者、错误包、含点 ID、同包重跑、两个会话、卸载后迟到事件。若占用表里根本没有该条目，先查客户端是否已加载、父插槽是否存在、桥接是否上报；改匹配器不能解决这些情况。
 
-## 2. 第一阶段：先交付可验证的 rc.4 基线
+## 2. 工作拆分与实施顺序
 
-本阶段不引入第二套 JS 运行时，不替换现有 Flutter 主界面，也不新增插件协议。
+按编号推进，每项完成后在 §4 留下证据再勾选。P0 先在隔离测试环境用审过源码的样本打通一个真实入口；**不把 P0 的进程内试验当作向用户开放第三方代码执行的依据**。P1-1 可与 P0 并行，是开放第三方原生执行的前置条件。
 
-| 工作项 | 修改或检查位置 | 通过条件 |
+| 任务 | 工作内容与主要改动位置 | 完成条件 |
 | --- | --- | --- |
-| 引擎升级 | `single-apk/build.py`、`single-apk/provision/`、引擎载荷与校验值 | 全新安装和从 0.1.6 覆盖升级后，实际运行的 `@deepseek-ai/dsh` 均为 `0.3.0-rc.4`；Termux 包版本以真实产物为准 |
-| 官方接口核对 | `single-apk/native-rpc/`、`packages/dsh_client/lib/src/cordis_api.dart` | 对照 rc.4 的 API 签名、传输可用性、事件与错误返回；当前连接不支持时明确提示，不绕过权限 |
-| 插槽目录 | `app/lib/plugins/seams/slot_catalog.dart`、`app/test/plugins/seams/fixtures/` | 从官方标签提取并逐键校验 152 个官方条目；单独统计本地条目，验证五种类型和三种作用域 |
-| 交互区定位 | `cordis_adapter.dart`、`seat_planner.dart`、`app/lib/ui/plugins/seats/cordis_island_seat.dart` | 复合身份测试通过，当前实例可交互，旧实例和错误归属被拒绝 |
-| Web 行为基准 | `app/assets/islands/`、`app/lib/ui/plugins/islands/`、官方完整 Web 页面 | 同一测试插件可在官方 Web 正常运行；检查现有网页岛定位、失败提示及回到完整 Web 的路径 |
+| P0-1 | 复现并修复 profile 覆盖；`single-apk/ProvisionRuntime.kt`、`single-apk/native-rpc/profile/`、`single-apk/tests/` | 首装、重启、覆盖升级和失败恢复均保留用户变更，内置组件仍可更新（§2.1） |
+| P0-2 | 官方安装与 Web 对照；`packages/dsh_client/lib/src/plugins_api.dart`、`app/lib/ui/plugins/` | 同一包在官方 Web 和 Geek 使用官方管理流程完成安装、启停、重启、卸载；能区分安装、选择和实际激活（§2.2） |
+| P0-3 | 接通官方启动图与模块加载；`packages/dsh_client/lib/src/client_inventory_api.dart`、`app/cordis_native/src/runtime.ts` | 无隐藏 WebView，原始 Client Bundle 完成依赖解析、`apply`、注册和卸载；缺依赖能定位到具体模块（§3.2） |
+| P0-4 | 在首个官方插槽挂载插件的 React 控件；`app/lib/plugins/seams/`、`app/lib/ui/plugins/seats/`、`app/lib/plugins/native/cordis/` | 未修改的第三方包在原位原生绘制，交互、服务调用、卸载与 Web 对照一致；不能只展示自动生成的 Schema 表单 |
+| P1-1 | JS 独立进程、受限通信与故障恢复；`app/cordis_native/native/`、Android 运行时、`cordis_native_platform.dart` | 超限、退出、权限拒绝均不影响聊天或其他会话；未通过时不开放不受信任包的原生执行（§3.5） |
+| P1-2 | 补齐首批插件需要的服务、配置同步、资源、样式与输入；`app/cordis_native/src/`、`cordis_native_renderer.dart` | 通过中文输入、异步错误、资源失效、双会话和版本切换测试；未实现的能力明确回退 |
+| P1-3 | 标准工程调试、安装与升级；复用官方构建工具和 Plugin Manager | 已验收的原包经独立安装确认进入正式 profile，不修改插件；失败可恢复旧版本（§2.3） |
+| P2 | 按真实插件需求扩大插槽与组件覆盖，评估性能，并回归已有动态卡片 | 每新增一处有同包对照、生命周期、权限、回退及性能记录；未通过不扩大范围 |
 
-前端路径相对导出的 `dsh-geek/`。按 [BUILDING.md](../BUILDING.md) 更新导出清单与补丁，验证从固定基线能还原前端。不要只改版本字符串或直接修改 APK 内的生成文件。
+### 2.1 P0-1：先证明重启不会丢插件
 
-**阶段出口：** 在同一台 Android 真机保存可复现的 rc.4 行为和性能基线。先验证插件开关关闭时不会运行；再启用并验证授权、拒绝、运行、更新、停止、删除、断线重连。升级有独立的可回退构建后，再进入第二阶段。
+**现状：已修复。** 本轮修复、自动化用例与 test1 回归证据见 §4.4；保留本节作为后续迁移的约束。
 
-## 3. 第二阶段：原生渲染架构
+**已观察到的风险：** [ProvisionRuntime.kt](../single-apk/ProvisionRuntime.kt) 的 `prepare()` 调用 `installNativeProfile()`。`put()` 比较内置资产与设备文件，内容不同即原子替换，范围包括 `profiles/geek-native/package.json` 和 `cordis.patch.yml`。test1 曾观察到手动追加的测试行在重启后消失。尚不能据此判定所有第三方插件消失都由此引起，须用官方安装操作复现。
+
+1. **先写失败用例。** 在隔离测试实例中使用启动器实际管理的 `geek-native`，不要换成不会经过 `installNativeProfile()` 的其他 profile。按 §2.2 选样本 A，经 Plugin Manager 安装，修改一次插件开关或非敏感配置。记录 `package.json` 的 `dependencies`、有序 `dsh.profile.bundles`、用户 patch、锁文件以及 `listBundles` 与实际加载结果。分别重启引擎、重开 App、覆盖升级 APK，再比较这些事实；不能只查 `node_modules` 是否存在。
+2. **区分文件归属。** 首次初始化用 APK 模板；正常启动不按模板哈希覆盖用户可写文件。`@dsh-geek/native-rpc` 等 APK 自有运行组件继续校验、修复。对已有 profile，识别旧模板与用户变更，仅迁移明确属于内置组件的必要项；保留依赖、禁用项、选择顺序、用户配置与未知字段，不静默重新启用插件。
+3. **验证迁移和恢复。** 在引擎启动前完成迁移，避免与管理器并发写入。先备份，校验新配置后原子替换；冲突、损坏或写入中断时保留原数据、报告原因并能恢复，不用空模板重置。连续启动两次不重复插入或改写用户内容。
+4. **补自动化与设备回归。** 在 `single-apk/tests/` 增加覆盖实际 profile 初始化和迁移逻辑的用例。现有 `provision-smoke.bash` 只覆盖安装器控制流，不能证明 Kotlin 写入策略正确。再验证停用后重启仍停用、卸载后重启不复活、内置 RPC 可连接。
+
+### 2.2 P0-2：固定同包对照样本
+
+| 样本 | 选择标准 | 排除的误判 |
+| --- | --- | --- |
+| A：纯 Host | 有可观测的工具或服务行为，无 Client 入口 | 不生成空白页面；界面为空不等于安装失败 |
+| B：标准交互包 | 优先选择有明确来源、可审查、注册设置或插件配置插槽的第三方包；含真实 React 状态及可核对的交互结果 | 只列出包名、Schema 表单、WebView 页面或动态探针均不算原生成功 |
+| C：超出支持范围的包 | 官方 Web 正常，依赖当前未实现的 DOM、Canvas 或浏览器服务 | 明确展示回退原因，不吞错、不重复执行 |
+
+先在官方同版本环境安装，记录包名、版本、来源、归档 SHA-256、激活条件、注册位置及预期结果。再在 Geek 使用同一份归档验证，不能给两端分别构建。若只有自建官方格式夹具可用，先完成模块测试，**第三方样本验收仍标为待验证**。若官方对照也失败，先排查包、平台和版本，不把失败归给 Flutter。
+
+通过 `pluginManager/*` 核对官方 rc.4 的参数和回执，尤其是 `listBundles`、`installBundle`、启用选择、移除及错误。现有 Dart 文件头的验证基线仍是旧版，不能假设接口完全一致。分别显示**已安装、已选用、Host 激活、Client 加载、实际可交互**；`restart-required` 先提示重启并复查，`failed` 检查已保存的磁盘状态。不得以 pnpm 退出码或 `enabled: true` 作为全部通过的依据。
+
+**固定 A/B/C 同包对照样本（2026-12-19，官方 DSH `0.3.0-rc.4`）：** 官方与 Geek 安装同一个 `.tgz` 归档，不重新打包、不为任一端改源码。`dsh-mole@0.1.10` 的 `engines.dsh: >=0.2.0 <0.3.0` 在 rc.4 实测会被接受（预发布版本参与范围匹配），不能当作不兼容样本。
+
+| 样本 | 包、版本、来源与归档 SHA-256 | 激活条件与声明 | 注册位置与预期结果 | 官方 Web / Geek（test1）实测 |
+| --- | --- | --- | --- | --- |
+| A（纯 Host） | `dsh-claude-preset@1.0.4`；<https://registry.npmjs.org/dsh-claude-preset/-/dsh-claude-preset-1.0.4.tgz>；SHA-256 `54f1fa5a8a68f436d156ffc8849a1df96169f3e84e3e1a230a425ebb6ee2be81` | `engines.node >=20`，无 `engines.dsh`；可选 peer `@deepseek-ai/dsh-agent-preset >=0.2.0`、`@deepseek-ai/dsh-compaction-basic >=0.2.0`；`dsh.bundle.patch: ./cordis.patch.yml`；无 `dsh.client` | Host patch 在 `preset-claude-code` 行插入 `@deepseek-ai/dsh-agent-preset`（`config.id: claude-code`）；预期 `agentPresets/list` 出现 `claude-code`，新建会话预设菜单可选“Claude Code”，无界面插件加载 | 官方 Web 预设菜单出现“Claude Code”；Geek 的 `include:preset-claude-code` 为 `active`，重启后 `agentPresets/list` 仍含 `claude-code`；无 Client 界面需验证 |
+| B（标准交互） | `dsh-persona-dafeiyu@0.9.0`；<https://registry.npmjs.org/dsh-persona-dafeiyu/-/dsh-persona-dafeiyu-0.9.0.tgz>；SHA-256 `64f0d8c5365af0934156a6e79d871bc2da343f2e81067f3be3e4e89d8e89b737` | `engines.dsh >=0.2.0-rc.1 <0.4.0-0`；可选 peer `@deepseek-ai/cordis ^4.0.1`、`@deepseek-ai/dsh-system-prompt ^0.2.0-rc.2 \|\| ^0.3.0-rc.1`、`@deepseek-ai/schemastery ^3.18.4`；Host `lib/index.js` + `dsh.client.platform: web`、`exports['./client']` | Host 插入 `persona-dafeiyu`；Client 声明 `settings.section`、`conversation.composer.dock`、`shell.overlay`、`conversation.hero.options`；预期设置页出现“大肥鱼”，显示当前人设、字数、人设库文件与导入/停用等真实状态控件 | 官方 Web 设置页“大肥鱼”显示当前生效“大肥鱼”、635 字、人设库文件、停用与导入等控件；Geek 仅确认安装、选中、Host `active`，Client 尚未加载 |
+| C（超出当前支持范围） | `dsh-xingxi@0.4.9`；<https://registry.npmjs.org/dsh-xingxi/-/dsh-xingxi-0.4.9.tgz>；SHA-256 `b723754f6c958f2eee5527fa63e0bd04175c99799f1c187c51c65dba74f46194` | `engines.node >=22`、`engines.dsh >=0.2.1-rc.2`；Host `index.js` + `dsh.client.platform: web`、`inject: ["slots"]`、`external: ["react"]` | Host 插入 `xingxi`；Client 注册 `sidebar.panellist` 与 `main`（key `xingxi`），绘制星图 Canvas/完整页面；预期官方 Web 打开“星汐”并出现星图与 1 个 `<canvas>`；Geek 当前未实现该 Client/Canvas，需明确回退而非假装成功 | 官方 Web 侧栏“星汐”打开星图，正文有“星图/星册/星历/星坊”、记忆星计数与 1 个 `<canvas>`；Geek 仅确认安装、选中、Host `active`，原生渲染未测 |
+
+- 不兼容验证使用独立固定归档 `dsh-local-history@0.1.5`（<https://registry.npmjs.org/dsh-local-history/-/dsh-local-history-0.1.5.tgz>，SHA-256 `25e29ff0ce8c7525aeba84768ed3aeb6b5613211d82b9bcd56830811f097b2e1`；`engines.dsh: >=0.2.2-rc.1 <0.2.3-0`）：官方与 Geek 的 `installBundle` 都返回 `application: failed`、`error.code: incompatible-version`、`packageResult.kind: unknown`，并在 `packageResult.incompatible` 与 `error.incompatible` 各带同一条未满足要求记录（rc.4 实测为两份重复）；`package.json`/`pnpm-lock.yaml`/`node_modules` 恢复，随后 `listBundles` 不出现该包。
+- 其他拒绝回执：重装已安装的同一 A 归档返回 `error.code: already-installed`、`changed: false`；对不存在的 bundle 切换返回 `operation-error` 并带 `diagnostic`；移除 `@deepseek-ai/dsh-base` 返回 `not-removable`；关闭/开启 bundle 与单行 `setPluginEnabled` 返回 `application: applied`、`changed: true`。
+- **rc.4 `pluginManager/*` 参数与回执核对：**
+  - 从 `typert.remote-client.js` 核对签名：`listBundles(options?)`、`listPlugins()`、`installBundle(spec, options?)`、`inspect(spec, options?)`、`cancelInstall(requestId)`、`waitForInstall(requestId)`、`setBundleEnabled(name, enabled)`、`setPluginEnabled(id, enabled)`、`removeBundle(name)`、`registries()`、`updateBundle(name, version, options?)`、`listVersions(name, options?)`、`readBundleDetail(name, language, options?)`、`listVersionExemptions()`、`setVersionExemption(packageVersion, runtimeVersion, enabled, acceptRisk?)`。Geek 已包装前 11 个；其余 4 个本轮无调用场景，保留后续接线。
+  - `listBundles` 在官方 rc.4 接受 Geek 的 `{}`（官方 Web 发送 `{"options":{}}`）；返回项含 `name/official/availability/version/meta/description/enabled/installed/source/optional/removable/readOnlyReason/error/rows/overrides`。第三方归档为 `official:false, availability:profile, installed:true, source:file:<绝对路径>`；未选中的 bundle 仍 `installed:true`，`enabled:false`，`rows` 保留但省略 `entryId`；`listPlugins` 中对应行消失，重新选中后恢复 `enabled:true, fiberPhase:active`。官方可选 bundle 的 `official:true`，而 `@deepseek-ai/dsh-base`/`@deepseek-ai/dsh-web-app` 为 `official:false`；`rows`/`overrides` 形状与现有解析器一致。本次回执未返回 `listedByDefault`，`listPlugins` 的 `diagnostic` 等可选字段未被 Geek 消费，后续按需接线。
+  - `installBundle` 成功回执：`stage:"enable", target:<包名>, enabled:true, changed:true, application:"applied", registries:[null], packageResult:{exitCode:0,output,truncated:false,logPath}, bundle, version, warnings:[]`。rc.4 的 HMR 使本轮所有安装/启停/卸载都返回 `applied`，没有出现 `restart-required`；`restart-required` 先提示重启再复查，以及 `failed` 核对磁盘状态，由客户端逻辑和单测保留，设备上以重启后的真实状态验证。
+  - `setBundleEnabled`/`setPluginEnabled` 回执：`stage:"enable", target:<bundle 或 include:rowId>, enabled:<bool>, changed:true, application:"applied", warnings:[]`（无 `packageResult`/`registries`）；`setPluginEnabled` 的 `id` 是 `entryId`，关闭 `include:preset-claude-code` 后仅该行在 `listPlugins` 变为 `enabled:false, fiberPhase:null`。
+  - `removeBundle` 成功回执：`stage:"remove", target:<name>, changed:true, application:"applied", warnings:[], packageResult:{...}`；卸载 C 后 `listBundles` 中消失，重新安装同一 `.tgz` 再次 `applied`。
+  - 模型与测试已更新：`packages/dsh_client/lib/src/plugins_api.dart` 头基线改为 rc.4，补充 `PluginManagerError.platforms`（`unsupported-platform`）与 `PluginPackageRun.unmet`（`expected` 检查）；`plugins_api_test.dart` 新增 5 个 rc.4 回执测试，`dart test test/plugins_api_test.dart` 17 项通过，`dart analyze` 无问题。
+  - 状态显示核对：已安装看 `listBundles.installed/availability` 与已安装列表；已选用看 `enabled` 与开关；Host 激活看 `listPlugins` 的 `enabled` + `fiberPhase:active`（不完整时由详情页加载状态/组件清单呈现）；Client 加载以 `cordis-native: clientState active` 与插槽占用日志为准（P0-3 已在 test1 对 B 验证）；原生绘制与实际交互仍由 P0-4 验证，不能用 `enabled:true` 或 pnpm 退出码代替。官方 Web 是 A/B/C 可交互基准；Geek 已在 B 的 `settings.section` 完成原生绘制与交互验证，其余插槽及 P1 能力仍待验证（§4.4）。
+
+### 2.3 P1-3：标准工程从调试到安装
+
+1. 从官方工程开始，按官方要求构建 Host 和可选的 Client 入口；调试版本放在独立测试环境，避免修改正式 profile。单独的 profile 只能隔离配置，不能隔离 Host 代码权限；不可信代码须使用隔离设备或受限环境。
+2. 每次修改后重新构建并验证。支持 HMR 时按官方模块图更新；不支持时明确重启调试引擎。记录最后一次通过的包版本和归档摘要，正式安装直接使用该归档，不从聊天记录重建源码。
+3. 安装前说明作用范围、Host 权限和依赖脚本，单独取得用户确认；临时预览许可不等于允许永久安装。安装、升级、禁用和卸载复用官方流程，不绕过构建脚本授权和版本检查。
+4. 验证正式环境启用与重启。保留上个可用包及配置备份，更新失败时按管理器回执检查已落盘状态，再决定恢复或提示人工处理。安装持久化不包含 React 内存状态；业务数据由插件通过官方可用的存储能力管理。
+
+**不做动态源码自动转包。** 已有动态样本可继续用于渲染回归，但其运行环境与正式插件不同，不把 `inspectPackage()` 的输出直接压缩安装，也不把“安装时保存源码、启动时重新 `define()`”作为正式兼容路径。
+
+## 3. 实现规范
 
 ### 3.1 复用什么，替换什么
 
 官方 [SlotRenderer](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-slots/src/client/renderer.ts#L267-L276) 的 `renderRoot()` 仍返回 `ReactNode`。[插槽组合](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-renderer/src/client/scoped-slots.tsx#L1397-L1538) 负责选组件、注入参数和组合子树；[网页挂载](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-renderer/src/client/renderer.ts) 才依赖 React DOM、文档和样式表。只换 `slots.install()` 不会把 React 元素变成 Flutter Widget。
 
-建议保留官方插件执行、注册和 React 状态语义，在 React 宿主组件层实现 Flutter 渲染后端。首个技术验证只处理动态插件的 `tool.view.cordis`，不加载整个 Web 外壳，也不假设有一个可以独立调用的全局子插槽入口。
+官方 Host 负责包管理、服务、配置与权限。Geek 负责提供与官方一致的客户端加载和插槽环境，并在 React 宿主组件层绘制 Flutter 界面。两条路径共享渲染器，各自按官方规则加载和识别实例。
 
 ```text
-DSH 0.3.0-rc.4 Host（唯一的插件宿主与授权状态来源）
-             │ 官方 dynamicCordisRunner RPC / 事件
-             ▼
-Geek 连接与运行协调层（会话、授权、实例、错误、回收）
-             │ 限定到本次运行的能力
-             ▼
-隔离的 JS 客户端执行环境
-  官方 Cordis Loader / Guard / Slot 注册与依赖
-  未修改的插件 Client Code + React / Hooks / Context
-  官方插槽组合与受支持的父组件、会话服务
-             │ React 元素树
-             ▼
-React 自定义渲染后端（与官方 React 版本匹配的 reconciler）
-             │ 每次提交批量传递节点差异；反向传递事件
-             ▼
-Flutter 原生组件、布局、输入、滚动、无障碍
+标准安装包：Plugin Manager → Host Loader → Client Module Registry
+                                            ↓
+                     WebBootGraph → 原始 Bundle → 客户端模块与服务
+                                            ↓
+动态定义：Host Runner → Client Runner → 官方 Cordis Context / Slots / React
+                                            ↓
+                           React Reconciler → 内部 HostOp → Flutter
+                                            ↑                 │
+                                            └── 事件与输入 ────┘
 ```
 
 节点差异只是 App 内部的渲染实现，类似渲染器内部的函数调用。它不写入插件包、不发给 DSH Host、不向作者公开；插件不生成这些指令，也不需要知道 Flutter 的存在。
 
-### 3.2 先打通一张真实的运行卡片
+### 3.2 P0-3：从启动图加载正式插件
+
+当前 `client_inventory_api.dart` 能读取部分 `__DSH_BOOT__` 信息；`app/cordis_native/src/runtime.ts` 的 `MiniModuleSystem` 只覆盖简化的 factory、缓存和 React 基座，`start()` 目前为动态视图提供精简的会话绑定及 `tool.view.cordis` 父级。**读到启动图不代表执行了模块；执行模块也不代表挂载了业务组件。**
+
+| 步骤 | 实现要求 | 最小验证 |
+| --- | --- | --- |
+| 1. 发现 | 对照官方 [manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/modules/src/client/manifest.ts) 补齐当前传输可读的启动图。只解析结构化数据，校验 Host、`release.version`、`release.commit`、图与条目 `rev` | 切换 Host、旧响应迟到、版本变化或图缺失时不复用旧代码；仅有包列表的连接不虚构模块 |
+| 2. 取包 | 通过已认证的官方载体取得图指定的 `/plugins` 产物或等价 `fetchBundle()` 响应；遵循组合 URL、分片和资源 revision。凭据只由可信传输层持有 | 同一组合脚本不重复执行；缺失、失效、非授权来源均有明确错误，不执行整页 HTML |
+| 3. 加载 | 优先复用官方 [ClientModuleSystem](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/modules/src/client/system.ts)，将依赖浏览器的加载操作留在 Geek 内部适配。按 `inject`、`external`、`immediately`、`provides` 与共享模块表解析依赖 | 区分 factory 登记与首次物化；同一运行域只用一份 React，与 JSX runtime、Hooks 和 reconciler 匹配；依赖缺失不伪造空模块 |
+| 4. 激活 | 对照 [ClientEntries](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/modules/src/client/entries.ts) 建立 Loader 条目、服务和同步配置。按官方入口执行 `apply(ctx, config)`，保留作用域、订阅与清理语义 | 验证一个真正注册插槽的包；同时验证依赖撤回、配置变更、销毁后重启。只消费 Host 投影的可同步值，不下发 secret |
+| 5. 显示 | 从实际 Slot Registry 获取占用，按 §3.4 提供父级、上下文和交互。服务调用走官方客户端服务和当前连接的权限检查 | 在不启动 WebView 探针的情况下完成注册、首帧、一次点击、一次预期结果；不拿动态 `invoke` 代替正式包的服务 |
+| 6. 更新与回收 | 对账启停、卸载、HMR、重连和主机切换；按模块所有权与依赖关系释放旧 factory、样式、资源、React 根、定时器、回调和订阅 | 旧版本下载、事件或异步结果不进入新实例；共享依赖仍有消费者时不误卸载 |
+
+以样本 B 为例，先从已激活的 Loader 条目定位实际提供 Client 的包，不能假定它与顶层 Bundle 同名。核对原包 `package.json` 中的 `dsh.client`（rc.4 浏览器侧为 `platform: 'web'`）与 `exports['./client']` 所指的构建产物。保留原声明，不要求新增 Android 平台标记。使用官方 `__ModuleLoader__` 的 factory 注册约定；Host 明确不支持当前平台时尊重拒绝，不通过改写 manifest 强制启用。
+
+首个样本先覆盖其真实依赖，不要求一次复刻完整 Web 外壳。对 `require.async()`、`require.asset()`、模块样式元数据及同步配置逐项补测试；依赖未实现时按 §3.5 回退。不要通过改写插件 bundle、替换导出或给插件加 Geek 分支绕过失败。
+
+### 3.3 P0-4 / P1-2：原生渲染与事件
+
+`app/cordis_native/src/renderer.ts` 负责 React 宿主提交，`styles.ts` 处理样式，`app/lib/plugins/native/cordis/` 下的 `cordis_native_protocol.dart`、`cordis_native_engine.dart`、`cordis_native_renderer.dart` 分别处理树、实例与绘制。正式包视图按主机、模块及其代次、插槽、作用域和实际实例区分，不能为复用动态视图而伪造 `pluginRunId`。
+
+**P0-4 已接入的边界：** `StandardClientHost` 在官方 `root` 通过 `slots.renderSlot('root', {slot, owner})` 渲染，按 `surface` 维护 `ReactNativeRoot`，提交的 ops 绑定 surface 与 client generation；`runtime.ts` 增加 `slotMount/slotRelease/slotEvent/slotOps/slotError` 和经 Dart Host 代理的 `fetchRequest/fetchResult`（仅根相对路由、允许的方法与请求头，危险头、越权路径和过期代次拒绝）。Dart 引擎新增 `requestStandardSurface`/`releaseStandardSurface`/`sendStandardEvent`/`standardTreeFor`/`standardErrorFor`，Flutter 侧以 `CordisStandardSlot` 与设置页 `CordisStandardSettingsTile` 接入；`renderer.dart` 增加 `select`/`a`/部分 CSS 兼容。样本 B 的 `settings.section` 已在 test1 验证包含真实状态文本与 `button` 交互的 React 子树，而非自动 Schema 表单。P1-2 输入补齐：`_NativeTextField` 在 IME `composing` 区间变化时发送 `compositionstart/update/end`，焦点/失焦携带当前 `value` 且失焦不再重复发送 `change`，并按 `inputMode`/`type` 选择键盘类型；`select` 递归展开 `optgroup` 并保留禁用选项。C 回退边界：`standard.ts` 在入口仍为 `pending` 且无错误文本时记录 `pending: waiting for injected services or parent slots`；`CordisStandardSettingsTile` 在加载失败时显示“界面没能加载/网页版”，进入 `CordisStandardFallbackPage` 列出包名与原因，提供“在网页版打开”（`seatWebOpenerProvider` + `DshWebTarget(sidebar: true)`）与重试（重新下发标准 Client 选择）。当前失败粒度为整批标准 Client，按包隔离尚未实现。代次约定：`runtime.ts` 在 `clientState`（active/failed）、`slotOps`、`slotError` 中统一使用 runtime 的 `standardGeneration`，不使用新建 `StandardClientHost` 的内部 generation；否则首次加载之后再次加载时 Dart 会丢弃全部 `slotOps`，表现为页面空白。`standard.mjs` 覆盖二次 load 后代次递增且重新 `slotMount` 仍提交 ops。
+
+| 官方插件使用的能力 | Flutter 实现与验收边界 |
+| --- | --- |
+| `div`、`span`、文本、简单列表 | 映射为容器、富文本和布局组件；验证顺序、换行、间距、行内字重和 React key 对应的状态 |
+| `button`、`input`、`textarea` | 原生按钮、输入控件、焦点与语义标签；验证受控值、中文输入法合成、禁用态、键盘遮挡及提交事件顺序 |
+| 样式与资源 | 分别验证正式模块样式、内联样式与动态 `styles.insert`；核对颜色通道、透明度、字体、边框、圆角和图片，卸载后不影响其他包 |
+| `useState`、`useEffect`、Context、订阅 | 状态留在 React。Flutter 回传实例、节点与事件，旧实例的回调必须失效；对照挂载、更新与清理次数 |
+| 依赖 DOM 测量、复杂选择器、Portal、Canvas、WebGL | 未验证前不声明支持。使用官方 Web 路径，不返回伪造的 DOM 或假成功 |
+
+不要把每个 `div` 一律转换为 `Column`，也不要把 HTML 事件简化为一个 `onTap`。可见不等于可用，点击一次不得重复触发处理器或后台副作用。
+
+### 3.4 插槽接入顺序与产品入口
+
+| 顺序 | 真实插槽或场景 | 接入位置与通过条件 |
+| --- | --- | --- |
+| 首个样本 | `settings.section`、`plugins.bundle.config` 或 `plugins.row.config` 之一 | 在现有设置或插件详情页挂载。保留 `SchemaConfigAdapter`，另选确实含自定义 React 控件的样本验证新路径，不重复显示 |
+| 后续 | `conversation.input.*`、`sidebar.footer.action`、`conversation.view` | 在输入区、侧栏或会话页签接入，核对焦点、键盘、排序、切换与多会话隔离 |
+| 按需求 | 消息级、`chain`、`hoc`、浮层 | 选择器在 JS 中运行；保持包装顺序和 `children` 语义，禁止覆盖原生审批及权限界面 |
+| 已有动态路径 | `tool.view.cordis` | 仅显示对应运行实例，见 §1.4、§3.6；不作为所有正式包的通用入口 |
+
+在 `app/lib/plugins/seams/` 检查 `slot_catalog.dart`、`seat_inventory.dart`、`seat_planner.dart` 和 `adapters/`。先用真实父级的 `renderSlot`、owner 参数和注入服务完成官方组合，再决定展示；不按名称扫描组件后直接调用。`single`、`list`、`keyed` 的选择与排序遵守官方规则；`root`、`session`、`session-maybe` 分别验证全局、有会话和无当前会话场景。不全局取消对内置插槽的过滤，不把未知组件塞进聊天卡片。
+
+### 3.5 安全、回退与停止条件
+
+- **执行边界：** 现有 QuickJS 线程不是进程隔离。面向第三方开放前，验证独立受限执行进程、按信任域隔离上下文及资源上限。官方 guard、`node:vm`、FFI、独立线程或同权限子进程均不等于安全沙箱。Client 不得直接访问 Termux 文件、Shell、原始 RPC 或凭据。已安装的 Host 代码在宿主进程执行，不能依赖 Client 隔离保护它。
+- **传输与故障：** 按 React commit 批量发送可序列化差异及短期事件句柄，绑定代次与序号。主线程不等待 JS。限制时间、内存、节点和消息大小；阻塞或崩溃时撤销受影响实例，保留聊天与错误提示。区分加载、守卫、渲染和服务调用失败。
+- **回退决策：** 每个完整交互区域只选一个执行方。已知不支持时在执行前选择已有网页岛或官方完整 Web；当前连接无 Web 时说明原因和可用操作。若原生执行后失败，先停止旧回调、核对 Host 状态，再由用户决定是否打开 Web。禁止静默重跑、重复审批和重复提交。Web 回退不计为原生通过。
+- **停止条件：** 若必须常驻隐藏 WebView 才能发现或运行插件、必须要求作者改包、存在越权或重复副作用，停止扩大该路径，记录缺失能力并保留可用的官方路径。性能对照见 §4。
+
+### 3.6 动态 Cordis：保留已有路径，单独回归
+
+**单 APK 交互要求：** 聊天调用原位展示、按需全屏、复用现有插件管理页。不恢复独立 Cordis 入口或总开关，不把插件默认悬浮在聊天上方。rc.4 的 [ui-cordis](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/ui-cordis/README.zh.md) 保留历史卡片和程序注册定义。没有聊天记录的定义从插件管理页打开，不伪造工具调用。
 
 1. **接入官方运行流程。** 以 [Client Runner](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-client-runner/src/client/index.ts#L181-L307) 和 [Orchestrator](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-client-runner/src/client/orchestrator.ts#L333-L436) 为准。优先复用官方编排逻辑，Dart 负责传输和原生确认界面，不让 Dart 与 JS 分别执行一遍启动流程。
 2. **按来源处理授权与完成通知。** 区分 `cordis/request-run` 和用户从面板直接启动。遵守 `runHostHalf` 的结果；没有客户端代码时不创建渲染环境。需要客户端时按活动实例调用 `getClientCode`，加载后按请求路径使用 `resolveRequestRun` 或 `settleUserRun`。拒绝、加载失败和等待依赖必须如实上报，不能因为已显示卡片就报告成功。
@@ -100,49 +214,84 @@ Flutter 原生组件、布局、输入、滚动、无障碍
 5. **原生绘制并回传事件。** React 仍执行函数组件、状态更新和副作用。自定义宿主把最终基础元素提交给 Flutter；Flutter 事件按实例和节点定位 JS 回调。一次点击只调用一次原插件处理器；异步返回前如已重跑或切换主机，丢弃旧结果。
 6. **撤销与卸载。** 处理 `cordis/dynamic-retract`、升级替换、断连、停止和进程异常；按运行实例卸载 React 根、Cordis effect、订阅、计时器、样式和事件句柄。滚动出屏只回收展示资源，不等同于停止宿主插件。重连先和 `inventory` 对账，不自动重放有副作用的操作。
 
-### 3.3 原生组件和样式的首批支持范围
+**已有实现：** `setTargets` 按目标管理 React 根和事件；Dart 保存各目标的指令树并忽略过期提交。`CordisRunCard` 与 `CordisFullscreenPage` 复用目标，`cordis_state.dart` 维护每会话最新合格卡片索引并合并待审批数。仅当前实例的最新合格卡片可交互；旧卡片保留结果或标明已被取代，回放不启动运行时。插件页有定义或待审批请求才显示动态分组，当前会话优先；无清单行时提供仅审批面板。两处审批以 Host 首个有效应答为准。`run()` 返回 `awaiting-approval` 或 `starting` 表示请求已受理，不能据此报告已渲染。
 
-| 官方插件使用的能力 | Flutter 实现边界 |
+**历史验证（2026-12，test1，Cuttlefish Android 15 arm64 虚拟设备）：**
+
+| 构建或测试 | 观察结果及限制 |
 | --- | --- |
-| `div`、`span`、文本、简单列表 | 映射为容器、富文本和布局组件；保留子节点顺序与 React key 对应的状态 |
-| `button`、`input`、`textarea` | 原生按钮、输入控件、焦点与语义标签；验证受控值、中文输入法合成、禁用态、事件顺序 |
-| 内联样式、`styles.insert` | 首批支持明确的布局、间距、颜色、圆角和字号子集；实现包级作用域及卸载清理。官方 [样式插入](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/extensions/cordis-client-runner/src/client/evaluator.ts#L77-L95) 直接访问 `document`，必须在宿主侧替换该实现 |
-| `useState`、`useEffect`、Context、订阅 | 保留在 React 中，Flutter 不复制业务状态；对照官方检查挂载、更新和清理次数 |
-| `ref` 测量、任意 DOM、复杂选择器、Portal、Canvas、WebGL | 未验证前不声明支持。依赖这些能力的展示入口使用官方 Web，不返回伪造的 DOM 或假成功 |
+| 早期探针构建 | 临时开放 Cordis 页并注入 Host 测试插件，验证直接运行、审批、拒绝、停止、重跑、移除。正式源码不保留独立入口 |
+| `0.1.7+77`，`ee768652…` | 干净启动、空动态分组隐藏。临时向设备 `@deepseek-ai/dsh-web-app/cordis.patch.yml` 注册测试 Host 插件，审批后显示 `approved native plugin`，拒绝后未运行；计数 `0→1→2→3`，`host.call` 返回 `2/4/6`；表单 `6v` 提示输入数字，列表增删 `2→3→4→3`。发现 `#rrggbb` 通道错位，蓝色偏粉 |
+| `dsh-geek-0.1.7-arm64.apk`，SHA-256 `6631b562fba6cf9b4c1294e522a81d8cd32701f4b83a1361587ab83d285b0576` | 修复 `cordis_native_renderer.dart` 的 6/8 位颜色解析，补颜色回归，Flutter 定向 28 项通过。重建后再测表单输入 `6` 返回 `host 12`，按钮像素 `#2563eb`，布局按钮 `#0ea5e9`、`#e2e8f0`。已还原设备补丁并移除测试包，重新启动 `initialize` 成功 |
 
-不要把每个 `div` 一律转换为 `Column`，也不要把 HTML 事件简化为一个 `onTap`。布局和事件语义不一致时，能看到页面不代表插件可用。
+以上样本由 Host 程序注册，不是标准安装型插件。中文文字可见不代表中文输入法合成通过；列表可操作不代表每个行内样式都已逐项对照。设备当时没有真实 `cordis_run` 调用记录，聊天卡片、全屏和双会话审批的设备验收仍缺证据。**这些缺口不阻塞标准包主线。**
 
-### 3.4 插槽扩展顺序
+**P1-1 已接入的边界：** Android 侧 `CordisIsolatedService` 以 `android:isolatedProcess="true"` 运行；主进程只通过两条 `ParcelFileDescriptor` 管道发送三段脚本与后续 JSON 帧，不使用 Binder 大事务传递脚本。隔离进程没有应用数据/网络权限（test1 上以独立 `u0_i9xxx` UID 运行并出现 `/data/user/0/com.termux` 的 avc 拒绝），QuickJS 仍只有 `__nativePost` 与 timer 两个原生全局函数。worker 退出/被杀时管道 EOF 触发 `workerExit`，Dart 清空树与标准 Client 状态、递增 epoch，并在 60 秒内三次以内自动重启；超出预算或启动失败转为 failed，不阻塞聊天与 Host 连接。样本 C 的显式回退与原因提示已实现并设备验证（见 §4.4）；尚未完成：资源超限/权限拒绝的专门设备用例。
 
-| 顺序 | 目标 | 验证重点 |
-| --- | --- | --- |
-| 1 | 动态 `tool.view.cordis` | 有效父级、复合键、运行 ID、同一会话最新卡片、交互与撤销 |
-| 2 | `settings.section`、`plugins.bundle.config`、`plugins.row.config` | 保留现有官方 Schema 原生表单；对超出表单的自定义 React 交互单独验证，不重复显示 |
-| 3 | `conversation.input.*`、`sidebar.footer.action`、会话页签 | 焦点、键盘、会话隔离、切换和列表排序 |
-| 4 | 消息级、`chain`、`hoc`、浮层 | 选择器在 JS 中运行；保持包装顺序和 `children` 语义；不允许任意插件覆盖原生审批或权限界面 |
-| 5 | 标准 npm 插件的 `dsh.client` | 单独接入官方 Web 启动清单、模块加载、依赖和资源解析；不能拿动态插件的 `getClientCode` 路径代替静态 Bundle 加载 |
+## 4. 验收与交接
 
-`single`、`list`、`keyed` 的选择与排序也应由官方组合逻辑决定。`root`、`session`、`session-maybe` 分别验证全局、有会话和无当前会话场景。仅为原生已验证的位置增加入口，不全局取消 `seat_planner.dart` 对内置界面的过滤。
+### 4.1 标准安装包主线
 
-### 3.5 执行隔离、性能与回退
+使用无探针、未改设备引擎的候选 APK 和独立测试账号、profile。官方 Web 作行为基准，Geek 网页岛作回退和性能对照，Flutter 路径单独记录。每个样本按实际适用的项目判定，不用一个包的成功代替整个生态。
 
-- **执行边界：** 第一版优先验证 Android 独立隔离进程中的 JS 引擎，按信任域隔离上下文。引擎选型先验证官方动态求值、React 调度、微任务、异常中断及内存上限。官方 guard 和 JS 上下文本身不等于安全沙箱。不得把插件放进有 Termux 文件、Shell、原始 RPC 或凭据访问权的进程直接执行。
-- **跨进程传输：** 首先使用受限 IPC 按 React commit 批量发送变更。只交换可序列化值和短期事件句柄，附加运行代次与提交序号。Flutter 主线程不等待 JS；滚动、输入和原生动画不做逐帧跨进程往返。不要把 FFI 当成跨进程隔离机制。
-- **故障处理：** 限制执行时间、内存、节点数和消息大小；阻塞、崩溃或持续超限时终止受影响的执行环境，保留原生聊天和错误提示。按官方接口区分加载、守卫、渲染失败。
-- **回退单位：** 按完整交互区域选择一个执行方，不在同一棵 React 子树中任意混插 WebView。已知不支持时，在执行前选择现有网页岛或完整 Web。运行中失败则先停止该客户端实例的回调并核对宿主状态，明确提示用户在 Web 打开；禁止静默重跑、重复审批或重复执行宿主副作用。无 Web 的连接提供原始输出和原因。
+- [x] **P0-1** 首装、引擎重启、App 冷启动、从旧版覆盖升级均保留选择与配置；迁移失败可恢复，内置 RPC 可用。
+- [x] **P0-2** 固定 §2.2 三类样本，记录同包摘要和官方基准。验证安装确认、拒绝、版本不兼容、启停、卸载及重启后的真实运行状态（见 §2.2、§4.4；Geek 的 Client 加载与原生交互仍由 P0-3/P0-4 验证）。
+- [x] **P0-3** 有证据依次确认启动图条目、原始 Bundle 抵达、模块物化、入口激活、真实插槽注册；断连或切 Host 后旧响应无效（test1 B 交换 `clientState active`/四插槽日志；旧 epoch/requestId 与卸载在 Node/Dart/Flutter 测试覆盖）。
+- [x] **P0-4** 在样本 B 的原始插槽操作自定义 React 控件。以客户端加载记录、Flutter 节点提交、可见结果和实际调用次数交叉确认；关闭 Web 探针仍可完成，截图本身不足以证明原生渲染（test1 的 `settings.section` 原生页面显示“大肥鱼/已启用/635”等 React 控件，`停用`→`启用` 触发实际更新并恢复；证据见 §4.4）。
+- [ ] **P1-1** 受限进程崩溃、资源超限、越权请求均可控；旧回调无效。样本 C 回退或提示原因，不重复执行。未通过不对不受信任的第三方包开放。
+- [ ] **P1-2** 核对输入合成、字体颜色、焦点、无障碍、配置更新、资源加载、异步错误及双会话隔离。重复打开关闭后无持续增长的订阅或句柄。
+- [ ] **P1-3** 调试与正式安装的归档摘要一致；新版本验证前不影响正式实例；覆盖更新后旧实例不可交互，失败能恢复。
+- [ ] **P2** 每增加一个插槽，记录实际父级、作用域、插件版本、支持能力、回退原因和测量结果。未验证的插槽不得标为已适配。
 
-## 4. 最小验证与继续投入的条件
+### 4.2 动态路径独立回归
 
-使用同一台 Android arm64 设备、同一 rc.4 引擎、相同构建模式与插件源码。对照组是官方完整 Web 和 Geek 网页岛，实验组是 Flutter 原生路径。测试插件只使用官方接口，不为通过测试引入 Geek 分支。
+仅在存在真实触发来源时验收对应能力；缺少来源标为“阻塞”。不以历史回放或测试注入代替产品验收。
 
-| 用例 | 需要观察的结果 |
-| --- | --- |
-| 计数器：`useState`、按钮、样式 | 点击一次增加一次；局部更新不重建整页，原生路径不创建 WebView |
-| 表单：中文输入、`host.call`、异步错误 | 输入法不丢字，提交参数和结果与官方一致；错误可见，不重复调用 |
-| 依赖与生命周期：`useEffect`、订阅、计时器 | 重跑、停止、撤销后旧回调失效；重复打开关闭后活动句柄不持续增长 |
-| 归属：两个会话、同插件多版本、过期请求 | 只有正确会话和当前实例可交互，旧卡片不控制新实例 |
-| 不支持能力、拒绝授权、崩溃 | 明确回退或提示；不自动重试敏感操作，不影响其他会话 |
+- [ ] 在聊天中触发运行，检查卡片位于调用原处，默认展开，可折叠并随消息滚动；重进会话不重跑，旧卡片不能操控新实例。
+- [ ] 输入中文草稿并操作计数器，切换全屏、返回、滚出再滚回；草稿、计数和聊天位置保留，一次点击只触发一次 `host.call`。全屏中停止或重跑后旧回调无效。
+- [ ] 在两个会话发起审批，分别从聊天和插件页批准或拒绝；核对角标、原位状态、重复应答和无对应聊天卡片的请求。
+- [ ] 从空列表开始，验证动态分组按需出现，打开无聊天卡片的插件、定位来源会话、停止、重跑、确认删除，清空后分组消失；全程无独立 Cordis 入口或总开关。
 
-性能实测记录冷启动到首次可交互时间、热重开时间、点击到下一帧延迟、滚动慢帧比例、进程总 PSS 增量和关闭后的内存变化。统计 App、JS 进程及 WebView 渲染进程，扣除同一空闲基线；分开报告冷、热场景的中位数与 P95。历史模拟器数据不能代替 rc.4 真机数据。
+### 4.3 自动化、构建与设备验证
 
-**继续条件：** 未修改的插件能完成“授权、加载、显示、交互、停止”全链路，原生路径无需隐藏 WebView 来发现插件或提供运行时，旧实例无越权回调，且实测性能相对网页岛有明确收益。若必须常驻完整浏览器、需要插件改写为专用协议，或无法可靠隔离插件执行，则暂停扩大覆盖范围，保留已验证的官方 Web 路径。
+下列是现有回归入口，不是标准包通过的证据。先按 [BUILDING.md](../BUILDING.md) 准备前端、Flutter 依赖、测试字体和 QuickJS 主机引擎。每段命令在标注的目录执行；按改动范围选择，同时补对应新用例。
+
+```sh
+# 仓库根目录：profile 初始化、模板迁移、备份恢复与锁测试
+bash single-apk/tests/native-profile-smoke.bash
+
+# 仓库根目录：安装器控制流
+bash single-apk/tests/provision-smoke.bash
+
+# dsh-geek/packages/dsh_client/：补 rc.4 启动图、失败回执、错误归属夹具
+dart test test/plugins_api_test.dart test/client_inventory_api_test.dart test/cordis_api_test.dart
+
+# dsh-geek/app/cordis_native/：修改运行时后先按 BUILDING.md 重建 JS 和主机引擎
+node test/protocol.mjs
+node test/smoke.mjs
+node test/orchestrator.mjs
+node test/multitarget.mjs
+node test/quickjs-smoke.mjs
+
+# dsh-geek/app/：DSH_TEST_FONT_DIR 指向 Light、Regular、Bold 三套 Noto Sans CJK 字体
+flutter test --no-pub test/plugins/seams/slot_catalog_test.dart test/plugins/seams/seat_planner_test.dart
+flutter test --no-pub test/plugins/native/cordis_native_tree_test.dart test/plugins/native/cordis_native_engine_test.dart test/plugins/native/cordis_native_sheet_test.dart test/cordis/cordis_run_card_test.dart
+```
+
+新增测试至少覆盖一份未经改写的官方格式 Client 产物、缺失依赖、版本切换、重复装卸与 Web 回退。改动前端后核对 `export/upstream-files`，按 [构建说明](../BUILDING.md) 刷新 `export/geek.patch` 并从 [固定提交](../export/upstream-revision) 验证可还原。不要手改生成的 JS 或 APK；核对安装包内 AOT、JS、原生库与本次输入一致。
+
+**性能与放量：** test1 用于功能回归，另在同一台 Android arm64 实体设备上，使用同一包、引擎、构建模式和操作序列对照官方 Web、网页岛与原生。分别记录冷启动到首次可交互、热重开、点击到下一帧、滚动慢帧比例、总 PSS 增量和关闭后的内存变化。统计 App、JS 与 WebView 渲染进程，扣除同一空闲基线，报告样本数、中位数和 P95。先确认行为一致与隔离有效，再依据相对网页岛的实测收益决定是否扩大覆盖。
+
+### 4.4 每轮交接记录
+
+每轮按下表追加一行，结论用“原生通过 / 仅 Host 通过 / Web 回退 / 失败 / 阻塞 / 未测”，未测项不打勾。若任务只验证迁移或模块加载，明确写“该步骤通过”，不写“原生通过”。证据仅留脱敏日志、截图或测试输出位置，不记录凭据、插件源码或会话正文。
+
+| 日期、任务、设备、构建摘要 | 插件版本、来源、包摘要 | 官方对照与 Geek 实际路径 | 验证步骤、预期与实测、证据位置 | 结论、阻塞点、下一步 |
+| --- | --- | --- | --- | --- |
+| 2026-12-19，P0-1，test1（Cuttlefish Android 15 arm64），候选 APK SHA-256 `5702d84c72aac71bb9d6a10a6dc8b064e391ff77c66cf165c807a3d60e22cfbe` | `dsh-context@0.95.3`（npm，经官方 `pluginManager/installBundle`；本轮未单独记录归档摘要） | 官方管理器安装；Geek 使用同一 Host 管理器、`geek-native` profile 与 native RPC 连接。仅验证 profile 持久化，未声明原生渲染 | 旧 APK 先复现：重启后手动追加的依赖与 patch 行被覆盖。新 APK：全新 profile 初始化写入模板与基线；安装后记录 `dependencies`、`dsh.profile.bundles`、`pnpm-lock.yaml`、`listPlugins`；引擎重启哈希不变；停用后重启仍停用且依赖保留；APK `install -r` 后仍保留；卸载后重启不复活；篡改 `@dsh-geek/native-rpc/lib/index.js` 后自动修复；native `initialize` 返回 `ok=true`。`native-profile-smoke` 87 项通过。证据：test1 profile 文件、test1 RPC 回执与 logcat；本轮设备操作日志未保留完整副本 | 该步骤通过；未做标准包原生交互（P0-2/P0-3），失败恢复由主机用例覆盖；下一步固定样本 A/B/C 并核对 rc.4 `pluginManager/*` 回执 |
+| 2026-12-19，P0-2，test1（Cuttlefish Android 15 arm64），沿用候选 APK SHA-256 `5702d84c72aac71bb9d6a10a6dc8b064e391ff77c66cf165c807a3d60e22cfbe`（本轮未重建 APK；客户端 `platforms`/`unmet` 解析扩展仅进入源码与单测） | A `dsh-claude-preset@1.0.4`（SHA-256 `54f1fa5a8a68f436d156ffc8849a1df96169f3e84e3e1a230a425ebb6ee2be81`）、B `dsh-persona-dafeiyu@0.9.0`（`64f0d8c5365af0934156a6e79d871bc2da343f2e81067f3be3e4e89d8e89b737`）、C `dsh-xingxi@0.4.9`（`b723754f6c958f2eee5527fa63e0bd04175c99799f1c187c51c65dba74f46194`）、不兼容 D `dsh-local-history@0.1.5`（`25e29ff0ce8c7525aeba84768ed3aeb6b5613211d82b9bcd56830811f097b2e1`）；均为 npm registry 同归档 `.tgz` | 官方 DSH `0.3.0-rc.4` `dsh web`（独立 DSH_HOME）与 Geek `geek-native`（test1 native RPC/UI）使用同一归档、同一官方 `pluginManager/*` 流程。官方 Web 为行为基准；Geek 仅验证 Host 行、列表、开关与持久化，尚未加载标准 Client Bundle | 官方与 Geek 均完成 A/B/C `installBundle`（`applied`）、`setBundleEnabled` false/true（关闭后 `installed:true, enabled:false`、rows 无 `entryId`、listPlugins 行消失；开启后恢复 `fiberPhase:active`）、A 行级 `setPluginEnabled` 关/开、同 A 重装 `already-installed`、D 安装 `incompatible-version`（profile 文件与 node_modules 恢复）、未知 bundle `operation-error`、移除 `@deepseek-ai/dsh-base` `not-removable`、C `removeBundle` 后再装回同一归档；官方 Web 截图确认 A 预设菜单“Claude Code”、B 设置页“大肥鱼”、C“星汐”星图及 1 个 canvas；Geek 截图/UI 确认三项已安装列表与 C 开关，重启官方 Web 与 test1 引擎/App 后三项仍 installed/enabled 且 Host active，Geek `agentPresets/list` 含 `claude-code`、profile 的 `package.json`/`pnpm-lock.yaml`/`cordis.patch.yml`/`cordis.yml` 哈希不变。`dart test test/plugins_api_test.dart` 17 项通过、`dart analyze` 无问题。证据：`/data/data/com.termux/files/usr/tmp/opencode/p02-samples/rc4-receipts/`（官方回执）、`.../geek-receipts/`（test1 回执）、`.../test1-profile-before-restart.txt` 与重启后哈希、`.../official-*.png`、`.../test1-plugins.png`（均为临时脱敏/无凭据位置） | 该步骤通过（安装/拒绝/不兼容/启停/卸载/重启的官方与 Geek 管理对照）；Geek 的 Client 加载、原生渲染和实际交互未验证（阻塞于 P0-3/P0-4）；下一步 P0-3，并重建包含客户端解析扩展的 APK |
+| 2026-12-19，P0-3，test1（Cuttlefish Android 15 arm64），APK SHA-256 `b3d89acb1e03cc49615a685b9b103dccbda43e7bcce7a2c6a95da560ce6ec716`（候选 `b1451f86…` 为同源诊断版） | B `dsh-persona-dafeiyu@0.9.0`（归档 SHA-256 `64f0d8c5365af0934156a6e79d871bc2da343f2e81067f3be3e4e89d8e89b737`；Geek 本机 Host 启动图 rev `4ffe696355e0`、`/` 52737 字节、B Bundle 78183 字节；官方 rc.4 Web 启动图 rev 为 `18d6e89c4bcd`） | Geek 原生路径：Dart 经当前连接的认证 HTTP 载体读取 `__DSH_BOOT__` 与 `/plugins/??…` 脚本，不启动 WebView；JS 经官方 `ClientModuleSystem` 推进官方 Bundle，不经过官方 Web 页面。修复：`NativeHostCarrier` 实现 `DshPageCarrier`（本机 token 懒登录）、`getBounded` 保留原始查询串、页面读取启用 gzip 解压、QuickJS 补 `structuredClone` | 设备：设置→插件页 logcat 显示 `clientState idle → loading` 后 `clientState active ok=true entries=[dsh-persona-dafeiyu:active] slots=[root=?,settings.section=dafeiyu,conversation.composer.dock=persona-dock,shell.overlay=persona-picker,conversation.hero.options=persona-hero]`；诊断版确认本机载体 `kind=native can=true`、`boot=true`，随后定位并修复 `structuredClone is not defined`；`readWebBoot` 曾因页面 gzip 返回 null，修复后恢复并加入压缩响应单测。测试：`packages/dsh_client/test/client_inventory_api_test.dart` 31 项通过；`app/cordis_native/test/standard.mjs` 通过；`app/test/plugins/native/cordis_native_standard_test.dart` 7 项通过；相邻 Flutter 测试 27 项通过；`export/upstream-files` 已补 51 条。证据：设备 logcat（22:24:57–22:24:59）、`/data/data/com.termux/files/usr/tmp/opencode/p03-probe.mjs` 与 `p03-boot-graph.json`/`p03-bundle-b.js`、`p02-samples/` | 该步骤通过（本机标准 Client 加载与四插槽占用已在设备确认；旧响应丢弃和卸载由单测覆盖）；下一步 P0-4：把收集到的插槽 occupants 接入原生绘制与交互，并保留 C/不支持界面回退官方 Web |
+| 2026-12-19，P0-4，test1（Cuttlefish Android 15 arm64），APK SHA-256 `67aac4cd3b075ce55b1138ba8affbe48fe65ac539fb989112aaa5ad79a4216ba`（GEEK 中间 APK `28e8b776c82b24bc5a58a8d5657238fea5c1a633a37fc76bab94f95b78a7986a`；最初未同步 `full-assets` 的 `6269c904…` 仅用于诊断，未作验收） | B `dsh-persona-dafeiyu@0.9.0`（归档 SHA-256 `64f0d8c5365af0934156a6e79d871bc2da343f2e81067f3be3e4e89d8e89b737`；本机 B 的 `settings.section` occupant `dafeiyu`/label `大肥鱼`/module `dsh-persona-dafeiyu`） | 官方 rc.4 Web 作为交互基准（B 的设置页）；Geek 原生标准 Client 路径，不启动 WebView：JS `slotMount`→`StandardClientHost.updateSurface`→`slotOps`/`fetchRequest`→Dart `requestWebResource`→Host `/api/dsh-persona-dafeiyu/...`→`fetchResult`→`slotOps` | 设备：logcat 出现 `clientState active ok=true entries=[dsh-persona-dafeiyu:active] slots=[root=?,settings.section=dafeiyu,conversation.composer.dock=persona-dock,shell.overlay=persona-picker,conversation.hero.options=persona-hero]`；设置→能力→`大肥鱼` 可打开原生页，UI dump 显示真实 React 内容（当前生效/已启用/635/人设库文件/人设列表等）与 `停用`、`启用`、`设为当前` 控件；点击顶部 `停用` 后显示“已更新”，状态变“当前人设已被停用…”，字数/合计注入变 0，按钮变 `启用`；点击 `启用` 恢复“已启用/635”，按钮变回 `停用`；返回再进入页面重新挂载成功。测试：`node app/cordis_native/test/standard.mjs`（含新增 surface mount/fetch/event/release 断言）通过；`packages/dsh_client/test/client_inventory_api_test.dart` 35 项通过；`cordis_native_standard_test.dart` 8 项、`cordis_standard_slot_test.dart` 1 项及相邻 Flutter 回归共 37 项通过；`dart analyze` 仅余既有信息级 lint。构建注意：`prebuilt.gradle` 读取 `app/build/full-assets-0a6v3jd_/flutter_assets`，每次改 `app/assets/cordis/cordis-native.js` 后须先同步该 `flutter_assets/assets/cordis/cordis-native.js`，否则 APK 会打入旧 asset。证据：`/data/data/com.termux/files/usr/tmp/opencode/ui-p04.xml`、`logcat-p04-final.txt`（临时）、`p03-boot-graph.json`/`p03-bundle-b.js`、`render-b.mjs` | P0-4 首轮通过（B `settings.section` 的原生 React 绘制、交互更新、恢复与重挂载已确认；其他插槽、输入法/CSS 全量、C Web 回退未在本轮验收）；下一步 P1-1/P1-2/P1-3，继续保留未支持能力的 Web 回退 |
+| 2026-12-20，P1-1 + P1-2（首轮），test1（Cuttlefish Android 15 arm64），APK SHA-256 `f475975772b641796e23ee47a09e4950f8e245298ee544e72d9e8325abf88bd1`（GEEK `ad626ae8fdf76884e3d6b679c999f498b2077ebb3c6e3a8b093b81347059e751`；MERGED `0733d0b033a07dc1bb9784e869c45de68445e3e8929176a2bd7787410c95e927`） | B `dsh-persona-dafeiyu@0.9.0`（归档摘要同 P0-3；`settings.section` occupant `dafeiyu`） | Android 隔离进程：`CordisIsolatedService` 以 `isolatedProcess=true` 运行 QuickJS；主进程经两条管道传输 prelude/library/bootstrap 与 JSON 帧；Dart `workerExit` 有界重启；标准插槽与 `fetchRequest/fetchResult` 路径保持 P0-4 | 设备：最终 APK 初次运行确认独立进程 `u0_i9012`（`ps` 显示 `com.termux:…CordisIsolatedService`），logcat 出现孤立 UID 对 `/data/user/0/com.termux` 的 avc 拒绝且 B 的 `clientState active`、四插槽仍在；原生页面显示“大肥鱼”真实 React 控件。故障：对 worker PID `8185` 执行 `kill -9`，主进程 PID `7897` 未退出；logcat 依次为 `clientState failed … error=worker-exit:cordis-native: worker exited` → 新 worker PID `8340`（`u0_i9013`）→ `loading` → `active`，UI dump 再次出现“当前生效/人设库文件”等页面内容。首次构建的 P1-1 APK 也已验证 `停用/启用` 更新路径；最终 APK 复验了原生页面与崩溃自动恢复。测试：Flutter 相关 7 个文件共 41 项通过（含新增 `cordis_native_input_test.dart` 3 项：IME 合成事件/受控值、失焦不重复 change、optgroup/禁用 option；`cordis_native_standard_test.dart` 9 项含 workerExit 恢复与旧 epoch 丢弃）；`client_inventory_api_test.dart` 35 项通过；`node app/cordis_native/test/standard.mjs` 通过；`dart analyze` 仅余既有信息级 lint。证据：`/data/data/com.termux/files/usr/tmp/opencode/logcat-p11-final.txt`、`ui-p11-final.xml`（临时）、`render-b.mjs` | P1-1 首轮通过（隔离进程、崩溃恢复、旧回调失效；资源超限/权限拒绝的专门设备用例与样本 C 回退仍缺）；P1-2 首轮通过输入法/焦点/select 单测；下一步补样本 C 回退、模块样式资源、双会话/版本切换，并保持未验证能力走官方 Web |
+| 2026-12-20，P1-2（样本 C 显式回退），test1（Cuttlefish Android 15 arm64），APK SHA-256 `4db33af73e946080ed8073ffe8da7011ccbee25bc01618c1c107302fbda40f72`（GEEK `d0718453b6fea971ab19965b940647ac28b3e2d20ea7e0418f13113bab01bb67`；MERGED `0733d0b033a07dc1bb9784e869c45de68445e3e8929176a2bd7787410c95e927`） | B `dsh-persona-dafeiyu@0.9.0`（归档摘要同 P0-3）、C `dsh-xingxi@0.4.9`（归档 SHA-256 `b723754f6c958f2eee5527fa63e0bd04175c99799f1c187c51c65dba74f46194`） | 官方 rc.4 Web 作为回退目标；Geek 标准 Client 路径：C 的入口因缺少注入服务和父插槽停在 `pending`，整批标准 Client 失败时设置页给出原因并可打开官方 WebView | 设备：在插件页开启 C 后 logcat 为 `clientState failed ok=false entries=[dsh-persona-dafeiyu:active,dsh-xingxi:pending] slots=[root=?,settings.section=dafeiyu,…] error=entry-failed:dsh-xingxi: pending: waiting for injected services or parent slots`；设置页出现“界面没能加载/网页版”条目；点击进入回退页，UI dump 显示标题“界面没能加载”、原因文本、`在网页版打开` 与 `重试`；点击“在网页版打开”后进入官方 DSH Web（页面 UI 显示会话/聊天内容与“返回 DSH Geek”）。随后关闭 C，logcat 回到 `clientState active ok=true entries=[dsh-persona-dafeiyu:active]`。测试：`node app/cordis_native/test/standard.mjs` 通过；Flutter 相关 7 个文件共 42 项通过（`cordis_standard_slot_test.dart` 2 项，含失败回退页打开官方 Web；新增 `cordis_native_input_test.dart` 等保持通过）；`dart analyze` 仅余既有信息级 lint。证据：`/data/data/com.termux/files/usr/tmp/opencode/ui-p11c.xml`、`ui-p11c-fb.xml`、`ui-p11c-web.xml`、`logcat-p11c.txt`（临时），`probe-c.mjs` | P1-2 的样本 C 显式回退通过（原因提示、设置页回退入口、打开官方 Web 已验证）；阻塞点：当前失败粒度为整批标准 Client，C 与 B 同开时 B 的原生页面也进入回退页，按包隔离待补；下一步模块样式资源、双会话/版本切换、资源超限/权限拒绝设备用例 |
+| 2026-12-20，P1-2（重载代次修复），test1（Cuttlefish Android 15 arm64），APK SHA-256 `2515e60d22ac6cb44c8d298b2efa92c891516b9a930b2b52a748ccbdf7b36fd0`（GEEK `6433ac1a7d633c9ea2b11472ab480ce1406400cf5b9a03e1d9b6e2306329d9d8`；MERGED `0733d0b033a07dc1bb9784e869c45de68445e3e8929176a2bd7787410c95e927`） | B `dsh-persona-dafeiyu@0.9.0`（归档摘要同 P0-3）、C `dsh-xingxi@0.4.9`（归档摘要同 P1-2 样本 C 行） | Geek 标准 Client 重载路径：在插件页启停 C 触发标准 Client 重新加载；`runtime.ts` 统一用 runtime `standardGeneration` 发布 `clientState`/`slotOps`/`slotError` | 先复现：在旧 APK 上开启再关闭 C 后设置页出现“大肥鱼”条目，进入后页面空白；根因是 `StandardClientHost` 每次新建其内部 generation 恒为 1，第二次加载后 runtime 的 `standardGeneration` 为 2，Dart 按 generation 丢弃全部 `slotOps`。修复后重跑同样步骤（启用 C → 回退页 → 关闭 C → 设置→大肥鱼）：页面正常渲染真实 React 内容（`人设`、`当前生效`、`人设名 大肥鱼 内置`、`状态 已启用`、`段落位置 dafeiyu:perso…`、`不启用全局人设` 等），logcat 恢复 `clientState active ok=true entries=[dsh-persona-dafeiyu:active]`。测试：`node app/cordis_native/build.mjs` 与 `node app/cordis_native/test/standard.mjs` 通过（新增二次 load 断言：reloaded generation = loaded+1、active state 携带该 generation、重新 slotMount 提交的 slotOps generation/engineEpoch 一致）；Flutter 42 项保持通过。证据：`/data/data/com.termux/files/usr/tmp/opencode/ui-dly-after.xml`、`ui-dafeiyu3.xml`、`logcat-p11d.txt`（临时） | 重载后空白问题根因修复并设备验证通过；下一步仍为按包失败隔离、模块样式资源、双会话/版本切换、资源超限/权限拒绝设备用例 |

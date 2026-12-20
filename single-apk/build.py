@@ -38,8 +38,8 @@ def manifest(w):
     ET.register_namespace('android', NS[1:-1])
     root = ET.fromstring(MERGED.read_bytes())
     root.set('package', 'com.termux')
-    root.set(NS+'versionCode', '77')
-    root.set(NS+'versionName', '0.1.7')
+    root.set(NS+'versionCode', '78')
+    root.set(NS+'versionName', '0.1.8')
     root.find('uses-sdk').set(NS+'targetSdkVersion', '28')
     root.remove(next(p for p in root.findall('uses-permission') if p.get(NS+'name') == 'com.termux.permission.RUN_COMMAND'))
     app = root.find('application')
@@ -110,7 +110,7 @@ def engine(w):
              '-jvm-target', '1.8', '-classpath', f'{SDK}:{stdlib}:{flutter}:{w / "term.jar"}', '-d', w/'engine.jar',
              ROOT/'native-rpc/android/TermuxEngine.kt', ROOT/'native-rpc/android/NativeHostProcess.kt',
              ROOT/'native-rpc/android/NativeBridge.kt', ROOT/'native-rpc/android/NativeTerminal.kt',
-             ROOT/'native-rpc/android/PtyJni.kt', ROOT/'DirectHost.kt', ROOT/'ProvisionRuntime.kt'], check=True)
+             ROOT/'native-rpc/android/PtyJni.kt', ROOT/'DirectHost.kt', ROOT/'ProvisionRuntime.kt', ROOT/'NativeProfileStore.kt'], check=True)
     folder = w/'engine'; folder.mkdir()
     sp.run(['d8', '--release', '--min-api', '29', '--lib', SDK, '--classpath', stdlib, '--classpath', flutter,
             '--classpath', w/'term.jar', '--output', folder, w/'engine.jar'], check=True)
@@ -249,9 +249,9 @@ def build(w, host):
     with ZipFile(signed) as z:
         if len(z.namelist()) != len(set(z.namelist())) or z.testzip(): raise ValueError('Invalid output ZIP')
     badge = output('aapt2', 'dump', 'badging', signed)
-    for item in ("name='com.termux' versionCode='77'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
+    for item in ("name='com.termux' versionCode='78'", "minSdkVersion:'29'", "targetSdkVersion:'28'", "native-code: 'arm64-v8a'"):
         if item not in badge: raise ValueError('Unexpected APK manifest: '+item)
-    dest = OUT/'dsh-geek-0.1.7-arm64.apk'
+    dest = OUT/'dsh-geek-0.1.8-arm64.apk'
     signed.replace(dest)
     print(output('sha256sum', dest))
 
@@ -261,10 +261,10 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, '4e917fa487e340b9c1c0b3f3c6dc4ff29d33efe5e2849743411928a86fb25aac')
+    check(GEEK, '6cfd6e1a1ae35bc50ad2ef48f328d2ccf018b5fd13a3390719b5850b9e091070')
     check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
     check(ARTIFACTS/'dsh.tgz', 'a0e936e18682e89cadfdd0d031beacd91e412b61f8f0de4adab96bb15f645045')
-    check(MERGED, '4d0f3ed1ebca42d33f8ebab38bd30db1a78c995a43f97532e4ddd2c596d499aa')
+    check(MERGED, 'a8b72383392c3168577148edb163e2d0212ee5edd4bb36255f536727ade5a3a4')
     check(SDK, 'd9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a')
     check(ALIGN, 'bd5f8e093a75274c0a41e4982edfa87ad67065f0e00e0400dc47566674fd7828')
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

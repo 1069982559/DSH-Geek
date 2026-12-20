@@ -30,6 +30,23 @@ UPSTREAM_SOURCE=/path/to/frontend/repo bash export/make-export.sh
 python3 export/refresh-patch.py > /tmp/geek.patch && cmp /tmp/geek.patch export/geek.patch
 ```
 
+### Cordis 原生渲染引擎
+
+`app/assets/cordis/cordis-native.js` 由 `app/cordis_native/build.mjs` 打包，需要 esbuild/react/react-reconciler 与 DSH rc.4 的 `packages/` 源；arm64 引擎库 `libdsh_cordis_qjs.so` 由 `app/cordis_native/native/build-android.sh` 生成，放进 `full-runtime/build/jniLibs/arm64-v8a/`（Gradle 的 `jniLibs.srcDir` 会带上它）：
+
+```sh
+CORDIS_NATIVE_DEPS=<node_modules> CORDIS_NATIVE_RC4=<rc4>/packages node dsh-geek/app/cordis_native/build.mjs
+QJS_SRC=<quickjs> bash dsh-geek/app/cordis_native/native/build-android.sh "$PWD/full-runtime/build/jniLibs/arm64-v8a/libdsh_cordis_qjs.so"
+```
+
+改 `app/cordis_native/` 下的 JS 运行时后重建 bundle，并用 `QJS_SRC=<quickjs> bash dsh-geek/app/cordis_native/native/build-host.sh` 重建主机引擎，然后运行 `node test/*.mjs`。
+
+在 Android arm64 宿主 JVM 上验证构建出的引擎库（与 App 相同的 JNI 面与消息协议，覆盖审批、加载、渲染、交互、撤回和 `host.call`）：
+
+```sh
+bash dsh-geek/app/cordis_native/test/jni/run-jni-probe.sh [libdsh_cordis_qjs.so 所在目录]
+```
+
 ## 2. 生成 Dart AOT
 
 前端 Dart 以预编译 AOT 方式进入 APK。在内存充足的 Linux ARM64 主机上编译 kernel：
@@ -60,6 +77,13 @@ bash full-android-build/run prebuilt-apk
 ```
 
 产物位于 `full-android-build/project/app/build/app/outputs/flutter-apk/app-arm64-release.apk`。
+
+`prebuilt.gradle` 从 `dsh-geek/app/build/full-assets-0a6v3jd_/flutter_assets` 取 Flutter 资产（不是直接读 live `app/assets`）。改动或新增资产（例如 `assets/cordis/`）后，先在已 stage 的 `full-android-build/project/app` 里生成新的资产目录，替换该 `flutter_assets`（不要带 `NativeAssetsManifest.json`/`native_assets`，它们由 `hook-out` 提供），再跑 `prebuilt-apk`：
+
+```sh
+# cwd=full-android-build/project/app, 与 full-android-build/run 相同的 Flutter/Android 环境
+flutter build bundle --release --target-platform android-arm64 --dart-define=DSH_GEEK_BUILD=1 --asset-dir=<临时目录>
+```
 
 ## 4. 组装并签名单 APK
 

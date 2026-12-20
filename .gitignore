@@ -21,6 +21,7 @@ __pycache__/
 !/single-apk/tests/
 !/single-apk/tests/guest-terminal-smoke.bash
 !/single-apk/DirectHost.kt
+!/single-apk/NativeProfileStore.kt
 !/single-apk/ProvisionRuntime.kt
 !/single-apk/provision/supervisor.c
 !/single-apk/tools/
@@ -36,6 +37,8 @@ __pycache__/
 !/single-apk/icons/
 !/single-apk/icons/*.png
 !/single-apk/tests/package-approval.test.mjs
+!/single-apk/tests/NativeProfileStoreTest.kt
+!/single-apk/tests/native-profile-smoke.bash
 !/full-runtime/
 !/full-runtime/dsh-geek-deletion.mjs
 !/full-runtime/session-deletion-rc5.diff

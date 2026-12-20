@@ -198,15 +198,23 @@ internal object ProvisionRuntime {
                 check(target.isFile && target.canExecute()) { "Embedded $asset could not be made executable" }
             }
         }
-        put("single-apk/geek-native/package.json", File(profile, "package.json"))
-        put("single-apk/geek-native/cordis.patch.yml", File(profile, "cordis.patch.yml"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/package.json", File(plugin, "package.json"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/lib/index.js", File(plugin, "lib/index.js"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/bin/abwrap", File(plugin, "bin/abwrap"), executable = true)
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/LICENSE", File(plugin, "third_party/abwrap/LICENSE"))
         put("single-apk/geek-native/node_modules/@dsh-geek/native-rpc/third_party/abwrap/NOTICE.md", File(plugin, "third_party/abwrap/NOTICE.md"))
-        val root = File(profile, "cordis.yml")
-        if (!root.isFile) root.writeText("# dsh profile root\n[]\n")
+        val templates = NativeProfileStore.Templates(
+            context.assets.open("single-apk/geek-native/package.json").use { it.readBytes() },
+            context.assets.open("single-apk/geek-native/cordis.patch.yml").use { it.readBytes() },
+        )
+        try {
+            val result = NativeProfileStore.install(profile, templates, AndroidProcess.myPid().toLong(), 5000L)
+            if (result.updated.isNotEmpty()) Log.i("DshProvision", "Native profile updated: ${result.updated.joinToString(",")}")
+            if (result.recovered.isNotEmpty()) Log.i("DshProvision", "Native profile recovered: ${result.recovered.joinToString(",")}")
+            result.warnings.forEach { Log.w("DshProvision", it) }
+        } catch (e: NativeProfileStore.Failure) {
+            throw TermuxEngine.Failure("Native profile setup failed: ${e.message}")
+        }
     }
 
     private fun ownedDirectory(dir: File): Boolean = try {

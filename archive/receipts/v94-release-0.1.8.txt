@@ -1,0 +1,78 @@
+DSH Geek 0.1.8 release build (2026-12-20)
+=========================================
+
+Changes since 0.1.7:
+- Official Cordis standard Client loading: verified __DSH_BOOT__ graph,
+  authenticated native carrier fetch of /plugins bundles, official
+  ClientModuleSystem materialization and entry activation; native slot
+  rendering for settings.section, conversation.composer.dock, shell.overlay
+  and conversation.hero.options.
+- dsh-persona-dafeiyu settings page (大肥鱼) renders natively in Flutter and
+  supports 停用/启用 via restricted fetchRequest/fetchResult.
+- QuickJS standard Client runtime moved into Android isolatedProcess service
+  (CordisIsolatedService) with two ParcelFileDescriptor pipes; bounded
+  workerExit restart and stale epoch/surface discard.
+- IME composition events, focus/blur value, keyboard types, autoFocus and
+  select/optgroup/disabled option support.
+- Explicit fallback for unsupported native UIs: dsh-xingxi pending reason,
+  settings tile and CordisStandardFallbackPage opening official DSH Web.
+- Fixed standard Client reload generation mismatch (clientState/slotOps/
+  slotError now use runtime standardGeneration) so toggling plugins no
+  longer leaves the native page blank.
+- NativeProfileStore template initialization/recovery preserves profile
+  selections and configuration.
+- Version bump 0.1.8+78: app/pubspec.yaml (0.1.8+1),
+  app/android/app/build.gradle.kts fixed DSH_APP_VERSION,
+  full-android-build/rk-compile.sh, single-apk/build.py.
+
+Tests:
+- node app/cordis_native/build.mjs and node app/cordis_native/test/standard.mjs:
+  PASS (includes second standard client load asserting runtime generation
+  increment and remounted slotMount slotOps generation/engineEpoch).
+- Flutter focused 7 files: 42 tests passed (cordis_native_input_test,
+  cordis_native_standard_test, cordis_standard_slot_test,
+  cordis_native_tree_test, cordis_native_engine_test,
+  cordis_native_sheet_test, cordis_run_card_test).
+- single-apk/build.py verified package, versionCode 78 / versionName 0.1.8,
+  minSdk 29 / targetSdk 28, arm64-v8a, signer and ZIP integrity.
+
+Build:
+- g98 host kernel with DSH_APP_VERSION=0.1.8+78:
+  app.dill 134,189,392 B, sha256
+  b320d2c3fbc4c8c215ea195a2b76833accad60606c58494db793f1ae4eedc690.
+- phone-aot libapp.so sha256
+  5c5ebcf317663197a662c2f19279e9b7b280098f85ee5e271d8ee3a72fae0a4b;
+  check-aot.py passed.
+- Flutter GEEK APK app-arm64-release.apk sha256
+  6cfd6e1a1ae35bc50ad2ef48f328d2ccf018b5fd13a3390719b5850b9e091070
+  (267,622,339 B).
+- Merged manifest sha256
+  a8b72383392c3168577148edb163e2d0212ee5edd4bb36255f536727ade5a3a4.
+- Final single APK: single-apk/build/dsh-geek-0.1.8-arm64.apk
+  205,334,404 B, sha256
+  9b8430cd94dca07012f4d15e38a0dfaf733a29c97d6d0d4e80068b57e281bfdf
+  (versionCode 78, versionName 0.1.8, minSdk 29, targetSdk 28, arm64-v8a).
+
+Test1 validation (Android 15 arm64 Cuttlefish via g98 adb, in-place upgrade):
+- adb install -r Success; dumpsys package reports versionCode=78 minSdk=29
+  targetSdk=28, versionName=0.1.8.
+- Launch kept existing account/balance, engine profile and dsh-persona-dafeiyu
+  active; engine started with module=4202.3 apply=5604.5 web=7469.9
+  ready=7948.8 first_rpc=9010.3 ok=true method=initialize.
+- Settings -> 能力 -> 大肥鱼 opened the native rendered page showing 人设,
+  当前生效, 人设名 大肥鱼 内置, 状态 已启用 and 段落位置; logcat
+  clientState active ok=true entries=[dsh-persona-dafeiyu:active] with four
+  official slots.
+- UI evidence: /data/data/com.termux/files/usr/tmp/opencode/ui-018-set.xml
+  and ui-018-dly.xml (temporary).
+
+Release files staged under single-apk/build/release-v0.1.8/:
+- dsh-geek-0.1.8-arm64.apk (205,334,404 B, sha256 9b8430cd...81bfdf)
+- SHA256SUMS
+- update.json (schema 1, version 0.1.8+78, tag v0.1.8)
+
+Release:
+- Commit 469d3fe on main; tag v0.1.8.
+- GitHub release published:
+  https://github.com/1069982559/DSH-Geek/releases/tag/v0.1.8
+  assets: dsh-geek-0.1.8-arm64.apk, SHA256SUMS, update.json; latest release.

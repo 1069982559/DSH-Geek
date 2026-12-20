@@ -114301,10 +114301,10 @@ index 04d52cd1bce630f9b93757b675fbd11711dabbc4..9fbd2b119ca12e39e5c356b4037980de
  /// Connects to the local `dsh web` once the native runtime reports it running.
 diff --git a/app/lib/state/cordis_native_state.dart b/app/lib/state/cordis_native_state.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9547c39d5cc830867dc181a277467574213ed7e5
+index 0000000000000000000000000000000000000000..34aceb4016730f5a3b9e0c4e5bda38ff5bf3fdca
 --- /dev/null
 +++ b/app/lib/state/cordis_native_state.dart
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,60 @@
 +// The native Cordis runtime of the active host: one engine per app process,
 +// started lazily by the Cordis UI, reset when the connection changes.
 +
@@ -114315,6 +114315,7 @@ index 0000000000000000000000000000000000000000..9547c39d5cc830867dc181a277467574
 +import '../plugins/native/cordis/cordis_native_engine.dart';
 +import '../plugins/seams/seat_state.dart' show webBootProvider;
 +import 'connection_state.dart';
++import 'cordis_restart_gate.dart';
 +import 'locale_state.dart';
 +import 'plugins_state.dart' show installedPluginsProvider;
 +
@@ -114330,6 +114331,15 @@ index 0000000000000000000000000000000000000000..9547c39d5cc830867dc181a277467574
 +  ref.watch(appLanguageProvider);
 +  final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
 +  final boot = ref.watch(webBootProvider.select((s) => s.value));
++  final stale = ref.watch(cordisRestartGateProvider);
++  if (identical(stale, client)) {
++    return (
++      packages: const <String>[],
++      release: boot?.release?.version,
++      rev: boot?.rev,
++      locale: AppLocale.current.languageCode,
++    );
++  }
 +  if (bundles == null || boot == null) return null;
 +  final packages = <String>[
 +    for (final bundle in bundles)
@@ -114355,6 +114365,31 @@ index 0000000000000000000000000000000000000000..9547c39d5cc830867dc181a277467574
 +  }, fireImmediately: true);
 +  return engine;
 +});
+diff --git a/app/lib/state/cordis_restart_gate.dart b/app/lib/state/cordis_restart_gate.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..732b07e035f7641237d7e43f0c08f9414cd9fb3f
+--- /dev/null
++++ b/app/lib/state/cordis_restart_gate.dart
+@@ -0,0 +1,19 @@
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import 'connection_state.dart';
++
++class CordisRestartGate extends Notifier<DshClient?> {
++  @override
++  DshClient? build() {
++    ref.listen(activeConnectionProvider, (_, next) {
++      final stale = state;
++      if (stale != null && !identical(next.value?.client, stale)) state = null;
++    });
++    return null;
++  }
++
++  void mark(DshClient client) => state = client;
++}
++
++final cordisRestartGateProvider = NotifierProvider<CordisRestartGate, DshClient?>(CordisRestartGate.new);
 diff --git a/app/lib/state/cordis_state.dart b/app/lib/state/cordis_state.dart
 index 543386c9294f526a41a1eedd177737c4d05d94ac..5b8f035c4f79f91265d267df57878371e7dc1848 100644
 --- a/app/lib/state/cordis_state.dart
@@ -115270,7 +115305,7 @@ index 5d35ffa6c182b32d30cd941494d807bb902324cd..05b500d4d1b7a8dfad405f66efebd96f
    static Future<LocalPluginArchive> stage(File source, GuestFs guest) async {
      final length = await source.length();
 diff --git a/app/lib/state/plugins/plugin_install_queue.dart b/app/lib/state/plugins/plugin_install_queue.dart
-index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e23783ce6c 100644
+index cf35f318420a9c43cf059c34e7a66be1cdc00946..5a408c9ca136aa8d3331ba410afa6e82e77229a2 100644
 --- a/app/lib/state/plugins/plugin_install_queue.dart
 +++ b/app/lib/state/plugins/plugin_install_queue.dart
 @@ -12,10 +12,11 @@ class PluginInstallRequest {
@@ -115286,7 +115321,7 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e2
    });
  
    final String name;
-@@ -25,16 +26,17 @@ class PluginInstallRequest {
+@@ -25,21 +26,24 @@ class PluginInstallRequest {
    final bool localArchive;
    final bool replaceInstalled;
  
@@ -115305,11 +115340,18 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e2
 -  /// checked against what the registry reports before anything is removed or
 -  /// installed ([PluginInstallPhase.verifying]).
 -  final ({String version, String integrity})? integrity;
--
++  bool get replacesInstalled => replaceInstalled || finishesUpdate || updateTo != null;
+ 
    /// An update needs an engine restart even when the Host answers `applied`:
    /// the running engine keeps executing the old module (Node's module cache)
    /// until it restarts.
-@@ -47,10 +49,15 @@ class PluginInstallRequest {
+   bool needsRestartAfter(PluginOperationResult result) =>
+-      result.needsRestart || ((replaceInstalled || finishesUpdate) && result.application == PluginApplication.applied);
++      result.needsRestart || (replacesInstalled && result.application == PluginApplication.applied);
+ 
+   PluginInstallRequest withApprovedBuilds(List<String> builds) => PluginInstallRequest(
+     name: name,
+@@ -47,10 +51,15 @@ class PluginInstallRequest {
      title: title,
      registry: registry,
      localArchive: localArchive,
@@ -115326,7 +115368,15 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e2
    );
  }
  
-@@ -334,37 +341,40 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
+@@ -303,6 +312,7 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
+       // A newer host may be installing the same package. Its visible job is
+       // never the result of this request, including duplicate callers.
+       final finished = current?.requestId == requestId ? current! : change(job);
++      _markStaleAfterUpdate(host, client, generation, finished);
+       _settle(finished);
+       settleUsage?.call(switch (finished.phase) {
+         PluginInstallPhase.succeeded => UsageOutcome.ready,
+@@ -334,37 +344,40 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
            );
          }
        }
@@ -115397,6 +115447,27 @@ index cf35f318420a9c43cf059c34e7a66be1cdc00946..3ded2cdca39775a19e5f76842db6f6e2
        }
        if (job.request.replaceInstalled) {
          _update(name, requestId, (j) => j.copyWith(phase: PluginInstallPhase.removing));
+@@ -473,6 +486,20 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
+     throw const _InstallResultUnknown();
+   }
+ 
++  void _markStaleAfterUpdate(PluginHost host, DshClient client, int generation, PluginInstallJob job) {
++    if (!host.isLocal ||
++        !job.request.replacesInstalled ||
++        job.phase != PluginInstallPhase.succeeded ||
++        !job.needsRestart ||
++        generation != _generation ||
++        !ref.mounted) {
++      return;
++    }
++    final active = ref.read(activeConnectionProvider).value?.client;
++    if (!identical(active, client)) return;
++    ref.read(cordisRestartGateProvider.notifier).mark(client);
++  }
++
+   void _put(PluginInstallJob job) {
+     if (!ref.mounted) return;
+     state = {...state, job.request.name: job};
 diff --git a/app/lib/state/plugins/plugin_market.dart b/app/lib/state/plugins/plugin_market.dart
 index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..af82a67dfcb1350576e73ec4aa1d9dc1750bb3d4 100644
 --- a/app/lib/state/plugins/plugin_market.dart
@@ -115788,10 +115859,10 @@ index 3b31ce384690ba9ba6d42562c589cdb5cbbba3c5..af82a67dfcb1350576e73ec4aa1d9dc1
  }
  
 diff --git a/app/lib/state/plugins_state.dart b/app/lib/state/plugins_state.dart
-index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..2ecf77196e0791182a102fc63c440414bd7f6cf6 100644
+index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..bb7eea2a9b7075149f7088cf804054880f3aef9f 100644
 --- a/app/lib/state/plugins_state.dart
 +++ b/app/lib/state/plugins_state.dart
-@@ -7,19 +7,13 @@ import 'dart:math';
+@@ -7,19 +7,14 @@ import 'dart:math';
  import 'package:dsh_client/dsh_client.dart';
  import 'package:flutter_riverpod/flutter_riverpod.dart';
  import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
@@ -115806,12 +115877,13 @@ index 4218f22b0d70f8b52ce5da66e71574c658c6e37c..2ecf77196e0791182a102fc63c440414
 -import 'app_info.dart';
  import 'connection_state.dart';
 -import 'market_sidecar.dart';
++import 'cordis_restart_gate.dart';
  
 -export 'market_sidecar.dart';
  import 'read_list_cache.dart';
  import 'read_list_identity.dart';
  import 'runtime_capabilities_state.dart';
-@@ -38,8 +32,11 @@ part 'plugins/plugin_install_queue.dart';
+@@ -38,8 +33,11 @@ part 'plugins/plugin_install_queue.dart';
  /// it works on hosts without the experimental `pluginMarket` bundle and over
  /// the relay.
  
@@ -266688,6 +266760,190 @@ index 6e687b5daeb2624a8b381a1c64c55c3260af764d..506ed2c6eb920a04bee0898172621508
      });
    }
  }
+diff --git a/app/test/plugins/plugin_update_stale_test.dart b/app/test/plugins/plugin_update_stale_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..be9da98d5133a47b3df55c390fd77d5048e7d5b9
+--- /dev/null
++++ b/app/test/plugins/plugin_update_stale_test.dart
+@@ -0,0 +1,178 @@
++import 'package:dsh_app/state/connection_state.dart';
++import 'package:dsh_app/state/cordis_native_state.dart';
++import 'package:dsh_app/state/cordis_restart_gate.dart';
++import 'package:dsh_app/state/hosts_state.dart';
++import 'package:dsh_app/state/plugins_state.dart';
++import 'package:dsh_app/state/read_list_identity.dart';
++import 'package:dsh_app/plugins/seams/seat_state.dart' show webBootProvider;
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import 'support/fake_plugin_host.dart';
++
++class _Connection extends Notifier<AsyncValue<HostConnection?>> {
++  @override
++  AsyncValue<HostConnection?> build() => const AsyncData(null);
++  void set(HostConnection? host) => state = AsyncData(host);
++}
++
++final _connection = NotifierProvider<_Connection, AsyncValue<HostConnection?>>(_Connection.new);
++
++class _ActiveHost extends ActiveHostController {
++  @override
++  HostRef build() => HostRef.local;
++}
++
++class _PageCarrier extends FakePluginCarrier implements DshPageCarrier {
++  @override
++  bool get canServePages => true;
++
++  @override
++  Future<DshHttpResponse> getHostResponse(
++    String path, {
++    Map<String, String>? query,
++    required int maxBytes,
++    bool autoUncompress = false,
++    required Duration timeout,
++  }) async => throw UnimplementedError();
++
++  @override
++  Future<DshHttpResponse> requestHost(
++    String method,
++    String path, {
++    Map<String, String>? headers,
++    List<int>? body,
++    String? contentType,
++    required int maxBytes,
++    required Duration timeout,
++  }) async => throw UnimplementedError();
++}
++
++class _Bundles extends InstalledPluginsController {
++  _Bundles(this.bundles);
++  final List<PluginBundle> bundles;
++  @override
++  Future<List<PluginBundle>?> build() async => bundles;
++}
++
++PluginBundle _bundle() => PluginBundle(name: 'example', installed: true, enabled: true, source: 'file:../example');
++
++Future<void> _pump(ProviderContainer c) async {
++  for (var i = 0; i < 5; i++) {
++    await Future<void>.delayed(Duration.zero);
++    await c.pump();
++  }
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  setUp(() => SharedPreferences.setMockInitialValues({}));
++
++  test('a successful local update that needs restart hides standard clients until the connection changes', () async {
++    final a = FakePluginCarrier();
++    final b = FakePluginCarrier();
++    final ac = DshClient.withCarrier(a);
++    final bc = DshClient.withCarrier(b);
++    addTearDown(ac.close);
++    addTearDown(bc.close);
++    a.handlers['pluginManager/listBundles'] = (_) => <Object?>[];
++    a.handlers['pluginManager/updateBundle'] = (_) => {
++      'from': '0.3.0',
++      'to': '0.4.0',
++      'step': 'install',
++      'result': installResult(target: 'dsh-approval-gate'),
++    };
++    final container = ProviderContainer(
++      overrides: [
++        activeHostProvider.overrideWith(_ActiveHost.new),
++        _connection.overrideWith(_Connection.new),
++        activeConnectionProvider.overrideWith((ref) => ref.watch(_connection)),
++        readListIdentityProvider.overrideWithValue(null),
++        localSafeModeProvider.overrideWithValue(false),
++      ],
++    );
++    addTearDown(container.dispose);
++    container.listen(pluginInstallsProvider, (_, _) {});
++    container.read(_connection.notifier).set(fakeHost(ac));
++    await _pump(container);
++
++    final job = await container
++        .read(pluginInstallsProvider.notifier)
++        .install(
++          const PluginInstallRequest(name: 'dsh-approval-gate', spec: 'dsh-approval-gate@0.4.0', updateTo: '0.4.0'),
++        );
++    expect(job.phase, PluginInstallPhase.succeeded);
++    expect(job.needsRestart, isTrue);
++    expect(container.read(cordisRestartGateProvider), same(ac));
++
++    container.read(_connection.notifier).set(fakeHost(bc));
++    await _pump(container);
++    expect(container.read(cordisRestartGateProvider), isNull);
++  });
++
++  test('a failed update that restored the old version does not hide standard clients', () async {
++    final carrier = FakePluginCarrier();
++    final client = DshClient.withCarrier(carrier);
++    addTearDown(client.close);
++    carrier.handlers['pluginManager/listBundles'] = (_) => <Object?>[];
++    carrier.handlers['pluginManager/updateBundle'] = (_) => {
++      'from': '0.3.0',
++      'to': '0.4.0',
++      'step': 'install',
++      'result': installResult(application: 'failed', error: {'code': 'operation-error'}),
++      'restore': installResult(target: 'dsh-approval-gate'),
++    };
++    final container = ProviderContainer(overrides: pluginOverrides(fakeHost(client)));
++    addTearDown(container.dispose);
++    container.listen(pluginInstallsProvider, (_, _) {});
++
++    final job = await container
++        .read(pluginInstallsProvider.notifier)
++        .install(
++          const PluginInstallRequest(name: 'dsh-approval-gate', spec: 'dsh-approval-gate@0.4.0', updateTo: '0.4.0'),
++        );
++    expect(job.phase, PluginInstallPhase.failed);
++    expect(job.failure?.message, contains('0.3.0'));
++    expect(container.read(cordisRestartGateProvider), isNull);
++  });
++
++  test('stale gate suppresses standard client selection and resumes on a new connection', () async {
++    final a = _PageCarrier();
++    final b = _PageCarrier();
++    final ac = DshClient.withCarrier(a);
++    final bc = DshClient.withCarrier(b);
++    addTearDown(ac.close);
++    addTearDown(bc.close);
++    final container = ProviderContainer(
++      overrides: [
++        _connection.overrideWith(_Connection.new),
++        activeConnectionProvider.overrideWith((ref) => ref.watch(_connection)),
++        installedPluginsProvider.overrideWith(() => _Bundles([_bundle()])),
++        webBootProvider.overrideWith(
++          (ref) async => const WebBootGraph(
++            rev: 'g1',
++            entries: [WebBootEntry(id: 'example')],
++          ),
++        ),
++      ],
++    );
++    addTearDown(container.dispose);
++    container.listen(cordisStandardSelectionProvider, (_, _) {});
++    container.read(_connection.notifier).set(fakeHost(ac));
++    await container.read(installedPluginsProvider.future);
++    await container.read(webBootProvider.future);
++    await _pump(container);
++    expect(container.read(cordisStandardSelectionProvider)?.packages, ['example']);
++
++    container.read(cordisRestartGateProvider.notifier).mark(ac);
++    await _pump(container);
++    expect(container.read(cordisStandardSelectionProvider)?.packages, isEmpty);
++
++    container.read(_connection.notifier).set(fakeHost(bc));
++    await _pump(container);
++    expect(container.read(cordisRestartGateProvider), isNull);
++    expect(container.read(cordisStandardSelectionProvider)?.packages, ['example']);
++  });
++}
 diff --git a/app/test/plugins/plugins_screen_test.dart b/app/test/plugins/plugins_screen_test.dart
 index 9f5cee77d43021e2d8b77e4a1c5ce43773496216..f05c905082b031f158772831b1fa5cfa61ae2148 100644
 --- a/app/test/plugins/plugins_screen_test.dart

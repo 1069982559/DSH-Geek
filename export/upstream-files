@@ -500,6 +500,7 @@ app/lib/state/ask_ai.dart
 app/lib/state/community_state.dart
 app/lib/state/connection_state.dart
 app/lib/state/cordis_native_state.dart
+app/lib/state/cordis_restart_gate.dart
 app/lib/state/cordis_state.dart
 app/lib/state/draft_store.dart
 app/lib/state/drawer_view_state.dart
@@ -868,6 +869,7 @@ app/test/plugins/plugin_install_refused_test.dart
 app/test/plugins/plugin_load_status_widget_test.dart
 app/test/plugins/plugin_reload_test.dart
 app/test/plugins/plugin_update_consent_owner_test.dart
+app/test/plugins/plugin_update_stale_test.dart
 app/test/plugins/plugins_screen_test.dart
 app/test/plugins/plugins_state_test.dart
 app/test/plugins/seams/adapters_test.dart

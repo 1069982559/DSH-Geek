@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8df220fac
+index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a233f3aa64d
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,22851 @@
+@@ -0,0 +1,23028 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -27317,7 +27317,6 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      value = value.replace(/\s*!important\s*$/i, "");
 +      const prop = camelCase(rawProp);
 +      if (IGNORED_STYLE_KEYS.has(prop)) continue;
-+      if (value.includes("var(")) continue;
 +      out[prop] = value;
 +    }
 +    void strict;
@@ -27403,6 +27402,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    }
 +    return { rules, nextOrder: order };
 +  }
++  var STANDARD_STYLE_SCOPE = "@dsh-geek/standard-modules";
 +  var StyleScopes = class {
 +    elements = /* @__PURE__ */ new Map();
 +    byPlugin = /* @__PURE__ */ new Map();
@@ -27663,7 +27663,17 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    "overflowX",
 +    "overflowY",
 +    "visibility",
-+    "direction"
++    "direction",
++    "fill",
++    "fillOpacity",
++    "fillRule",
++    "stroke",
++    "strokeWidth",
++    "strokeOpacity",
++    "strokeLinecap",
++    "strokeLinejoin",
++    "strokeDasharray",
++    "strokeDashoffset"
 +  ]);
 +  function checkLayoutStyle(style) {
 +    const display = style.display;
@@ -27792,6 +27802,10 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    "r",
 +    "rx",
 +    "ry",
++    "x",
++    "y",
++    "width",
++    "height",
 +    "x1",
 +    "x2",
 +    "y1",
@@ -27976,6 +27990,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    createdThisBatch = /* @__PURE__ */ new Set();
 +    revision = 0;
 +    nodes = /* @__PURE__ */ new Map();
++    inlineStyles = /* @__PURE__ */ new Map();
 +    lastStyleVersion = -1;
 +    node(id) {
 +      return this.nodes.get(id);
@@ -28019,7 +28034,47 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      const index = parent.children.indexOf(child);
 +      if (index !== -1) parent.children.splice(index, 1);
 +      if (child.parent === parent) child.parent = null;
++      this.detachInlineStyles(child);
 +      this.emit([6, parent.id, child.id]);
++    }
++    detachInlineStyles(node) {
++      const record = this.inlineStyles.get(node.id);
++      if (record !== void 0) {
++        this.inlineStyles.delete(node.id);
++        this.styles?.detach(record);
++      }
++      if (node.kind !== "text") {
++        for (const child of node.children) this.detachInlineStyles(child);
++      }
++    }
++    inlineCssText(rawProps) {
++      const parts = [];
++      const visit = (value) => {
++        if (typeof value === "string") parts.push(value);
++        else if (typeof value === "number") parts.push(String(value));
++        else if (Array.isArray(value)) for (const item of value) visit(item);
++      };
++      visit(rawProps?.children);
++      const html = rawProps?.dangerouslySetInnerHTML;
++      if (parts.length === 0 && html !== null && typeof html === "object" && typeof html.__html === "string") {
++        parts.push(html.__html);
++      }
++      return parts.join("");
++    }
++    syncInlineStyle(nodeId, rawProps) {
++      const previous = this.inlineStyles.get(nodeId);
++      if (previous !== void 0) {
++        this.inlineStyles.delete(nodeId);
++        this.styles?.detach(previous);
++      }
++      const scope = this.styleScope();
++      if (this.styles === void 0 || scope === null || scope === "") return;
++      const css = this.inlineCssText(rawProps);
++      if (css.trim() === "") return;
++      const record = { dataset: { dyn: scope }, textContent: css, remove() {
++      } };
++      this.styles.attach(record);
++      this.inlineStyles.set(nodeId, record);
 +    }
 +    hiddenElementProps(rawProps) {
 +      const inline = rawProps?.style !== null && typeof rawProps?.style === "object" ? rawProps.style : {};
@@ -28029,7 +28084,9 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    }
 +    createElement(type, rawProps) {
 +      if (type === "style" || type === "iframe") {
-+        return this.createElement("div", this.hiddenElementProps(rawProps));
++        const node2 = this.createElement("div", this.hiddenElementProps(rawProps));
++        if (type === "style") this.syncInlineStyle(node2.id, rawProps);
++        return node2;
 +      }
 +      if (!SUPPORTED_TAGS.has(type)) {
 +        throw new Error(`cordis-native: unsupported element <${type}>`);
@@ -28099,6 +28156,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      node.rawProps = { ...source };
 +      const changed = JSON.stringify(props) !== JSON.stringify(node.props);
 +      node.props = props;
++      if (elementType === "style") this.syncInlineStyle(node.id, rawProps);
 +      if (changed) this.emit([3, node.id, props]);
 +    }
 +    updateText(node, text) {
@@ -28121,6 +28179,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    }
 +    detachDeleted(node) {
 +      this.detach(node);
++      this.detachInlineStyles(node);
 +      this.nodes.delete(node.id);
 +      this.emit([7, node.id]);
 +    }
@@ -30872,7 +30931,6 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +
 +  // src/standard.ts
 +  var MODULES_ID = "@deepseek-ai/dsh-client-modules";
-+  var STANDARD_STYLE_SCOPE = "@dsh-geek/standard-modules";
 +  var RUNTIME_MODULES = ["@deepseek-ai/dsh-client-ui-primitives"];
 +  function createSnapshotStore2(initial) {
 +    let value = initial;
@@ -31609,6 +31667,60 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      }
 +      return { graph: raw, manifest };
 +    }
++    /**
++     * Dynamic `import()` inside a classic client bundle (for example a plugin's
++     * own Host-served ES module). QuickJS has no module loader callback, so the
++     * bundle source is rewritten to call this Host-fetching shim; simple ESM
++     * modules without imports are evaluated in the bundle realm.
++     */
++    async importDynamicModule(specifier) {
++      const url = String(specifier ?? "").trim();
++      if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\") || url.includes("#")) {
++        throw new Error(`dynamic import: only root-relative Host routes are supported (${JSON.stringify(url)})`);
++      }
++      const response = await globalThis.fetch(url, { cache: "no-store" });
++      if (!response?.ok) throw new Error(`dynamic import: ${url} answered HTTP ${response?.status ?? 0}`);
++      const source = await response.text();
++      const exported = /* @__PURE__ */ new Map();
++      let body = String(source);
++      const add = (name, local) => {
++        exported.set(name, local);
++      };
++      body = body.replace(/\bexport\s+(async\s+)?function\s+([A-Za-z_$][\w$]*)/g, (_m, asyncKw, name) => {
++        add(name, name);
++        return `${asyncKw ?? ""}function ${name}`;
++      });
++      body = body.replace(/\bexport\s+class\s+([A-Za-z_$][\w$]*)/g, (_m, name) => {
++        add(name, name);
++        return `class ${name}`;
++      });
++      body = body.replace(/\bexport\s+(const|let|var)\s+([A-Za-z_$][\w$]*)/g, (_m, kind, name) => {
++        add(name, name);
++        return `${kind} ${name}`;
++      });
++      body = body.replace(/\bexport\s+default\s+/g, () => {
++        add("default", "__dynamicDefault");
++        return "const __dynamicDefault = ";
++      });
++      body = body.replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, (_m, list) => {
++        for (const part of list.split(",")) {
++          const text = part.trim();
++          if (text === "") continue;
++          const match = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(text);
++          if (match !== null) add(match[2] ?? match[1], match[1]);
++        }
++        return "";
++      });
++      const names = [...exported.entries()].map(([name, local]) => `${JSON.stringify(name)}: ${local}`).join(", ");
++      let factory;
++      try {
++        factory = new Function(`${body}
++;return { ${names} };`);
++      } catch (error) {
++        throw new Error(`dynamic import: ${url} is not a supported module: ${error instanceof Error ? error.message : String(error)}`);
++      }
++      return factory();
++    }
 +    async executeBundle(url) {
 +      const normalized = normalizeBundleUrl(url);
 +      const generation = this.generation;
@@ -31622,7 +31734,9 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      const global = globalThis;
 +      global.window = globalThis;
 +      global.__ModuleLoader__ = this.registrationTarget;
-+      (0, eval)(text);
++      global.__cordisNativeImport = (specifier) => this.importDynamicModule(specifier);
++      const source = /(^|[^.\w$])import\s*\(/.test(text) ? text.replace(/(^|[^.\w$])import\s*\(/g, (_m, prefix) => `${prefix}__cordisNativeImport(`) : text;
++      (0, eval)(source);
 +    }
 +    registrationTarget = {
 +      mode: "queue",
@@ -32092,6 +32206,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    nextRpcId = 1;
 +    pendingRpcs = /* @__PURE__ */ new Map();
 +    standard = null;
++    standardViewport = null;
 +    standardGeneration = 0;
 +    standardPackages = [];
 +    standardLocale;
@@ -32100,6 +32215,39 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +    nextFetchId = 1;
 +    standardEngineEpoch = 0;
 +    pendingFetches = /* @__PURE__ */ new Map();
++    applyStandardViewport(width, height) {
++      if (!(width > 0) || !(height > 0)) return;
++      const g = globalThis;
++      const previous = this.standardViewport;
++      if (previous !== null && previous.width === width && previous.height === height) return;
++      this.standardViewport = { width, height };
++      g.innerWidth = width;
++      g.innerHeight = height;
++      g.outerWidth = width;
++      g.outerHeight = height;
++      g.visualViewport = {
++        width,
++        height,
++        offsetTop: 0,
++        offsetLeft: 0,
++        pageTop: 0,
++        pageLeft: 0,
++        scale: 1,
++        addEventListener() {
++        },
++        removeEventListener() {
++        }
++      };
++      const documentElement = g.document?.documentElement;
++      if (documentElement !== void 0 && documentElement !== null) {
++        documentElement.clientWidth = width;
++        documentElement.clientHeight = height;
++      }
++      try {
++        this.standard?.refreshSurfaces();
++      } catch {
++      }
++    }
 +    post(message) {
 +      try {
 +        this.callbacks.post?.(message);
@@ -32263,17 +32411,19 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +          this.reportSlotError(surface, error);
 +        }
 +      });
++      this.standard = host;
 +      const result = await host.load(rawGraph);
 +      if (generation !== this.standardGeneration) {
++        if (this.standard === host) this.standard = null;
 +        await host.dispose();
 +        return { ...result, ok: false, stale: true };
 +      }
 +      if (result.ok) {
-+        this.standard = host;
 +        const loaded = { ...result, generation };
 +        this.post({ type: "clientState", status: "active", ...loaded, ...requestId === void 0 ? {} : { requestId }, engineEpoch });
 +        return loaded;
 +      }
++      if (this.standard === host) this.standard = null;
 +      await host.dispose();
 +      const failed = { ...result, generation };
 +      this.post({ type: "clientState", status: "failed", ...failed, ...requestId === void 0 ? {} : { requestId }, engineEpoch });
@@ -32394,6 +32544,7 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +      }
 +      const styleIds = /* @__PURE__ */ new Map();
 +      const styleNodes = /* @__PURE__ */ new Set();
++      const styleStores = /* @__PURE__ */ new WeakMap();
 +      const head = {
 +        append(node) {
 +          return head.appendChild(node);
@@ -32402,7 +32553,13 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +          if (node === null || typeof node !== "object" || node.tagName !== "STYLE") {
 +            throw new Error("cordis-native document stub: only <style> elements can be appended to head");
 +          }
-+          runtime.styles.attach(node);
++          if (node.dataset !== void 0 && (node.dataset.dyn === void 0 || node.dataset.dyn === "")) {
++            const scope = runtime.standard !== null ? STANDARD_STYLE_SCOPE : runtime.target?.pluginId ?? "";
++            if (scope !== "") node.dataset.dyn = scope;
++          }
++          const store = runtime.standard?.styles ?? runtime.styles;
++          styleStores.set(node, store);
++          store.attach(node);
 +          styleNodes.add(node);
 +          if (typeof node.id === "string" && node.id !== "") styleIds.set(node.id, node);
 +          return node;
@@ -32871,18 +33028,35 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +            dataset: {},
 +            textContent: "",
 +            remove() {
-+              runtime.styles.detach(element);
++              styleStores.get(element)?.detach(element);
++              styleStores.delete(element);
 +              styleNodes.delete(element);
 +              if (typeof element.id === "string" && styleIds.get(element.id) === element) styleIds.delete(element.id);
 +            },
 +            setAttribute(name2, value) {
-+              if (String(name2).toLowerCase() === "id") element.id = String(value);
++              const key = String(name2).toLowerCase();
++              if (key === "id") {
++                element.id = String(value);
++                return;
++              }
++              if (key.startsWith("data-")) element.dataset[key.slice(5).replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase())] = String(value);
 +            },
 +            removeAttribute(name2) {
-+              if (String(name2).toLowerCase() === "id") element.id = "";
++              const key = String(name2).toLowerCase();
++              if (key === "id") {
++                element.id = "";
++                return;
++              }
++              if (key.startsWith("data-")) delete element.dataset[key.slice(5).replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase())];
 +            },
 +            getAttribute(name2) {
-+              return String(name2).toLowerCase() === "id" ? element.id : null;
++              const key = String(name2).toLowerCase();
++              if (key === "id") return element.id;
++              if (key.startsWith("data-")) {
++                const prop = key.slice(5).replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase());
++                return prop in element.dataset ? String(element.dataset[prop]) : null;
++              }
++              return null;
 +            }
 +          };
 +          return element;
@@ -33134,6 +33308,9 @@ index 0000000000000000000000000000000000000000..14035ac7d58682893053a48d4d2caad8
 +            break;
 +          case "mount":
 +            this.mount();
++            break;
++          case "standardViewport":
++            this.applyStandardViewport(Number(message.width), Number(message.height));
 +            break;
 +          case "unmount":
 +            this.unmount();
@@ -67494,10 +67671,10 @@ index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c33
 +}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817eb1ee964
+index 0000000000000000000000000000000000000000..098818fb940eaba5efd3a3c34b933d4732a619d3
 --- /dev/null
 +++ b/app/cordis_native/src/renderer.ts
-@@ -0,0 +1,603 @@
+@@ -0,0 +1,650 @@
 +import * as React from 'react'
 +import * as ReactReconcilerNS from 'react-reconciler'
 +import { StyleScopes, checkLayoutStyle, type StyleMap } from './styles.ts'
@@ -67563,7 +67740,7 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +const SVG_PROPS = new Set([
 +  'viewBox', 'xmlns', 'fill', 'fillOpacity', 'fillRule', 'stroke', 'strokeWidth',
 +  'strokeLinecap', 'strokeLinejoin', 'strokeDasharray', 'strokeDashoffset', 'strokeOpacity',
-+  'strokeMiterlimit', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'x2', 'y1', 'y2', 'points',
++  'strokeMiterlimit', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'x2', 'y1', 'y2', 'points',
 +  'offset', 'stopColor', 'stopOpacity', 'gradientUnits', 'gradientTransform', 'patternUnits',
 +  'clipPathUnits', 'transform', 'opacity', 'clipPath', 'mask', 'preserveAspectRatio',
 +  'fontSize', 'fontWeight', 'fontFamily', 'textAnchor', 'dominantBaseline', 'dx', 'dy',
@@ -67700,6 +67877,7 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +  private createdThisBatch = new Set<number>()
 +  private revision = 0
 +  private readonly nodes = new Map<number, NativeNode>()
++  private readonly inlineStyles = new Map<number, { dataset: Record<string, string>; textContent: string; remove(): void }>()
 +  private lastStyleVersion = -1
 +
 +  constructor(
@@ -67761,7 +67939,49 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +    const index = parent.children.indexOf(child)
 +    if (index !== -1) parent.children.splice(index, 1)
 +    if (child.parent === parent) child.parent = null
++    this.detachInlineStyles(child)
 +    this.emit([6, parent.id, child.id])
++  }
++
++  private detachInlineStyles(node: NativeNode): void {
++    const record = this.inlineStyles.get(node.id)
++    if (record !== undefined) {
++      this.inlineStyles.delete(node.id)
++      this.styles?.detach(record)
++    }
++    if (node.kind !== 'text') {
++      for (const child of node.children) this.detachInlineStyles(child)
++    }
++  }
++
++  private inlineCssText(rawProps: Record<string, unknown>): string {
++    const parts: string[] = []
++    const visit = (value: unknown): void => {
++      if (typeof value === 'string') parts.push(value)
++      else if (typeof value === 'number') parts.push(String(value))
++      else if (Array.isArray(value)) for (const item of value) visit(item)
++    }
++    visit(rawProps?.children)
++    const html = rawProps?.dangerouslySetInnerHTML
++    if (parts.length === 0 && html !== null && typeof html === 'object' && typeof (html as any).__html === 'string') {
++      parts.push((html as any).__html as string)
++    }
++    return parts.join('')
++  }
++
++  private syncInlineStyle(nodeId: number, rawProps: Record<string, unknown>): void {
++    const previous = this.inlineStyles.get(nodeId)
++    if (previous !== undefined) {
++      this.inlineStyles.delete(nodeId)
++      this.styles?.detach(previous)
++    }
++    const scope = this.styleScope()
++    if (this.styles === undefined || scope === null || scope === '') return
++    const css = this.inlineCssText(rawProps)
++    if (css.trim() === '') return
++    const record = { dataset: { dyn: scope }, textContent: css, remove() {} }
++    this.styles.attach(record)
++    this.inlineStyles.set(nodeId, record)
 +  }
 +
 +  private hiddenElementProps(rawProps: Record<string, unknown>): Record<string, unknown> {
@@ -67775,7 +67995,9 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +
 +  createElement(type: string, rawProps: Record<string, unknown>): ElementNode {
 +    if (type === 'style' || type === 'iframe') {
-+      return this.createElement('div', this.hiddenElementProps(rawProps))
++      const node = this.createElement('div', this.hiddenElementProps(rawProps))
++      if (type === 'style') this.syncInlineStyle(node.id, rawProps)
++      return node
 +    }
 +    if (!SUPPORTED_TAGS.has(type)) {
 +      throw new Error(`cordis-native: unsupported element <${type}>`)
@@ -67835,6 +68057,7 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +    node.rawProps = { ...source }
 +    const changed = JSON.stringify(props) !== JSON.stringify(node.props)
 +    node.props = props
++    if (elementType === 'style') this.syncInlineStyle(node.id, rawProps)
 +    if (changed) this.emit([3, node.id, props])
 +  }
 +
@@ -67863,6 +68086,7 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +
 +  detachDeleted(node: NativeNode): void {
 +    this.detach(node)
++    this.detachInlineStyles(node)
 +    this.nodes.delete(node.id)
 +    this.emit([7, node.id])
 +  }
@@ -68103,10 +68327,10 @@ index 0000000000000000000000000000000000000000..03cafd2a20cd08f9bdda2524c293e817
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede249178807e
+index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be47be5a720
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1454 @@
+@@ -0,0 +1,1507 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -68130,7 +68354,7 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +  type ReactNativeRoot,
 +  type RendererHooks,
 +} from './renderer.ts'
-+import { StyleScopes } from './styles.ts'
++import { STANDARD_STYLE_SCOPE, StyleScopes } from './styles.ts'
 +import { StandardClientHost, type StandardClientResult } from './standard.ts'
 +
 +export interface ViewTarget {
@@ -68324,6 +68548,7 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +  private nextRpcId = 1
 +  private readonly pendingRpcs = new Map<number, (answer: RpcAnswer) => void>()
 +  private standard: StandardClientHost | null = null
++  private standardViewport: { width: number; height: number } | null = null
 +  private standardGeneration = 0
 +  private standardPackages: string[] = []
 +  private standardLocale: string | undefined
@@ -68340,6 +68565,35 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +  constructor(private readonly callbacks: RuntimeCallbacks = {}) {
 +    this.ctx = new Context()
 +    this.installGlobals()
++  }
++
++  private applyStandardViewport(width: number, height: number): void {
++    if (!(width > 0) || !(height > 0)) return
++    const g = globalThis as any
++    const previous = this.standardViewport
++    if (previous !== null && previous.width === width && previous.height === height) return
++    this.standardViewport = { width, height }
++    g.innerWidth = width
++    g.innerHeight = height
++    g.outerWidth = width
++    g.outerHeight = height
++    g.visualViewport = {
++      width,
++      height,
++      offsetTop: 0,
++      offsetLeft: 0,
++      pageTop: 0,
++      pageLeft: 0,
++      scale: 1,
++      addEventListener() {},
++      removeEventListener() {},
++    }
++    const documentElement = g.document?.documentElement
++    if (documentElement !== undefined && documentElement !== null) {
++      documentElement.clientWidth = width
++      documentElement.clientHeight = height
++    }
++    try { this.standard?.refreshSurfaces() } catch { /* the next render uses the new viewport */ }
 +  }
 +
 +  private post(message: OutgoingMessage): void {
@@ -68519,17 +68773,19 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +        this.reportSlotError(surface, error)
 +      },
 +    })
++    this.standard = host
 +    const result = await host.load(rawGraph)
 +    if (generation !== this.standardGeneration) {
++      if (this.standard === host) this.standard = null
 +      await host.dispose()
 +      return { ...result, ok: false, stale: true }
 +    }
 +    if (result.ok) {
-+      this.standard = host
 +      const loaded = { ...result, generation }
 +      this.post({ type: 'clientState', status: 'active', ...loaded, ...(requestId === undefined ? {} : { requestId }), engineEpoch })
 +      return loaded
 +    }
++    if (this.standard === host) this.standard = null
 +    await host.dispose()
 +    const failed = { ...result, generation }
 +    this.post({ type: 'clientState', status: 'failed', ...failed, ...(requestId === undefined ? {} : { requestId }), engineEpoch })
@@ -68653,6 +68909,7 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +    }
 +    const styleIds = new Map<string, any>()
 +    const styleNodes = new Set<any>()
++    const styleStores = new WeakMap<object, StyleScopes>()
 +    const head = {
 +      append(node: any) {
 +        return head.appendChild(node)
@@ -68661,7 +68918,13 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +        if (node === null || typeof node !== 'object' || node.tagName !== 'STYLE') {
 +          throw new Error('cordis-native document stub: only <style> elements can be appended to head')
 +        }
-+        runtime.styles.attach(node)
++        if (node.dataset !== undefined && (node.dataset.dyn === undefined || node.dataset.dyn === '')) {
++          const scope = runtime.standard !== null ? STANDARD_STYLE_SCOPE : (runtime.target?.pluginId ?? '')
++          if (scope !== '') node.dataset.dyn = scope
++        }
++        const store = runtime.standard?.styles ?? runtime.styles
++        styleStores.set(node, store)
++        store.attach(node)
 +        styleNodes.add(node)
 +        if (typeof node.id === 'string' && node.id !== '') styleIds.set(node.id, node)
 +        return node
@@ -69040,18 +69303,29 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +          dataset: {} as Record<string, string>,
 +          textContent: '',
 +          remove() {
-+            runtime.styles.detach(element)
++            styleStores.get(element)?.detach(element)
++            styleStores.delete(element)
 +            styleNodes.delete(element)
 +            if (typeof element.id === 'string' && styleIds.get(element.id) === element) styleIds.delete(element.id)
 +          },
 +          setAttribute(name: string, value: unknown) {
-+            if (String(name).toLowerCase() === 'id') element.id = String(value)
++            const key = String(name).toLowerCase()
++            if (key === 'id') { element.id = String(value); return }
++            if (key.startsWith('data-')) element.dataset[key.slice(5).replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())] = String(value)
 +          },
 +          removeAttribute(name: string) {
-+            if (String(name).toLowerCase() === 'id') element.id = ''
++            const key = String(name).toLowerCase()
++            if (key === 'id') { element.id = ''; return }
++            if (key.startsWith('data-')) delete element.dataset[key.slice(5).replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())]
 +          },
 +          getAttribute(name: string) {
-+            return String(name).toLowerCase() === 'id' ? element.id : null
++            const key = String(name).toLowerCase()
++            if (key === 'id') return element.id
++            if (key.startsWith('data-')) {
++              const prop = key.slice(5).replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())
++              return prop in element.dataset ? String(element.dataset[prop]) : null
++            }
++            return null
 +          },
 +        }
 +        return element
@@ -69319,6 +69593,9 @@ index 0000000000000000000000000000000000000000..a1fe1a7ca5fb6cc8ca2cd437953ede24
 +        case 'mount':
 +          this.mount()
 +          break
++        case 'standardViewport':
++          this.applyStandardViewport(Number(message.width), Number(message.height))
++          break
 +        case 'unmount':
 +          this.unmount()
 +          break
@@ -69574,10 +69851,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4d68c627b
+index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd74879454261473151ec6
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1302 @@
+@@ -0,0 +1,1358 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -69606,10 +69883,9 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +} from './renderer.ts'
 +import * as ClientStore from '@deepseek-ai/dsh-client-store'
 +import { StandardModuleStyles } from './module-styles.ts'
-+import { StyleScopes } from './styles.ts'
++import { STANDARD_STYLE_SCOPE, StyleScopes } from './styles.ts'
 +
 +const MODULES_ID = '@deepseek-ai/dsh-client-modules'
-+const STANDARD_STYLE_SCOPE = '@dsh-geek/standard-modules'
 +const RUNTIME_MODULES = ['@deepseek-ai/dsh-client-ui-primitives'] as const
 +
 +interface NativeSnapshotStore<T> {
@@ -70370,7 +70646,7 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +  private modules: ClientModuleSystem | undefined
 +  private locale: NativeLocaleService | undefined
 +  private services: ReturnType<typeof createNativeServices> | undefined
-+  private readonly styles = new StyleScopes()
++  readonly styles = new StyleScopes()
 +  private moduleStyles: StandardModuleStyles | undefined
 +  private readonly surfaceRoots = new Map<string, {
 +    slot: string
@@ -70450,6 +70726,58 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +    return { graph: raw as WebBootGraph, manifest }
 +  }
 +
++  /**
++   * Dynamic `import()` inside a classic client bundle (for example a plugin's
++   * own Host-served ES module). QuickJS has no module loader callback, so the
++   * bundle source is rewritten to call this Host-fetching shim; simple ESM
++   * modules without imports are evaluated in the bundle realm.
++   */
++  private async importDynamicModule(specifier: string): Promise<Record<string, unknown>> {
++    const url = String(specifier ?? '').trim()
++    if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\') || url.includes('#')) {
++      throw new Error(`dynamic import: only root-relative Host routes are supported (${JSON.stringify(url)})`)
++    }
++    const response = await (globalThis as any).fetch(url, { cache: 'no-store' })
++    if (!response?.ok) throw new Error(`dynamic import: ${url} answered HTTP ${response?.status ?? 0}`)
++    const source = await response.text()
++    const exported = new Map<string, string>()
++    let body = String(source)
++    const add = (name: string, local: string): void => { exported.set(name, local) }
++    body = body.replace(/\bexport\s+(async\s+)?function\s+([A-Za-z_$][\w$]*)/g, (_m: string, asyncKw: string | undefined, name: string) => {
++      add(name, name)
++      return `${asyncKw ?? ''}function ${name}`
++    })
++    body = body.replace(/\bexport\s+class\s+([A-Za-z_$][\w$]*)/g, (_m: string, name: string) => {
++      add(name, name)
++      return `class ${name}`
++    })
++    body = body.replace(/\bexport\s+(const|let|var)\s+([A-Za-z_$][\w$]*)/g, (_m: string, kind: string, name: string) => {
++      add(name, name)
++      return `${kind} ${name}`
++    })
++    body = body.replace(/\bexport\s+default\s+/g, () => {
++      add('default', '__dynamicDefault')
++      return 'const __dynamicDefault = '
++    })
++    body = body.replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, (_m: string, list: string) => {
++      for (const part of list.split(',')) {
++        const text = part.trim()
++        if (text === '') continue
++        const match = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(text)
++        if (match !== null) add(match[2] ?? match[1]!, match[1]!)
++      }
++      return ''
++    })
++    const names = [...exported.entries()].map(([name, local]) => `${JSON.stringify(name)}: ${local}`).join(', ')
++    let factory: (...args: unknown[]) => Record<string, unknown>
++    try {
++      factory = new Function(`${body}\n;return { ${names} };`) as (...args: unknown[]) => Record<string, unknown>
++    } catch (error) {
++      throw new Error(`dynamic import: ${url} is not a supported module: ${error instanceof Error ? error.message : String(error)}`)
++    }
++    return factory()
++  }
++
 +  private async executeBundle(url: string): Promise<void> {
 +    const normalized = normalizeBundleUrl(url)
 +    const generation = this.generation
@@ -70463,10 +70791,15 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +    const global = globalThis as any
 +    global.window = globalThis
 +    global.__ModuleLoader__ = this.registrationTarget
++    global.__cordisNativeImport = (specifier: string) => this.importDynamicModule(specifier)
 +    // The official bundle format is a classic script that calls
 +    // `window.__ModuleLoader__.load({id, factory})`; it is the package's own
-+    // unmodified artifact, fetched from the Host's `/plugins` route.
-+    ;(0, eval)(text)
++    // unmodified artifact, fetched from the Host's `/plugins` route. Rewrite
++    // dynamic import() so a plugin can load its own Host-served ES module.
++    const source = /(^|[^.\w$])import\s*\(/.test(text)
++      ? text.replace(/(^|[^.\w$])import\s*\(/g, (_m: string, prefix: string) => `${prefix}__cordisNativeImport(`)
++      : text
++    ;(0, eval)(source)
 +  }
 +
 +  private registrationTarget: ClientModuleLoaderTarget = {
@@ -70734,7 +71067,7 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +    }
 +  }
 +
-+  private refreshSurfaces(): void {
++  refreshSurfaces(): void {
 +    if (this.disposed || this.slots === undefined) return
 +    for (const [surface, entry] of this.surfaceRoots) {
 +      try {
@@ -70882,10 +71215,10 @@ index 0000000000000000000000000000000000000000..bbd40b318150bd48c4754bbe7784e8c4
 +}
 diff --git a/app/cordis_native/src/styles.ts b/app/cordis_native/src/styles.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c9a3253fcef883c66b21e9a71f980a3f9f52824c
+index 0000000000000000000000000000000000000000..520fabd2ef3cd3cd918605e26334188f32377b39
 --- /dev/null
 +++ b/app/cordis_native/src/styles.ts
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,328 @@
 +export type StyleMap = Record<string, unknown>
 +
 +interface CompiledSelector {
@@ -70951,7 +71284,6 @@ index 0000000000000000000000000000000000000000..c9a3253fcef883c66b21e9a71f980a3f
 +    value = value.replace(/\s*!important\s*$/i, '')
 +    const prop = camelCase(rawProp)
 +    if (IGNORED_STYLE_KEYS.has(prop)) continue
-+    if (value.includes('var(')) continue
 +    out[prop] = value
 +  }
 +  void strict
@@ -71040,6 +71372,8 @@ index 0000000000000000000000000000000000000000..c9a3253fcef883c66b21e9a71f980a3f
 +  }
 +  return { rules, nextOrder: order }
 +}
++
++export const STANDARD_STYLE_SCOPE = '@dsh-geek/standard-modules'
 +
 +/**
 + * Package-scoped stylesheets fed by the official evaluator's `styles.insert`
@@ -71195,6 +71529,7 @@ index 0000000000000000000000000000000000000000..c9a3253fcef883c66b21e9a71f980a3f
 +  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius',
 +  'overflow', 'overflowX', 'overflowY',
 +  'visibility', 'direction',
++  'fill', 'fillOpacity', 'fillRule', 'stroke', 'strokeWidth', 'strokeOpacity', 'strokeLinecap', 'strokeLinejoin', 'strokeDasharray', 'strokeDashoffset',
 +])
 +
 +export function checkLayoutStyle(style: StyleMap): void {
@@ -110070,10 +110405,10 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..a945bf89c68a7cd85c1079460dc102ce8ef53628
+index 0000000000000000000000000000000000000000..9c32cc5ea30803254d30b7d855e18ffa5ff6134a
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1054 @@
+@@ -0,0 +1,1074 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
@@ -110137,6 +110472,8 @@ index 0000000000000000000000000000000000000000..a945bf89c68a7cd85c1079460dc102ce
 +  final _standardSurfaceTrees = <String, CordisNativeTree>{};
 +  final _standardSurfaceErrors = <String, String>{};
 +  final _standardSurfaceSent = <String, int>{};
++  double? _standardViewportWidth;
++  double? _standardViewportHeight;
 +  final _workerExitTimes = <DateTime>[];
 +
 +  /// The legacy un-targeted ops tree (single-target protocol); routed targets
@@ -110259,6 +110596,23 @@ index 0000000000000000000000000000000000000000..a945bf89c68a7cd85c1079460dc102ce
 +      });
 +      if (sent) _standardSurfaceSent[entry.key] = generation;
 +    }
++  }
++
++  /// Tell the standard runtime the size of the overlay viewport so overlay
++  /// plugins can clamp their floating controls to the visible area.
++  void setStandardViewport(double width, double height) {
++    if (_disposed || !(width > 0) || !(height > 0)) return;
++    if (_standardViewportWidth == width && _standardViewportHeight == height) return;
++    _standardViewportWidth = width;
++    _standardViewportHeight = height;
++    _syncStandardViewport();
++  }
++
++  void _syncStandardViewport() {
++    final width = _standardViewportWidth;
++    final height = _standardViewportHeight;
++    if (!_ready || width == null || height == null) return;
++    _send({'type': 'standardViewport', 'width': width, 'height': height});
 +  }
 +
 +  /// Forward one Flutter input event to the React node on [surface].
@@ -110810,6 +111164,7 @@ index 0000000000000000000000000000000000000000..a945bf89c68a7cd85c1079460dc102ce
 +        _unavailable = false;
 +        engineError = null;
 +        _send({'type': 'mount'});
++        _syncStandardViewport();
 +        if (_targetOwners.isNotEmpty) _syncTargets();
 +        notifyListeners();
 +        unawaited(_reconcile());
@@ -111863,10 +112218,10 @@ index 0000000000000000000000000000000000000000..044da98f454cd4493fc2e768c328d1e0
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c561d92540
+index 0000000000000000000000000000000000000000..88b8f4a5c9a825661212f958d814c3d7819d79c3
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,1272 @@
+@@ -0,0 +1,1951 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -111875,6 +112230,8 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +// buttons, text inputs/textarea/checkbox, and the supported inline styles.
 +// Anything outside the whitelist never reaches this file: the JS side throws
 +// while React renders, which surfaces as a render failure (Web fallback).
++
++import 'dart:math' as math;
 +
 +import 'package:flutter/material.dart';
 +
@@ -111911,8 +112268,38 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +          boundedHeight: constraints.hasBoundedHeight,
 +          boundedWidth: constraints.hasBoundedWidth,
 +        );
++        final children = _expandChildren(tree, tree.root);
++        if (constraints.hasBoundedWidth &&
++            constraints.hasBoundedHeight &&
++            children.any(_isPositionedNode)) {
++          final normal = <Widget>[];
++          final stackChildren = <Widget>[];
++          for (final child in children) {
++            if (_isPositionedNode(child)) {
++              final widget = _buildPositionedNode(child, tree, ctx, base, constraints);
++              if (widget != null) stackChildren.add(widget);
++            } else {
++              final widget = _buildNode(child, tree, ctx, base, stretchWidth: true, inHorizontalFlex: false);
++              if (widget != null) normal.add(widget);
++            }
++          }
++          return Stack(
++            clipBehavior: Clip.none,
++            children: [
++              if (normal.isNotEmpty)
++                Positioned.fill(
++                  child: Column(
++                    mainAxisSize: MainAxisSize.min,
++                    crossAxisAlignment: CrossAxisAlignment.stretch,
++                    children: normal,
++                  ),
++                ),
++              ...stackChildren,
++            ],
++          );
++        }
 +        final widgets = <Widget>[];
-+        for (final child in _expandChildren(tree, tree.root)) {
++        for (final child in children) {
 +          final widget = _buildNode(child, tree, ctx, base, stretchWidth: true, inHorizontalFlex: false);
 +          if (widget != null) widgets.add(widget);
 +        }
@@ -111954,6 +112341,77 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +bool _isDisplayNone(CordisNativeNode node) => node.isText ? false : _styleOf(node)['display'] == 'none';
 +
 +bool _isDisplayContents(CordisNativeNode node) => !node.isText && _styleOf(node)['display'] == 'contents';
++
++bool _isPositionedNode(CordisNativeNode node) {
++  if (node.isText) return false;
++  final position = _styleOf(node)['position'];
++  return position == 'fixed' || position == 'absolute';
++}
++
++Object? _insetSide(Map<String, Object?> style, String side) {
++  final direct = style[side];
++  if (direct != null && direct != 'auto') return direct;
++  final inset = style['inset'];
++  if (inset == null) return null;
++  final parts = inset is num ? <String>['$inset'] : '$inset'.trim().split(RegExp(r'\s+'));
++  if (parts.isEmpty || parts.first == 'auto') return null;
++  if (parts.length == 1) return parts[0];
++  if (parts.length == 2) return side == 'top' || side == 'bottom' ? parts[0] : parts[1];
++  if (parts.length == 3) return side == 'top' ? parts[0] : side == 'bottom' ? parts[2] : parts[1];
++  return switch (side) {
++    'top' => parts[0],
++    'right' => parts[1],
++    'bottom' => parts[2],
++    _ => parts[3],
++  };
++}
++
++Widget? _buildPositionedNode(
++  CordisNativeNode node,
++  CordisNativeTree tree,
++  _RenderContext ctx,
++  TextStyle inherited,
++  BoxConstraints constraints,
++) {
++  final style = _styleOf(node);
++  var left = _length(_insetSide(style, 'left'));
++  var top = _length(_insetSide(style, 'top'));
++  var rawRight = _length(_insetSide(style, 'right'));
++  var rawBottom = _length(_insetSide(style, 'bottom'));
++  final width = _length(style['width']);
++  final height = _length(style['height']);
++  if (width != null && constraints.hasBoundedWidth) {
++    final maxOffset = math.max(0.0, constraints.maxWidth - width);
++    if (left != null) left = left.clamp(0.0, maxOffset);
++    if (rawRight != null) rawRight = rawRight.clamp(0.0, maxOffset);
++  }
++  if (height != null && constraints.hasBoundedHeight) {
++    final maxOffset = math.max(0.0, constraints.maxHeight - height - 8);
++    if (top != null) top = top.clamp(0.0, maxOffset);
++    if (rawBottom != null) rawBottom = rawBottom.clamp(0.0, maxOffset);
++  }
++  final child = _buildNode(
++        node,
++        tree,
++        ctx,
++        inherited,
++        stretchWidth: width != null,
++        inHorizontalFlex: false,
++      ) ??
++      const SizedBox.shrink();
++  if (left == null && top == null && rawRight == null && rawBottom == null && width == null && height == null) {
++    return child;
++  }
++  return Positioned(
++    left: left,
++    top: top,
++    right: width != null ? null : rawRight,
++    bottom: height != null ? null : rawBottom,
++    width: width,
++    height: height,
++    child: child,
++  );
++}
 +
 +List<CordisNativeNode> _expandChildren(CordisNativeTree tree, CordisNativeNode parent) {
 +  final out = <CordisNativeNode>[];
@@ -112082,6 +112540,19 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +  final ownText = _applyTextStyle(style, inherited, ctx);
 +  final tag = node.tag ?? 'div';
 +  switch (tag) {
++    case 'svg':
++      return KeyedSubtree(
++        key: ValueKey<int>(node.id),
++        child: _wrapBox(
++              node,
++              style,
++              ctx,
++              child: _buildSvg(node, tree, style, ctx),
++              stretchWidth: stretchWidth,
++              inHorizontalFlex: inHorizontalFlex,
++            ) ??
++            _buildSvg(node, tree, style, ctx),
++      );
 +    case 'button':
 +      return KeyedSubtree(
 +        key: ValueKey<int>(node.id),
@@ -112743,7 +113214,7 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +
 +TextStyle _applyTextStyle(Map<String, Object?> style, TextStyle base, _RenderContext ctx) {
 +  var out = base;
-+  final color = _parseColor(style['color']);
++  final color = _parseColor(style['color'], ctx);
 +  if (color != null) out = out.copyWith(color: color);
 +  final fontSize = _length(style['fontSize']);
 +  if (fontSize != null && fontSize > 0) out = out.copyWith(fontSize: fontSize);
@@ -112777,7 +113248,7 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +    if (decorations.isNotEmpty) {
 +      out = out.copyWith(
 +        decoration: TextDecoration.combine(decorations),
-+        decorationColor: _parseColor(style['textDecorationColor']) ?? out.color,
++        decorationColor: _parseColor(style['textDecorationColor'], ctx) ?? out.color,
 +      );
 +    } else if (parts.contains('none')) {
 +      out = out.copyWith(decoration: TextDecoration.none);
@@ -112787,7 +113258,7 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +}
 +
 +BoxDecoration? _decoration(Map<String, Object?> style, _RenderContext ctx) {
-+  final color = _parseColor(style['backgroundColor']) ?? _parseColor(style['background']);
++  final color = _parseColor(style['backgroundColor'], ctx) ?? _parseColor(style['background'], ctx);
 +  final radius = _borderRadius(style);
 +  final border = _border(style, ctx);
 +  if (color == null && radius == null && border == null) return null;
@@ -112811,14 +113282,14 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +          lineStyle = token;
 +          continue;
 +        }
-+        final parsed = _parseColor(token);
++        final parsed = _parseColor(token, ctx);
 +        if (parsed != null) color = parsed;
 +      }
 +    }
 +    width ??= _length(style[widthKey]);
 +    final styleToken = style[styleKey];
 +    if (styleToken is String) lineStyle ??= styleToken;
-+    color ??= _parseColor(style[colorKey]);
++    color ??= _parseColor(style[colorKey], ctx);
 +    if (width == null && lineStyle == null && color == null) return null;
 +    if (lineStyle == 'none' || width == 0) return BorderSide.none;
 +    return BorderSide(width: width ?? 1, color: color ?? ctx.theme.colorScheme.outlineVariant);
@@ -112997,14 +113468,76 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +  return null;
 +}
 +
-+Color? _parseColor(Object? raw) {
++Color? _parseDswColorToken(String token, _RenderContext? ctx) {
++  if (ctx == null) return null;
++  final cs = ctx.theme.colorScheme;
++  final colors = ctx.colors;
++  return switch (token) {
++    '--dsw-alias-label-primary' => cs.onSurface,
++    '--dsw-alias-label-secondary' => cs.onSurfaceVariant,
++    '--dsw-alias-label-tertiary' => colors.textTertiary,
++    '--dsw-alias-label-quaternary' => colors.textTertiary,
++    '--dsw-alias-label-caption' => colors.textTertiary,
++    '--dsw-alias-label-disabled' => colors.textDisabled,
++    '--dsw-alias-label-dimmed' => colors.textDisabled,
++    '--dsw-alias-label-error' => cs.error,
++    '--dsw-alias-label-warning' => colors.warning,
++    '--dsw-alias-label-success' => colors.success,
++    '--dsw-alias-label-danger' => colors.danger,
++    '--dsw-alias-text-primary' => cs.onSurface,
++    '--dsw-alias-bg-base' => cs.surface,
++    '--dsw-alias-bg-layer-1' => cs.surfaceContainerLow,
++    '--dsw-alias-bg-layer-2' => cs.surfaceContainerHigh,
++    '--dsw-alias-bg-l1' => cs.surfaceContainerLow,
++    '--dsw-alias-bg-overlay' => cs.surfaceContainerHigh,
++    '--dsw-alias-bg-elevated' => cs.surfaceContainerHigh,
++    '--dsw-alias-bg-skeleton' => cs.surfaceContainerHighest,
++    '--dsw-alias-surface-raised' => cs.surfaceContainerHigh,
++    '--dsw-alias-settings-card-fill' => cs.surfaceContainerLow,
++    '--dsw-specific-sidebar-fill' => cs.surfaceContainerLow,
++    '--dsw-specific-menu' => cs.surfaceContainerHigh,
++    '--dsw-specific-input-major' => cs.surfaceContainerLow,
++    '--dsw-alias-border-l1' => cs.outlineVariant,
++    '--dsw-alias-border-l2' => cs.outlineVariant,
++    '--dsw-alias-border-l3' => cs.outline,
++    '--dsw-alias-border-l4' => cs.outline,
++    '--dsw-alias-line-default' => cs.outlineVariant,
++    '--dsw-alias-brand-primary' => cs.primary,
++    '--dsw-alias-button-primary-fill' => cs.primary,
++    '--dsw-alias-label-primary-foreground' => cs.onPrimary,
++    '--dsw-alias-state-success-primary' => colors.success,
++    '--dsw-alias-state-success-secondary' => colors.success,
++    '--dsw-alias-state-success-tertiary' => colors.successContainer,
++    '--dsw-alias-state-warn-primary' => colors.warning,
++    '--dsw-alias-state-warn-secondary' => colors.warning,
++    '--dsw-alias-state-warn-tertiary' => colors.warningContainer,
++    '--dsw-alias-state-warn-label' => colors.warning,
++    '--dsw-alias-warning' => colors.warning,
++    '--dsw-alias-state-error-primary' => colors.danger,
++    '--dsw-alias-state-idle-primary' => colors.textTertiary,
++    '--dsw-alias-state-info-primary' => colors.info,
++    '--dsw-alias-state-business-primary' => cs.primary,
++    '--dsw-alias-state-business-tertiary' => cs.primaryContainer,
++    '--dsw-alias-interactive-bg-hover' => cs.surfaceContainerHighest,
++    '--dsw-alias-markdown-code-block' => colors.codeWellBg,
++    '--dsw-alias-file-diff-deleted-bg' => colors.diffDelBg,
++    '--chat-accent' => cs.primary,
++    '--chat-border' => cs.outlineVariant,
++    _ => null,
++  };
++}
++
++Color? _parseColor(Object? raw, [_RenderContext? ctx]) {
 +  if (raw is! String) return null;
 +  final text = raw.trim().toLowerCase();
 +  if (text.isEmpty || text == 'transparent') return text == 'transparent' ? const Color(0x00000000) : null;
 +  if (text.startsWith('var(') && text.endsWith(')')) {
 +    final body = text.substring(4, text.length - 1);
 +    final comma = body.indexOf(',');
-+    if (comma != -1) return _parseColor(body.substring(comma + 1).trim());
++    final token = (comma == -1 ? body : body.substring(0, comma)).trim();
++    final resolved = _parseDswColorToken(token, ctx);
++    if (resolved != null) return resolved;
++    if (comma != -1) return _parseColor(body.substring(comma + 1).trim(), ctx);
 +    return null;
 +  }
 +  if (text.startsWith('#')) {
@@ -113139,6 +113672,507 @@ index 0000000000000000000000000000000000000000..a9e70e1df5623f19f5eef5aba72c44c5
 +  'flex-end' || 'end' => WrapCrossAlignment.end,
 +  _ => WrapCrossAlignment.start,
 +};
++
++
++// ---------------------------------------------------------------- SVG
++
++Widget _buildSvg(CordisNativeNode node, CordisNativeTree tree, Map<String, Object?> style, _RenderContext ctx) {
++  final props = node.props;
++  final rawWidth = _length(props['width']) ?? _length(style['width']);
++  final rawHeight = _length(props['height']) ?? _length(style['height']);
++  final viewBoxRaw = props['viewBox'] ?? props['viewbox'];
++  List<double>? viewBox;
++  if (viewBoxRaw is String) {
++    final parts = viewBoxRaw.trim().split(RegExp(r'[\s,]+')).map(double.tryParse).toList();
++    if (parts.length == 4 && parts.every((p) => p != null)) viewBox = parts.cast<double>();
++  }
++  final width = rawWidth ?? (viewBox != null ? viewBox[2] : 24);
++  final height = rawHeight ?? (viewBox != null ? viewBox[3] : 24);
++  if (width <= 0 || height <= 0) return const SizedBox.shrink();
++  return SizedBox(
++    width: width,
++    height: height,
++    child: CustomPaint(
++      size: Size(width, height),
++      painter: _SvgPainter(tree: tree, root: node, ctx: ctx, viewBox: viewBox),
++    ),
++  );
++}
++
++class _SvgInherited {
++  const _SvgInherited({
++    this.fill,
++    this.stroke,
++    this.strokeWidth,
++    this.opacity,
++    this.fillOpacity,
++    this.strokeOpacity,
++    this.linecap,
++    this.linejoin,
++    this.color,
++    this.fontSize,
++    this.fontWeight,
++    this.fontFamily,
++    this.textAnchor,
++    this.baseline,
++  });
++
++  final Object? fill;
++  final Object? stroke;
++  final double? strokeWidth;
++  final double? opacity;
++  final double? fillOpacity;
++  final double? strokeOpacity;
++  final Object? linecap;
++  final Object? linejoin;
++  final Color? color;
++  final double? fontSize;
++  final Object? fontWeight;
++  final Object? fontFamily;
++  final Object? textAnchor;
++  final Object? baseline;
++
++  _SvgInherited merge(Map<String, Object?> attrs) => _SvgInherited(
++    fill: attrs.containsKey('fill') ? attrs['fill'] : fill,
++    stroke: attrs.containsKey('stroke') ? attrs['stroke'] : stroke,
++    strokeWidth: _length(attrs['strokeWidth'] ?? attrs['stroke-width']) ?? strokeWidth,
++    opacity: _double(attrs['opacity']) ?? opacity,
++    fillOpacity: _double(attrs['fillOpacity'] ?? attrs['fill-opacity']) ?? fillOpacity,
++    strokeOpacity: _double(attrs['strokeOpacity'] ?? attrs['stroke-opacity']) ?? strokeOpacity,
++    linecap: attrs['strokeLinecap'] ?? attrs['stroke-linecap'] ?? linecap,
++    linejoin: attrs['strokeLinejoin'] ?? attrs['stroke-linejoin'] ?? linejoin,
++    color: _parseSvgColor(attrs['color'], null) ?? color,
++    fontSize: _length(attrs['fontSize'] ?? attrs['font-size']) ?? fontSize,
++    fontWeight: attrs['fontWeight'] ?? attrs['font-weight'] ?? fontWeight,
++    fontFamily: attrs['fontFamily'] ?? attrs['font-family'] ?? fontFamily,
++    textAnchor: attrs['textAnchor'] ?? attrs['text-anchor'] ?? textAnchor,
++    baseline: attrs['dominantBaseline'] ?? attrs['dominant-baseline'] ?? baseline,
++  );
++}
++
++Map<String, Object?> _svgAttrs(CordisNativeNode node) {
++  final out = <String, Object?>{...node.props};
++  final style = node.props['style'];
++  if (style is Map) {
++    for (final entry in style.entries) {
++      if (entry.key is String && entry.value != null) out[entry.key as String] = entry.value;
++    }
++  }
++  out.remove('style');
++  out.remove('children');
++  return out;
++}
++
++Color? _parseSvgColor(Object? raw, _RenderContext? ctx) {
++  if (raw is! String) return null;
++  final text = raw.trim();
++  if (text.isEmpty || text == 'none') return null;
++  if (text == 'currentColor' || text == 'currentcolor') {
++    return ctx?.theme.colorScheme.onSurface;
++  }
++  return _parseColor(text, ctx);
++}
++
++class _SvgPainter extends CustomPainter {
++  _SvgPainter({required this.tree, required this.root, required this.ctx, required this.viewBox}) {
++    _collectGradients(root);
++  }
++
++  final CordisNativeTree tree;
++  final CordisNativeNode root;
++  final _RenderContext ctx;
++  final List<double>? viewBox;
++  final Map<String, String> _gradients = {};
++
++  void _collectGradients(CordisNativeNode node) {
++    if (node.isText) return;
++    final tag = (node.tag ?? '').toLowerCase();
++    if (tag == 'lineargradient' || tag == 'radialgradient') {
++      final id = node.props['id'];
++      if (id is String) {
++        String? stopColor;
++        void visit(CordisNativeNode n) {
++          if (n.isText) return;
++          if ((n.tag ?? '').toLowerCase() == 'stop') {
++            final attrs = _svgAttrs(n);
++            final raw = attrs['stopColor'] ?? attrs['stop-color'] ?? attrs['color'];
++            if (raw is String) stopColor ??= raw;
++          }
++          for (final id in n.children) {
++            final child = tree.node(id);
++            if (child != null) visit(child);
++          }
++        }
++        visit(node);
++        if (stopColor != null) _gradients[id] = stopColor!;
++      }
++    }
++    for (final id in node.children) {
++      final child = tree.node(id);
++      if (child != null) _collectGradients(child);
++    }
++  }
++
++  Color? _color(Object? raw, {double? opacity}) {
++    if (raw is! String) return null;
++    var text = raw.trim();
++    if (text.isEmpty || text == 'none') return null;
++    final url = RegExp(r'^url\(#([^)]+)\)$').firstMatch(text);
++    if (url != null) {
++      text = _gradients[url.group(1)!] ?? 'none';
++      if (text == 'none') return null;
++    }
++    if (text == 'currentColor' || text == 'currentcolor') {
++      return ctx.theme.colorScheme.onSurface.withValues(alpha: (opacity ?? 1).clamp(0.0, 1.0));
++    }
++    final color = _parseColor(text, ctx);
++    if (color == null) return null;
++    final o = (opacity ?? 1).clamp(0.0, 1.0);
++    return o < 0.999 ? color.withValues(alpha: color.a * o) : color;
++  }
++
++  @override
++  bool shouldRepaint(covariant _SvgPainter oldDelegate) => true;
++
++  @override
++  void paint(Canvas canvas, Size size) {
++    final vb = viewBox ?? [0.0, 0.0, size.width, size.height];
++    if (vb[2] <= 0 || vb[3] <= 0) return;
++    final scale = math.min(size.width / vb[2], size.height / vb[3]);
++    final dx = (size.width - vb[2] * scale) / 2 - vb[0] * scale;
++    final dy = (size.height - vb[3] * scale) / 2 - vb[1] * scale;
++    canvas.save();
++    canvas.translate(dx, dy);
++    canvas.scale(scale);
++    final base = _SvgInherited(
++      color: ctx.theme.colorScheme.onSurface,
++      fontSize: 14,
++      fill: 'black',
++    ).merge(_svgAttrs(root));
++    for (final id in root.children) {
++      final child = tree.node(id);
++      if (child != null) _paintNode(canvas, child, base, isRootChild: true);
++    }
++    canvas.restore();
++  }
++
++  void _paintNode(Canvas canvas, CordisNativeNode node, _SvgInherited inherited, {bool isRootChild = false}) {
++    if (node.isText) return;
++    final tag = (node.tag ?? '').toLowerCase();
++    if (tag == 'defs' || tag == 'lineargradient' || tag == 'radialgradient' || tag == 'stop' || tag == 'title' || tag == 'desc' || tag == 'clippath' || tag == 'mask') {
++      return;
++    }
++    final attrs = _svgAttrs(node);
++    final next = inherited.merge(attrs);
++    canvas.save();
++    final transform = attrs['transform'];
++    if (transform is String) _applySvgTransform(canvas, transform);
++    if (tag == 'g' || tag == 'a') {
++      for (final id in node.children) {
++        final child = tree.node(id);
++        if (child != null) _paintNode(canvas, child, next);
++      }
++      canvas.restore();
++      return;
++    }
++    if (tag == 'text') {
++      _paintSvgText(canvas, node, attrs, next);
++      canvas.restore();
++      return;
++    }
++    final path = _svgShapePath(tag, attrs);
++    if (path == null) {
++      canvas.restore();
++      return;
++    }
++    final fillRaw = attrs.containsKey('fill') ? attrs['fill'] : next.fill;
++    final strokeRaw = attrs.containsKey('stroke') ? attrs['stroke'] : next.stroke;
++    final fillColor = _color(fillRaw, opacity: next.fillOpacity);
++    if (fillColor != null) {
++      canvas.drawPath(path, Paint()..style = PaintingStyle.fill..color = fillColor);
++    }
++    final strokeColor = _color(strokeRaw, opacity: next.strokeOpacity);
++    final strokeWidth = next.strokeWidth ?? 1.0;
++    if (strokeColor != null && strokeWidth > 0) {
++      var strokePath = path;
++      final dashRaw = attrs['strokeDasharray'] ?? attrs['stroke-dasharray'];
++      if (dashRaw is String && dashRaw.trim().isNotEmpty) {
++        final pattern = dashRaw.split(RegExp(r'[\s,]+')).map(double.tryParse).whereType<double>().toList();
++        if (pattern.isNotEmpty) strokePath = _dashSvgPath(path, pattern);
++      }
++      final linecap = _svgStrokeCap(next.linecap);
++      final linejoin = _svgStrokeJoin(next.linejoin);
++      canvas.drawPath(
++        strokePath,
++        Paint()
++          ..style = PaintingStyle.stroke
++          ..color = strokeColor
++          ..strokeWidth = strokeWidth
++          ..strokeCap = linecap
++          ..strokeJoin = linejoin,
++      );
++    }
++    canvas.restore();
++  }
++
++  void _paintSvgText(Canvas canvas, CordisNativeNode node, Map<String, Object?> attrs, _SvgInherited inherited) {
++    final text = _plainText(tree, node);
++    if (text.isEmpty) return;
++    final fillRaw = attrs.containsKey('fill') ? attrs['fill'] : inherited.fill;
++    final color = _color(fillRaw, opacity: inherited.fillOpacity) ?? ctx.theme.colorScheme.onSurface;
++    final painter = TextPainter(
++      text: TextSpan(
++        text: text,
++        style: TextStyle(
++          fontSize: inherited.fontSize ?? 14,
++          fontWeight: _fontWeight(inherited.fontWeight),
++          color: color,
++        ),
++      ),
++      textDirection: TextDirection.ltr,
++      maxLines: 1,
++    )..layout();
++    var x = _length(attrs['x']) ?? 0;
++    var y = _length(attrs['y']) ?? 0;
++    final anchor = (inherited.textAnchor ?? '').toString();
++    if (anchor == 'middle') {
++      x -= painter.width / 2;
++    } else if (anchor == 'end') {
++      x -= painter.width;
++    }
++    final baseline = (inherited.baseline ?? '').toString();
++    if (baseline == 'central' || baseline == 'middle') {
++      y -= painter.height / 2;
++    } else if (baseline == 'hanging' || baseline == 'text-before-edge') {
++      y += 0;
++    } else {
++      y -= painter.height;
++    }
++    painter.paint(canvas, Offset(x, y));
++  }
++}
++
++StrokeCap _svgStrokeCap(Object? raw) => switch ((raw ?? '').toString()) {
++  'round' => StrokeCap.round,
++  'square' => StrokeCap.square,
++  _ => StrokeCap.butt,
++};
++
++StrokeJoin _svgStrokeJoin(Object? raw) => switch ((raw ?? '').toString()) {
++  'round' => StrokeJoin.round,
++  'bevel' => StrokeJoin.bevel,
++  _ => StrokeJoin.miter,
++};
++
++void _applySvgTransform(Canvas canvas, String raw) {
++  for (final match in RegExp(r'(\w+)\s*\(([^)]*)\)').allMatches(raw)) {
++    final name = match.group(1)!.toLowerCase();
++    final parts = match.group(2)!.trim().split(RegExp(r'[\s,]+')).map(double.tryParse).toList();
++    if (parts.isEmpty || parts.any((p) => p == null)) continue;
++    final v = parts.cast<double>();
++    switch (name) {
++      case 'rotate':
++        final angle = v[0] * math.pi / 180;
++        if (v.length >= 3) {
++          canvas.translate(v[1], v[2]);
++          canvas.rotate(angle);
++          canvas.translate(-v[1], -v[2]);
++        } else {
++          canvas.rotate(angle);
++        }
++      case 'translate':
++        canvas.translate(v[0], v.length > 1 ? v[1] : 0);
++      case 'scale':
++        canvas.scale(v[0], v.length > 1 ? v[1] : v[0]);
++    }
++  }
++}
++
++Path? _svgShapePath(String tag, Map<String, Object?> attrs) {
++  switch (tag) {
++    case 'circle':
++      final cx = _length(attrs['cx']) ?? 0;
++      final cy = _length(attrs['cy']) ?? 0;
++      final r = _length(attrs['r']) ?? 0;
++      if (r <= 0) return null;
++      return Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
++    case 'ellipse':
++      final cx = _length(attrs['cx']) ?? 0;
++      final cy = _length(attrs['cy']) ?? 0;
++      final rx = _length(attrs['rx']) ?? 0;
++      final ry = _length(attrs['ry']) ?? 0;
++      if (rx <= 0 || ry <= 0) return null;
++      return Path()..addOval(Rect.fromCenter(center: Offset(cx, cy), width: rx * 2, height: ry * 2));
++    case 'rect':
++      final x = _length(attrs['x']) ?? 0;
++      final y = _length(attrs['y']) ?? 0;
++      final w = _length(attrs['width']) ?? 0;
++      final h = _length(attrs['height']) ?? 0;
++      if (w <= 0 || h <= 0) return null;
++      final rx = _length(attrs['rx']) ?? 0;
++      final ry = _length(attrs['ry']) ?? rx;
++      final rect = Rect.fromLTWH(x, y, w, h);
++      if (rx <= 0 && ry <= 0) return Path()..addRect(rect);
++      return Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.elliptical(rx, ry)));
++    case 'line':
++      final x1 = _length(attrs['x1']) ?? 0;
++      final y1 = _length(attrs['y1']) ?? 0;
++      final x2 = _length(attrs['x2']) ?? 0;
++      final y2 = _length(attrs['y2']) ?? 0;
++      return Path()..moveTo(x1, y1)..lineTo(x2, y2);
++    case 'polyline' || 'polygon':
++      final raw = attrs['points'];
++      if (raw is! String) return null;
++      final nums = raw.split(RegExp(r'[\s,]+')).map(double.tryParse).whereType<double>().toList();
++      if (nums.length < 4) return null;
++      final path = Path()..moveTo(nums[0], nums[1]);
++      for (var i = 2; i + 1 < nums.length; i += 2) {
++        path.lineTo(nums[i], nums[i + 1]);
++      }
++      if (tag == 'polygon') path.close();
++      return path;
++    case 'path':
++      final raw = attrs['d'];
++      return raw is String ? _parseSvgPath(raw) : null;
++  }
++  return null;
++}
++
++Path _parseSvgPath(String d) {
++  final path = Path();
++  final tokens = RegExp(r'[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?').allMatches(d).map((m) => m.group(0)!).toList();
++  var i = 0;
++  String? command;
++  double cx = 0, cy = 0, sx = 0, sy = 0;
++  double? lastQuadX, lastQuadY, lastCubicX, lastCubicY;
++  String? prevCommand;
++  double nextNum() => i < tokens.length ? (double.tryParse(tokens[i++]) ?? 0) : 0;
++  bool hasNum() => i < tokens.length && double.tryParse(tokens[i]) != null;
++  while (i < tokens.length) {
++    final token = tokens[i];
++    if (RegExp(r'^[a-zA-Z]$').hasMatch(token)) {
++      command = token;
++      i++;
++    } else if (command == null) {
++      i++;
++      continue;
++    }
++    final upper = command.toUpperCase();
++    final relative = command != upper;
++    if (upper == 'Z') {
++      path.close();
++      cx = sx;
++      cy = sy;
++      prevCommand = command;
++      command = null;
++      continue;
++    }
++    if (!hasNum()) {
++      command = null;
++      continue;
++    }
++    switch (upper) {
++      case 'M':
++        var x = nextNum(), y = nextNum();
++        if (relative) { x += cx; y += cy; }
++        path.moveTo(x, y);
++        cx = sx = x; cy = sy = y;
++        lastQuadX = lastQuadY = lastCubicX = lastCubicY = null;
++        command = relative ? 'l' : 'L';
++      case 'L':
++        var x = nextNum(), y = nextNum();
++        if (relative) { x += cx; y += cy; }
++        path.lineTo(x, y);
++        cx = x; cy = y;
++        lastQuadX = lastQuadY = lastCubicX = lastCubicY = null;
++      case 'H':
++        var x = nextNum();
++        if (relative) x += cx;
++        path.lineTo(x, cy);
++        cx = x;
++        lastQuadX = lastQuadY = lastCubicX = lastCubicY = null;
++      case 'V':
++        var y = nextNum();
++        if (relative) y += cy;
++        path.lineTo(cx, y);
++        cy = y;
++        lastQuadX = lastQuadY = lastCubicX = lastCubicY = null;
++      case 'C':
++        var x1 = nextNum(), y1 = nextNum(), x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
++        if (relative) { x1 += cx; y1 += cy; x2 += cx; y2 += cy; x += cx; y += cy; }
++        path.cubicTo(x1, y1, x2, y2, x, y);
++        lastCubicX = x2; lastCubicY = y2;
++        lastQuadX = lastQuadY = null;
++        cx = x; cy = y;
++      case 'S':
++        var x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
++        if (relative) { x2 += cx; y2 += cy; x += cx; y += cy; }
++        final lcx = lastCubicX;
++        final lcy = lastCubicY;
++        final x1 = lcx == null ? cx : 2 * cx - lcx;
++        final y1 = lcy == null ? cy : 2 * cy - lcy;
++        path.cubicTo(x1, y1, x2, y2, x, y);
++        lastCubicX = x2; lastCubicY = y2;
++        lastQuadX = lastQuadY = null;
++        cx = x; cy = y;
++      case 'Q':
++        var x1 = nextNum(), y1 = nextNum(), x = nextNum(), y = nextNum();
++        if (relative) { x1 += cx; y1 += cy; x += cx; y += cy; }
++        path.quadraticBezierTo(x1, y1, x, y);
++        lastQuadX = x1; lastQuadY = y1;
++        lastCubicX = lastCubicY = null;
++        cx = x; cy = y;
++      case 'T':
++        var x = nextNum(), y = nextNum();
++        if (relative) { x += cx; y += cy; }
++        final lqx = lastQuadX;
++        final lqy = lastQuadY;
++        final x1 = lqx == null ? cx : 2 * cx - lqx;
++        final y1 = lqy == null ? cy : 2 * cy - lqy;
++        path.quadraticBezierTo(x1, y1, x, y);
++        lastQuadX = x1; lastQuadY = y1;
++        lastCubicX = lastCubicY = null;
++        cx = x; cy = y;
++      case 'A':
++        nextNum(); nextNum(); nextNum(); nextNum(); nextNum();
++        var x = nextNum(), y = nextNum();
++        if (relative) { x += cx; y += cy; }
++        path.lineTo(x, y);
++        cx = x; cy = y;
++        lastQuadX = lastQuadY = lastCubicX = lastCubicY = null;
++      default:
++        command = null;
++    }
++    if (prevCommand != null && upper == 'M') {
++      // after the first moveto pair, subsequent coordinate pairs are lineto
++    }
++    prevCommand = command;
++  }
++  return path;
++}
++
++Path _dashSvgPath(Path source, List<double> inputPattern) {
++  var pattern = inputPattern.where((v) => v >= 0).toList();
++  if (pattern.isEmpty) return source;
++  if (pattern.length.isOdd) pattern = [...pattern, ...pattern];
++  final total = pattern.fold<double>(0, (a, b) => a + b);
++  if (total <= 0) return source;
++  final out = Path();
++  for (final metric in source.computeMetrics()) {
++    var distance = 0.0;
++    var index = 0;
++    while (distance < metric.length) {
++      final length = pattern[index % pattern.length];
++      if (length > 0) {
++        final end = math.min(distance + length, metric.length);
++        out.addPath(metric.extractPath(distance, end), Offset.zero);
++        distance = end;
++      }
++      index++;
++    }
++  }
++  return out;
++}
 diff --git a/app/lib/plugins/native/native_capabilities.dart b/app/lib/plugins/native/native_capabilities.dart
 index 508def85c4039b105fb20ef53fc4f1e6aa7e6530..e239433fb112ceeb50da53e3eac132b698792e73 100644
 --- a/app/lib/plugins/native/native_capabilities.dart
@@ -159588,10 +160622,10 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +}
 diff --git a/app/lib/ui/plugins/seats/cordis_standard_slot.dart b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c65c4c5b1be93126797908433ef1d828a7bcb73
+index 0000000000000000000000000000000000000000..bb4c67af2e0b751e9d686553d10978a8c49ff396
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
-@@ -0,0 +1,502 @@
+@@ -0,0 +1,516 @@
 +// Native surfaces for the standard client slots (docs/cordis-native-rendering.md
 +// §3.3-§3.4): one official slot is rendered by the isolated Cordis runtime and
 +// committed as HostOps into the shared Flutter node renderer.
@@ -159700,6 +160734,20 @@ index 0000000000000000000000000000000000000000..0c65c4c5b1be93126797908433ef1d82
 +
 +  @override
 +  Widget build(BuildContext context) {
++    if (widget.slot == Slots.shellOverlay) {
++      return LayoutBuilder(
++        builder: (context, constraints) {
++          if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
++            _engine.setStandardViewport(constraints.maxWidth, constraints.maxHeight);
++          }
++          return _buildSlot(context);
++        },
++      );
++    }
++    return _buildSlot(context);
++  }
++
++  Widget _buildSlot(BuildContext context) {
 +    final selection = ref.watch(cordisStandardSelectionProvider);
 +    return ListenableBuilder(
 +      listenable: _engine,

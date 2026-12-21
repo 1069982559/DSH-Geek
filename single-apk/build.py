@@ -262,7 +262,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     host = Path(os.environ['TERMUX_APK']) if 'TERMUX_APK' in os.environ else Path(output('pm', 'path', 'com.termux').removeprefix('package:'))
     check(host, '10b412fa0aca5a4585c367a446f8e63525bdc9a7b8dfce2d3f84c2f148e19e21')
-    check(GEEK, 'ca182aec7765006b8f71afa500d334c87240861164d19582510a04b00936bd05')
+    check(GEEK, 'b1820ad7d5c6c9bbd223e4ef202335173be1e0c6dbde8010fe3c1c3637463319')
     check(ROOT/'seam.tar.gz', '448d9265ef404e224d81c722eeb51d9e0d720373e3ad6251c09738eb726f8928')
     check(ARTIFACTS/'dsh.tgz', 'a0e936e18682e89cadfdd0d031beacd91e412b61f8f0de4adab96bb15f645045')
     check(MERGED, '5260bbc5947513222fa89d5efa7a407a610965215397358a9462f935799b0e10')

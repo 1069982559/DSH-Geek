@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5a7ece463
+index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75f544f3e3
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,23235 @@
+@@ -0,0 +1,23302 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -31234,7 +31234,7 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +    };
 +    return service;
 +  }
-+  function createNativeServices(ctx) {
++  function createNativeServices(ctx, hooks = {}) {
 +    const remoteBundle = createRemoteServices(ctx);
 +    const remote = remoteBundle.remote;
 +    let configForms;
@@ -31273,6 +31273,7 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +    };
 +    const inputStores = /* @__PURE__ */ new Map();
 +    const inputActionSets = /* @__PURE__ */ new Map();
++    const inputSelections = /* @__PURE__ */ new Map();
 +    const inputStateFor = (id) => {
 +      let source = inputStores.get(id);
 +      if (source === void 0) {
@@ -31288,35 +31289,77 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +      }
 +      return source;
 +    };
++    const setInputState = (id, raw) => {
++      const source = inputStateFor(id);
++      const previous = source.getSnapshot();
++      const strings = (value) => Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
++      const draft = typeof raw.draft === "string" ? raw.draft : "";
++      const draftRev = typeof raw.draftRev === "number" && Number.isFinite(raw.draftRev) ? raw.draftRev : Number(previous.draftRev ?? 0);
++      const next = {
++        ...previous,
++        draft,
++        draftRev,
++        phase: typeof raw.phase === "string" && raw.phase !== "" ? raw.phase : "plain",
++        attachmentIds: strings(raw.attachmentIds),
++        occurrences: Array.isArray(raw.occurrences) ? raw.occurrences : [],
++        queue: Array.isArray(raw.queue) ? raw.queue : []
++      };
++      if (raw.claim !== null && typeof raw.claim === "object" && !Array.isArray(raw.claim)) {
++        next.claim = raw.claim;
++      } else {
++        delete next.claim;
++      }
++      const start = typeof raw.selectionStart === "number" && Number.isFinite(raw.selectionStart) ? Math.max(0, Math.min(raw.selectionStart, draft.length)) : draft.length;
++      const endValue = typeof raw.selectionEnd === "number" && Number.isFinite(raw.selectionEnd) ? Math.max(0, Math.min(raw.selectionEnd, draft.length)) : start;
++      const end = Math.max(start, endValue);
++      inputSelections.set(id, { start, end });
++      source.set(next);
++    };
 +    const inputActionsFor = (id) => {
 +      let actions = inputActionSets.get(id);
 +      if (actions === void 0) {
 +        const source = inputStateFor(id);
-+        const replaceDraft = (next) => {
-+          const state = source.getSnapshot();
-+          source.set({ ...state, draft: next, draftRev: Number(state.draftRev ?? 0) + 1 });
++        const emit = (action, args) => {
++          try {
++            hooks.onInputAction?.(id, action, args);
++          } catch {
++          }
 +        };
 +        actions = {
 +          insertQuote: () => false,
 +          captureInsertion: () => {
 +            const state = source.getSnapshot();
 +            const draft = typeof state.draft === "string" ? state.draft : "";
-+            return { start: draft.length, end: draft.length, draftRev: Number(state.draftRev ?? 0) };
++            const selection = inputSelections.get(id);
++            return {
++              start: selection?.start ?? draft.length,
++              end: selection?.end ?? draft.length,
++              draftRev: Number(state.draftRev ?? 0)
++            };
 +          },
 +          insertText: (text, span) => {
 +            const state = source.getSnapshot();
 +            const draft = typeof state.draft === "string" ? state.draft : "";
-+            if (span !== null && typeof span === "object" && typeof span.draftRev === "number" && span.draftRev !== state.draftRev) {
++            const before = Number(state.draftRev ?? 0);
++            if (span !== null && typeof span === "object" && typeof span.draftRev === "number" && span.draftRev !== before) {
 +              return false;
 +            }
 +            const rawStart = Number(span?.start);
 +            const rawEnd = Number(span?.end);
 +            const start = Number.isFinite(rawStart) ? Math.max(0, Math.min(rawStart, draft.length)) : draft.length;
 +            const end = Number.isFinite(rawEnd) ? Math.max(start, Math.min(rawEnd, draft.length)) : start;
-+            replaceDraft(draft.slice(0, start) + String(text ?? "") + draft.slice(end));
++            const inserted = String(text ?? "");
++            source.set({ ...state, draft: draft.slice(0, start) + inserted + draft.slice(end), draftRev: before + 1 });
++            emit("insertText", { text: inserted, start, end, draftRev: before });
 +            return true;
 +          },
-+          setDraft: (text) => replaceDraft(String(text ?? "")),
++          setDraft: (text) => {
++            const next = String(text ?? "");
++            const state = source.getSnapshot();
++            const before = Number(state.draftRev ?? 0);
++            source.set({ ...state, draft: next, draftRev: before + 1 });
++            emit("setDraft", { text: next, draftRev: before });
++          },
 +          persistDraft: () => {
 +          },
 +          addAttachments: () => false,
@@ -31427,6 +31470,7 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +      currentSession,
 +      inputStateFor,
 +      inputActionsFor,
++      setInputState,
 +      connection,
 +      uiSession,
 +      uiConversation,
@@ -32020,7 +32064,11 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +        if (documentElement !== void 0 && documentElement !== null) {
 +          documentElement.lang = String(this.localeName ?? "zh").toLowerCase().startsWith("en") ? "en" : "zh";
 +        }
-+        const services = createNativeServices(ctx);
++        const services = createNativeServices(ctx, {
++          onInputAction: (sessionId, action, args) => {
++            this.hooks.onInputAction?.(sessionId, action, args);
++          }
++        });
 +        this.services = services;
 +        ctx.provide("remote", services.remote);
 +        for (const [name, value] of Object.entries(services.remoteBundle.services)) {
@@ -32179,6 +32227,11 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +    }
 +    snapshotSlots() {
 +      return this.slots === void 0 ? [] : collectSlots(this.slots);
++    }
++    /** Apply the app composer's current draft state for one session. */
++    setInputState(sessionId, state) {
++      if (this.disposed || sessionId === "") return;
++      this.services?.setInputState(sessionId, state);
 +    }
 +    updateSurface(surface, slot, owner, sessionId, entryKey) {
 +      if (this.disposed || this.slots === void 0) {
@@ -32600,6 +32653,10 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +          const next = { ...activeResult, slots };
 +          activeResult = next;
 +          this.post({ type: "clientState", status: "active", ...next, ...requestId === void 0 ? {} : { requestId }, engineEpoch });
++        },
++        onInputAction: (sessionId, action, args) => {
++          if (generation !== this.standardGeneration || this.standard !== host) return;
++          this.post({ type: "inputAction", sessionId, action, args, engineEpoch });
 +        }
 +      });
 +      this.standard = host;
@@ -33604,6 +33661,16 @@ index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5
 +          case "slotRelease":
 +            if (typeof message.surface === "string") this.standard?.unmountSurface(message.surface);
 +            break;
++          case "standardInput": {
++            const sessionId = typeof message.sessionId === "string" ? message.sessionId : "";
++            if (sessionId === "" || this.standard === null) break;
++            try {
++              this.standard.setInputState(sessionId, message);
++            } catch (error) {
++              this.reportSlotError("standardInput:" + sessionId, error);
++            }
++            break;
++          }
 +          case "slotEvent": {
 +            const surface = typeof message.surface === "string" ? message.surface : "";
 +            if (surface === "" || this.standard === null) break;
@@ -68534,10 +68601,10 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..08994e2161079788c88c2cb0377ff262c10f43a9
+index 0000000000000000000000000000000000000000..f26b76fa4b5ef6b142c65d2ade033db9c17e472e
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1526 @@
+@@ -0,0 +1,1541 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -68638,6 +68705,7 @@ index 0000000000000000000000000000000000000000..08994e2161079788c88c2cb0377ff262
 +  }
 +  | { type: 'slotOps'; surface: string; generation: number; engineEpoch: number; revision: number; ops: HostOp[] }
 +  | { type: 'slotError'; surface: string; generation: number; engineEpoch: number; error: { message: string; stack?: string } }
++  | { type: 'inputAction'; sessionId: string; action: string; args: Record<string, unknown>; engineEpoch: number }
 +  | { type: 'openExternal'; url: string }
 +
 +export type RpcAnswer =
@@ -68985,6 +69053,10 @@ index 0000000000000000000000000000000000000000..08994e2161079788c88c2cb0377ff262
 +        const next = { ...activeResult, slots }
 +        activeResult = next
 +        this.post({ type: 'clientState', status: 'active', ...next, ...(requestId === undefined ? {} : { requestId }), engineEpoch })
++      },
++      onInputAction: (sessionId, action, args) => {
++        if (generation !== this.standardGeneration || this.standard !== host) return
++        this.post({ type: 'inputAction', sessionId, action, args, engineEpoch })
 +      },
 +    })
 +    this.standard = host
@@ -69923,6 +69995,16 @@ index 0000000000000000000000000000000000000000..08994e2161079788c88c2cb0377ff262
 +        case 'slotRelease':
 +          if (typeof message.surface === 'string') this.standard?.unmountSurface(message.surface)
 +          break
++        case 'standardInput': {
++          const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
++          if (sessionId === '' || this.standard === null) break
++          try {
++            this.standard.setInputState(sessionId, message)
++          } catch (error) {
++            this.reportSlotError('standardInput:' + sessionId, error)
++          }
++          break
++        }
 +        case 'slotEvent': {
 +          const surface = typeof message.surface === 'string' ? message.surface : ''
 +          if (surface === '' || this.standard === null) break
@@ -70077,10 +70159,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f5701858dffb
+index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c43dee7662
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1536 @@
+@@ -0,0 +1,1597 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -70438,7 +70520,10 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +  return service
 +}
 +
-+function createNativeServices(ctx: Context) {
++function createNativeServices(
++  ctx: Context,
++  hooks: { onInputAction?: (sessionId: string, action: string, args: Record<string, unknown>) => void } = {},
++) {
 +  const remoteBundle = createRemoteServices(ctx)
 +  const remote = remoteBundle.remote
 +  let configForms: ReturnType<typeof createConfigFormsService> | undefined
@@ -70476,6 +70561,7 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +  }
 +  const inputStores = new Map<string, NativeSnapshotStore<Record<string, unknown>>>()
 +  const inputActionSets = new Map<string, Record<string, unknown>>()
++  const inputSelections = new Map<string, { start: number; end: number }>()
 +  const inputStateFor = (id: string): NativeSnapshotStore<Record<string, unknown>> => {
 +    let source = inputStores.get(id)
 +    if (source === undefined) {
@@ -70491,35 +70577,81 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +    }
 +    return source
 +  }
++  const setInputState = (id: string, raw: Record<string, unknown>): void => {
++    const source = inputStateFor(id)
++    const previous = source.getSnapshot()
++    const strings = (value: unknown): string[] =>
++      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
++    const draft = typeof raw.draft === 'string' ? raw.draft : ''
++    const draftRev = typeof raw.draftRev === 'number' && Number.isFinite(raw.draftRev)
++      ? raw.draftRev
++      : Number(previous.draftRev ?? 0)
++    const next: Record<string, unknown> = {
++      ...previous,
++      draft,
++      draftRev,
++      phase: typeof raw.phase === 'string' && raw.phase !== '' ? raw.phase : 'plain',
++      attachmentIds: strings(raw.attachmentIds),
++      occurrences: Array.isArray(raw.occurrences) ? raw.occurrences : [],
++      queue: Array.isArray(raw.queue) ? raw.queue : [],
++    }
++    if (raw.claim !== null && typeof raw.claim === 'object' && !Array.isArray(raw.claim)) {
++      next.claim = raw.claim
++    } else {
++      delete next.claim
++    }
++    const start = typeof raw.selectionStart === 'number' && Number.isFinite(raw.selectionStart)
++      ? Math.max(0, Math.min(raw.selectionStart, draft.length))
++      : draft.length
++    const endValue = typeof raw.selectionEnd === 'number' && Number.isFinite(raw.selectionEnd)
++      ? Math.max(0, Math.min(raw.selectionEnd, draft.length))
++      : start
++    const end = Math.max(start, endValue)
++    inputSelections.set(id, { start, end })
++    source.set(next)
++  }
 +  const inputActionsFor = (id: string): Record<string, unknown> => {
 +    let actions = inputActionSets.get(id)
 +    if (actions === undefined) {
 +      const source = inputStateFor(id)
-+      const replaceDraft = (next: string) => {
-+        const state = source.getSnapshot()
-+        source.set({ ...state, draft: next, draftRev: Number(state.draftRev ?? 0) + 1 })
++      const emit = (action: string, args: Record<string, unknown>) => {
++        try { hooks.onInputAction?.(id, action, args) } catch { /* the host remains authoritative */ }
 +      }
 +      actions = {
 +        insertQuote: () => false,
 +        captureInsertion: () => {
 +          const state = source.getSnapshot()
 +          const draft = typeof state.draft === 'string' ? state.draft : ''
-+          return { start: draft.length, end: draft.length, draftRev: Number(state.draftRev ?? 0) }
++          const selection = inputSelections.get(id)
++          return {
++            start: selection?.start ?? draft.length,
++            end: selection?.end ?? draft.length,
++            draftRev: Number(state.draftRev ?? 0),
++          }
 +        },
 +        insertText: (text: unknown, span: any) => {
 +          const state = source.getSnapshot()
 +          const draft = typeof state.draft === 'string' ? state.draft : ''
-+          if (span !== null && typeof span === 'object' && typeof span.draftRev === 'number' && span.draftRev !== state.draftRev) {
++          const before = Number(state.draftRev ?? 0)
++          if (span !== null && typeof span === 'object' && typeof span.draftRev === 'number' && span.draftRev !== before) {
 +            return false
 +          }
 +          const rawStart = Number(span?.start)
 +          const rawEnd = Number(span?.end)
 +          const start = Number.isFinite(rawStart) ? Math.max(0, Math.min(rawStart, draft.length)) : draft.length
 +          const end = Number.isFinite(rawEnd) ? Math.max(start, Math.min(rawEnd, draft.length)) : start
-+          replaceDraft(draft.slice(0, start) + String(text ?? '') + draft.slice(end))
++          const inserted = String(text ?? '')
++          source.set({ ...state, draft: draft.slice(0, start) + inserted + draft.slice(end), draftRev: before + 1 })
++          emit('insertText', { text: inserted, start, end, draftRev: before })
 +          return true
 +        },
-+        setDraft: (text: unknown) => replaceDraft(String(text ?? '')),
++        setDraft: (text: unknown) => {
++          const next = String(text ?? '')
++          const state = source.getSnapshot()
++          const before = Number(state.draftRev ?? 0)
++          source.set({ ...state, draft: next, draftRev: before + 1 })
++          emit('setDraft', { text: next, draftRev: before })
++        },
 +        persistDraft: () => {},
 +        addAttachments: () => false,
 +        removeAttachment: () => {},
@@ -70610,6 +70742,7 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +    currentSession,
 +    inputStateFor,
 +    inputActionsFor,
++    setInputState,
 +    connection,
 +    uiSession,
 +    uiConversation,
@@ -70676,6 +70809,8 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +  onSlotError?(surface: string, error: unknown): void
 +  /** Slot declarations or occupants changed after the initial load. */
 +  onSlotsChanged?(slots: ClientSlotStateRow[]): void
++  /** A mounted client changed the conversation draft through inputActions. */
++  onInputAction?(sessionId: string, action: string, args: Record<string, unknown>): void
 +}
 +
 +export class NativeLocaleService {
@@ -71287,7 +71422,9 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +      if (documentElement !== undefined && documentElement !== null) {
 +        documentElement.lang = String(this.localeName ?? 'zh').toLowerCase().startsWith('en') ? 'en' : 'zh'
 +      }
-+      const services = createNativeServices(ctx)
++      const services = createNativeServices(ctx, {
++        onInputAction: (sessionId, action, args) => { this.hooks.onInputAction?.(sessionId, action, args) },
++      })
 +      this.services = services
 +      ;(ctx as any).provide('remote', services.remote)
 +      for (const [name, value] of Object.entries(services.remoteBundle.services)) {
@@ -71486,6 +71623,12 @@ index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f570
 +
 +  snapshotSlots(): ClientSlotStateRow[] {
 +    return this.slots === undefined ? [] : collectSlots(this.slots)
++  }
++
++  /** Apply the app composer's current draft state for one session. */
++  setInputState(sessionId: string, state: Record<string, unknown>): void {
++    if (this.disposed || sessionId === '') return
++    this.services?.setInputState(sessionId, state)
 +  }
 +
 +  private updateSurface(
@@ -72939,10 +73082,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7971c9d25926cb21a1243d6bd717b99142598d93
+index 0000000000000000000000000000000000000000..58a7125c60509fde85ff5c5bf2bb4e0b6646f982
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,938 @@
+@@ -0,0 +1,1056 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -73880,6 +74023,124 @@ index 0000000000000000000000000000000000000000..7971c9d25926cb21a1243d6bd717b991
 +  assert.equal(updated.entries.find((e) => e.id === 'test-async-slot-plugin').state, 'active')
 +  assert.equal(asyncRuntime.standard.snapshotSlots().find((s) => s.slot === 'settings.section').occupants.find((o) => o.id === 'late-plugin').order, 19)
 +  await asyncRuntime.dispose()
++}
++
++// Standard composer input bridge: Dart publishes the composer state and
++// mounted client actions round-trip as inputAction messages for the host.
++{
++  const inputGraph = {
++    rev: 'g-input',
++    release: { version: '0.3.0-rc.4', commit: 'input' },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      { id: 'test-input-plugin', url: 'plugins/??test-input-plugin/client.js&rev=in1', rev: 'in1' },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: 'plugins/??test/client.js&rev=inb1',
++        rev: 'inb1',
++        entries: ['test-input-plugin'],
++      },
++    ],
++  }
++  const inputBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-input-plugin',
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx) {
++        function InputProbe(props) {
++          var draft = props.useInput(function (state) { return state.draft })
++          var rev = props.useInput(function (state) { return state.draftRev })
++          var label = draft + '@' + rev
++          return React.createElement('div', null,
++            React.createElement('span', { className: 'draft' }, label),
++            React.createElement('button', {
++              onClick: function () {
++                props.inputActions.insertText('!', { start: draft.length, end: draft.length, draftRev: rev })
++              },
++            }, 'insert'))
++        }
++        ctx.slots.register({ name: 'conversation.input.right', id: 'input-probe', order: 1 }, InputProbe)
++      },
++    }
++  },
++})
++`
++  const inputMessages = []
++  const inputRuntime = await createNativeCordisRuntime({
++    post: (message) => inputMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-input-plugin/client.js&rev=in1') return inputBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const inputLoaded = await inputRuntime.loadStandardClients(inputGraph, ['test-input-plugin'], {
++    locale: 'zh', requestId: 71, engineEpoch: 17,
++  })
++  assert.equal(inputLoaded.ok, true, JSON.stringify(inputLoaded.error))
++  assert.equal(inputMessages.filter((m) => m.type === 'standardInput').length, 0)
++  await inputRuntime.handleMessage({
++    type: 'standardInput', sessionId: 'S9', draft: 'hi', draftRev: 3,
++    phase: 'plain', attachmentIds: [], selectionStart: 2, selectionEnd: 2, engineEpoch: 17,
++  })
++  await inputRuntime.handleMessage({
++    type: 'slotMount', surface: 'input.s9', slot: 'conversation.input.right', owner: {}, sessionId: 'S9',
++  })
++  let buttonId
++  for (let i = 0; i < 400; i++) {
++    const ops = inputMessages.filter((m) => m.type === 'slotOps' && m.surface === 'input.s9').flatMap((m) => m.ops)
++    if (JSON.stringify(ops).includes('hi@3')) {
++      buttonId = ops.find((op) => op[0] === 1 && op[2] === 'button')?.[1]
++      if (buttonId !== undefined) break
++    }
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(buttonId !== undefined, 'input probe renders hosted draft')
++  await inputRuntime.handleMessage({
++    type: 'slotEvent', surface: 'input.s9', nodeId: buttonId, event: 'click', payload: {},
++  })
++  let action
++  for (let i = 0; i < 400; i++) {
++    action = inputMessages.find((m) => m.type === 'inputAction')
++    if (action) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.deepEqual(action, {
++    type: 'inputAction', sessionId: 'S9', action: 'insertText',
++    args: { text: '!', start: 2, end: 2, draftRev: 3 }, engineEpoch: 17,
++  })
++  for (let i = 0; i < 400; i++) {
++    const ops = inputMessages.filter((m) => m.type === 'slotOps' && m.surface === 'input.s9').flatMap((m) => m.ops)
++    if (JSON.stringify(ops).includes('hi!@4')) break
++    if (i === 399) throw new Error('input action did not update local draft state')
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  await inputRuntime.handleMessage({
++    type: 'standardInput', sessionId: 'S9', draft: 'real', draftRev: 8,
++    phase: 'plain', attachmentIds: [], selectionStart: 4, selectionEnd: 4, engineEpoch: 17,
++  })
++  for (let i = 0; i < 400; i++) {
++    const ops = inputMessages.filter((m) => m.type === 'slotOps' && m.surface === 'input.s9').flatMap((m) => m.ops)
++    if (JSON.stringify(ops).includes('real@8')) break
++    if (i === 399) throw new Error('standardInput did not reach hosted hooks')
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  await inputRuntime.dispose()
 +}
 diff --git a/app/integration_test/ios_engine_check.dart b/app/integration_test/ios_engine_check.dart
 index 281c4259e929cbaaa5e3a977518212d049893755..aa485dd10d5ad16c266655039a834ddffda2d8e5 100644
@@ -110883,10 +111144,10 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f061086f5169d
+index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b2db06a38
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1094 @@
+@@ -0,0 +1,1163 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
@@ -110954,6 +111215,8 @@ index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f0610
 +  double? _standardViewportHeight;
 +  final _workerExitTimes = <DateTime>[];
 +  final _externalLinkHandlers = <bool Function(Uri)>[];
++  final _inputActionHandlers = <bool Function(String, String, Map<String, Object?>)>[];
++  final _standardInputs = <String, Map<String, Object?>>{};
 +
 +  /// The legacy un-targeted ops tree (single-target protocol); routed targets
 +  /// live in `_trees` and are read with [treeFor].
@@ -110989,6 +111252,56 @@ index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f0610
 +
 +  void removeExternalLinkHandler(bool Function(Uri) handler) {
 +    _externalLinkHandlers.remove(handler);
++  }
++
++  /// Route one draft edit requested by a mounted standard client to the
++  /// composer that owns [sessionId]. The handler returns true when it applied it.
++  void addInputActionHandler(bool Function(String sessionId, String action, Map<String, Object?> args) handler) {
++    _inputActionHandlers.add(handler);
++  }
++
++  void removeInputActionHandler(bool Function(String sessionId, String action, Map<String, Object?> args) handler) {
++    _inputActionHandlers.remove(handler);
++  }
++
++  /// Publish the app composer's draft for one session to the standard clients.
++  void setStandardInput({
++    required String sessionId,
++    required String draft,
++    required int draftRev,
++    String phase = 'plain',
++    List<String> attachmentIds = const <String>[],
++    int? selectionStart,
++    int? selectionEnd,
++  }) {
++    if (_disposed || sessionId.isEmpty) return;
++    final state = <String, Object?>{
++      'sessionId': sessionId,
++      'draft': draft,
++      'draftRev': draftRev,
++      'phase': phase,
++      'attachmentIds': attachmentIds,
++      'selectionStart': ?selectionStart,
++      'selectionEnd': ?selectionEnd,
++    };
++    _standardInputs[sessionId] = state;
++    if (_ready && standardClientState.active) _sendStandardInput(state);
++  }
++
++  bool _sendStandardInput(Map<String, Object?> state) {
++    if (!_ready || !standardClientState.active) return false;
++    return _send({
++      'type': 'standardInput',
++      ...state,
++      'engineEpoch': _engineEpoch,
++    });
++  }
++
++  void _syncStandardInputs() {
++    if (!_ready || !standardClientState.active) return;
++    for (final state in _standardInputs.values) {
++      _sendStandardInput(state);
++    }
 +  }
 +
 +  /// The engine is up and exchanging messages.
@@ -111657,6 +111970,7 @@ index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f0610
 +        if (_targetOwners.isNotEmpty) _syncTargets();
 +        notifyListeners();
 +        unawaited(_reconcile());
++        _syncStandardInputs();
 +        if (_standardPackages?.isNotEmpty == true) unawaited(_loadStandardClients());
 +      case 'ops':
 +        if (message['ops'] case final List<Object?> ops) {
@@ -111707,6 +112021,21 @@ index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f0610
 +        for (final handler in _externalLinkHandlers.toList()) {
 +          var handled = false;
 +          try { handled = handler(uri); } catch (_) {}
++          if (handled) break;
++        }
++      case 'inputAction':
++        final epoch = message['engineEpoch'];
++        final sessionId = message['sessionId'];
++        final action = message['action'];
++        if (epoch is int && epoch != _engineEpoch) break;
++        if (sessionId is! String || sessionId.isEmpty || action is! String || action.isEmpty) break;
++        final rawArgs = message['args'];
++        final args = rawArgs is Map
++            ? <String, Object?>{for (final entry in rawArgs.entries) '${entry.key}': entry.value}
++            : const <String, Object?>{};
++        for (final handler in _inputActionHandlers.toList()) {
++          var handled = false;
++          try { handled = handler(sessionId, action, args); } catch (_) {}
 +          if (handled) break;
 +        }
 +      case 'error':
@@ -111790,6 +112119,7 @@ index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f0610
 +    if (!next.active || activeGeneration) _clearStandardSurfaces();
 +    _setStandardState(next);
 +    notifyListeners();
++    if (next.active) _syncStandardInputs();
 +    if (activeGeneration) _syncStandardSurfaces();
 +  }
 +
@@ -138026,7 +138356,7 @@ index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac69
          onAllowAll: _allowAll,
          autoAnswered: _autoAnswered,
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
-index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c6c1aa1ff 100644
+index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89aff3e77e 100644
 --- a/app/lib/ui/chat/chat_screen.dart
 +++ b/app/lib/ui/chat/chat_screen.dart
 @@ -56,13 +56,14 @@ import '../../state/notify_state.dart' show isViewedChat, viewedChatProvider;
@@ -138045,18 +138375,20 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
  import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
  import '../../usage/usage_stats.dart';
  import '../common/app_sheet.dart';
-@@ -79,8 +80,10 @@ import '../pets/pet_perch.dart';
+@@ -79,8 +80,12 @@ import '../pets/pet_perch.dart';
  import '../pets/pet_stage.dart';
  import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
  import '../plugins/native/native_composer_bar.dart';
 +import '../../plugins/seams/slot_catalog.dart' show Slots;
  import '../plugins/native/native_taps.dart' show NativeComposerHost, NativeComposerScope, runNativeAction;
  import '../plugins/seats/plugin_overlay_layer.dart';
++import '../../plugins/native/cordis/cordis_native_engine.dart';
 +import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSlot, cordisSessionSurface;
++import '../../state/cordis_native_state.dart' show cordisNativeEngineProvider;
  import '../remote/host_status.dart';
  import '../safe_mode/engine_failure_card.dart';
  import '../safe_mode/safe_mode_banner.dart';
-@@ -89,6 +92,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
+@@ -89,6 +94,7 @@ import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaI
  import '../settings/settings_widgets.dart' show SettingsTile;
  import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
  import '../shell/drawer/folder_sheets.dart';
@@ -138064,7 +138396,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
  import '../theme/app_icons.dart';
  import '../theme/theme.dart';
  import '../wallpaper/wallpaper_backdrop.dart';
-@@ -119,6 +123,7 @@ import 'voice/voice_controller.dart';
+@@ -119,6 +125,7 @@ import 'voice/voice_controller.dart';
  import 'widgets/activity_strip.dart';
  import 'widgets/attachments.dart';
  import 'widgets/notice_row.dart';
@@ -138072,7 +138404,106 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
  import 'widgets/permission_pill.dart';
  import 'widgets/plus_panel.dart';
  import 'widgets/quote_chip.dart';
-@@ -683,7 +688,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -244,6 +251,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+   }
+ 
+   final _input = MentionTextController();
++  late final CordisNativeEngine _cordisEngine;
++  int _cordisInputRevision = 0;
++  String? _cordisInputDraft;
++  String? _cordisInputSignature;
+ 
+   /// The reply streaming in, as its pieces feel (声音与触感).
+   final _texture = StreamTexture();
+@@ -396,6 +407,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+       text: text,
+       selection: TextSelection.collapsed(offset: text.length),
+     );
++    _reportCordisInput();
++  }
++
++  void _reportCordisInput() {
++    final sessionId = ref.read(currentSessionProvider);
++    if (sessionId == null) return;
++    final text = _input.text;
++    final attachmentIds = [for (final attachment in _drafts) 'draft-${attachment.id}'];
++    final signature = '$sessionId\u0000$text\u0000${attachmentIds.join(',')}';
++    if (_cordisInputSignature == signature) return;
++    _cordisInputSignature = signature;
++    if (_cordisInputDraft != text) {
++      _cordisInputDraft = text;
++      _cordisInputRevision++;
++    }
++    final selection = _input.selection;
++    final start = selection.isValid ? selection.start.clamp(0, text.length).toInt() : text.length;
++    final end = selection.isValid ? selection.end.clamp(0, text.length).toInt() : text.length;
++    _cordisEngine.setStandardInput(
++      sessionId: sessionId,
++      draft: text,
++      draftRev: _cordisInputRevision,
++      attachmentIds: attachmentIds,
++      selectionStart: start,
++      selectionEnd: end,
++    );
++  }
++
++  bool _handleCordisInputAction(String sessionId, String action, Map<String, Object?> args) {
++    if (!mounted || ref.read(currentSessionProvider) != sessionId) return false;
++    final expectedRev = args['draftRev'];
++    if (expectedRev is num && expectedRev.toInt() != _cordisInputRevision) return false;
++    final current = _input.text;
++    if (action == 'insertText') {
++      final rawStart = args['start'];
++      final rawEnd = args['end'];
++      final start = rawStart is num ? rawStart.toInt().clamp(0, current.length).toInt() : current.length;
++      final end = rawEnd is num ? rawEnd.toInt().clamp(start, current.length).toInt() : start;
++      final inserted = args['text'] is String ? args['text'] as String : '';
++      final next = current.replaceRange(start, end, inserted);
++      _input.value = TextEditingValue(
++        text: next,
++        selection: TextSelection.collapsed(offset: start + inserted.length),
++      );
++      return true;
++    }
++    if (action == 'setDraft') {
++      final next = args['text'] is String ? args['text'] as String : '';
++      _input.value = TextEditingValue(
++        text: next,
++        selection: TextSelection.collapsed(offset: next.length),
++      );
++      return true;
++    }
++    return false;
+   }
+ 
+   void _reportVoice() => _voiceFlag.set(_voice.active);
+@@ -472,6 +538,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     });
+     _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
+     _voice.addListener(_reportVoice);
++    _cordisEngine = ref.read(cordisNativeEngineProvider);
++    _cordisEngine.addInputActionHandler(_handleCordisInputAction);
+     _draftKey = ref.read(currentSessionProvider) ?? 'new';
+     _draftStore = ref.read(draftStoreProvider.notifier);
+     // Start reading what earlier sessions still owe before the first send.
+@@ -479,6 +547,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     _input.addListener(_updateSlashDraft);
+     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
+     _input.addListener(_saveDraft);
++    _input.addListener(_reportCordisInput);
+     ref.listenManual(currentSessionProvider, (_, next) {
+       // Another conversation: nothing of this one is read aloud any more.
+       ref.read(readAloudProvider.notifier).stop();
+@@ -605,6 +674,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+     _input.removeListener(_updateSlashDraft);
+     _slashDraft.dispose();
+     _input.removeListener(_saveDraft);
++    _input.removeListener(_reportCordisInput);
++    _cordisEngine.removeInputActionHandler(_handleCordisInputAction);
+     _mentions.dispose();
+     _voice.removeListener(_reportVoice);
+     _voice.dispose();
+@@ -683,7 +754,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
        if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
        onCreated?.call(sessionId);
        ref.read(composerQuoteProvider.notifier).move('new', sessionId);
@@ -138081,7 +138512,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
        if (!ownsCreation() || _draftKey != sessionId) return null;
        _draftStore.clear('new');
        if (!setup.isEmpty) {
-@@ -760,7 +765,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -760,7 +831,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if ((typed.isEmpty && drafts.isEmpty) || _creating != null || _syncWait != null) return;
      // Generation mode: an ordinary message whose first line is the
      // parameter header (media-generation §8, revision of 2026-10-28).
@@ -138090,7 +138521,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
      if (generate != null && !_generateReady(generate, typed, drafts)) return;
      final client = ref.read(activeConnectionProvider).value?.client;
      if (client == null) return;
-@@ -958,6 +963,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -958,6 +1029,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
    }
  
@@ -138107,7 +138538,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
    /// 「引用」 on a reply of [sessionId]: the passage above its composer.
    void _quote(String sessionId, String passage) {
      ref.read(composerQuoteProvider.notifier).set(sessionId, passage);
-@@ -975,7 +990,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -975,7 +1056,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // A valid generation request, where this host can generate: its header
      // becomes the mode again, the description (as it was) the text. Anywhere
      // else the whole message stays as it was, header and all (§4.6.6).
@@ -138116,7 +138547,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
        if (GenerateHeader.parse(text) case (:final header, :final description)) {
          _restoreGenerate(header);
          text = description;
-@@ -1186,20 +1201,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1186,20 +1267,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          context,
          files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
          sessionId: ref.read(currentSessionProvider),
@@ -138140,7 +138571,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
            unawaited(runNativeAction(context, ref, choice.action, scope: scope, composer: _nativeHost));
          }
          return;
-@@ -1299,13 +1314,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1299,13 +1380,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
    /// This host can generate now: the plugin runs, its catalogue reads, and a
    /// configured service with its key offers a model (media-generation §4.3).
    bool get _generationOn =>
@@ -138158,7 +138589,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
      if (ref.read(mediaPluginProvider) != MediaPluginState.ready) {
        unawaited(showMediaInstallSheet(context));
        return;
-@@ -1612,7 +1630,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1612,7 +1696,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
      final sessionId = ref.read(currentSessionProvider);
      final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
@@ -138169,7 +138600,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
      // The call stays with the conversation it began in, whatever is opened meanwhile.
      var pinned = sessionId;
      unawaited(
-@@ -1886,7 +1906,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1886,7 +1972,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      }
  
      final title = switch (chat?.title ?? listedTitle) {
@@ -138178,7 +138609,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
        _ => l10n.commonNewChat,
      };
      final approval = chat?.approval;
-@@ -1965,23 +1985,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1965,23 +2051,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          ),
      ];
      // 生成模式: this conversation's, and what the host can do.
@@ -138207,7 +138638,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
          ? null
          : ref.watch(mediaCatalogProvider.select((c) => c.resolve(generate.model, generate.kind)?.model));
      // 引用追问: the passage waiting above this conversation's composer.
-@@ -2001,19 +2023,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2001,19 +2089,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // messages stay in sight above the composer.
      final typing =
          MediaQuery.sizeOf(context).height < WindowClass.compactHeight && MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -138237,7 +138668,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
      final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
  
      Widget backdrop(Widget child) {
-@@ -2066,13 +2088,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2066,13 +2154,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                            ? _reconnect
                                            : null,
                                        onSuggestion: _onSuggestion,
@@ -138269,7 +138700,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                        ),
                                        workspace: workspace != null
                                            ? workspaceTitle(workspace)
-@@ -2093,12 +2126,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2093,12 +2192,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                            )
                          : _ChatTextScale(
                              child: MediaCardActions(
@@ -138286,7 +138717,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                    ? null
                                    : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
                                // Keyed by conversation: opening another one fades it in.
-@@ -2158,7 +2191,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2158,7 +2257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                              ? null
                              : () {
                                  Feel.tick();
@@ -138295,7 +138726,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                },
                          onCall: isChild ? null : _callFromHeader,
                          // The title pill opens the whole session's details (on a
-@@ -2166,17 +2199,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2166,17 +2265,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                          onTitleTap: sessionId == null
                              ? null
                              : () => SessionDetailPage.open(context, sessionId, toggle: true),
@@ -138339,7 +138770,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                ),
                        ),
                      ),
-@@ -2340,7 +2389,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2340,7 +2455,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                    curve: AppMotion.std,
                                    alignment: Alignment.bottomCenter,
                                    child: sessionId != null && !readOnly
@@ -138351,7 +138782,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                        : const SizedBox(width: double.infinity),
                                  ),
                                  SmoothSize(
-@@ -2382,7 +2434,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2382,7 +2500,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                          // It gives the activity strip its place while a reply generates.
                                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
                                        ],
@@ -138360,7 +138791,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                            ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
                                            : null,
                                      ),
-@@ -2417,10 +2469,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2417,10 +2535,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                              style: Theme.of(context).textTheme.titleSmall,
                                            ),
                                            const SizedBox(height: 6),
@@ -138372,7 +138803,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                            const SizedBox(height: 10),
                                            Row(
                                              mainAxisAlignment: MainAxisAlignment.end,
-@@ -2444,6 +2493,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2444,6 +2559,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                        ),
                                      ),
                                    ),
@@ -138391,7 +138822,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                  if (readOnly)
                                    const ReadOnlyBar()
                                  else
-@@ -2493,12 +2554,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2493,12 +2620,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                      hasAttachments: _drafts.isNotEmpty,
                                      leading: AttachButton(onPressed: connected ? _attach : null),
                                      keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
@@ -138460,7 +138891,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                      tray: ComposerTrayStack.maybe(
                                        quote: switch (quote) {
                                          final quote? => QuoteChip(
-@@ -2512,16 +2628,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2512,16 +2694,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                            : ComposerTray(
                                                items: _drafts,
                                                onRemove: _removeDraft,
@@ -138501,7 +138932,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
                                ],
                              ),
                            ),
-@@ -2539,11 +2677,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2539,11 +2743,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      return UiTrace(scope: 'chat', child: screen);
    }
  
@@ -138525,7 +138956,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
      final capsule = generate == null
          ? null
          : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
-@@ -2555,7 +2700,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2555,7 +2766,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      } else if (sessionId != null) {
        final risky = ref.watch(sessionModesProvider(sessionId).select((m) => m.risky ? m.preset : null));
        if (risky != null) {
@@ -138533,7 +138964,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..d91067aeaaf58954dc1e95fa460c190c
          pill = PermissionPill(
            preset: risky,
            compact: capsule != null,
-@@ -2575,7 +2719,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2575,7 +2785,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      );
    }
  
@@ -267752,10 +268183,10 @@ index ffd14658b11a55e1855d7ba1acb660bda9a70048..24582eba27d2ae0d03513c56db3445b4
      await tester.tap(find.text('译成英文'));
 diff --git a/app/test/plugins/native/cordis_native_engine_test.dart b/app/test/plugins/native/cordis_native_engine_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..bd23fc2e77232934be698d31076ef77ed71dc101
+index 0000000000000000000000000000000000000000..e06d439f8f2f16b8dd4af8c507f0178e4237bd70
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_engine_test.dart
-@@ -0,0 +1,519 @@
+@@ -0,0 +1,598 @@
 +import 'dart:convert';
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
@@ -267891,6 +268322,85 @@ index 0000000000000000000000000000000000000000..bd23fc2e77232934be698d31076ef77e
 +    await pumpEventQueue();
 +    expect(seen.last, Uri.parse('https://example.org/'));
 +    expect(seen, hasLength(2));
++  });
++
++  test('publishes composer input and routes inputAction to the active handler', () async {
++    await startReady();
++    final seen = <(String, String, Map<String, Object?>)>[];
++    bool first(String session, String action, Map<String, Object?> args) {
++      seen.add((session, action, args));
++      return true;
++    }
++    bool second(String session, String action, Map<String, Object?> args) {
++      seen.add((session, action, args));
++      return true;
++    }
++    engine.addInputActionHandler(first);
++    engine.addInputActionHandler(second);
++    engine.setStandardInput(
++      sessionId: 'S1',
++      draft: 'hello',
++      draftRev: 4,
++      selectionStart: 2,
++      selectionEnd: 5,
++    );
++    expect(platform.ofType('standardInput'), isEmpty);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 2,
++      'entries': [],
++      'slots': [],
++    });
++    await pumpEventQueue();
++    final published = platform.ofType('standardInput').single;
++    expect(published['sessionId'], 'S1');
++    expect(published['draft'], 'hello');
++    expect(published['draftRev'], 4);
++    expect(published['selectionStart'], 2);
++    expect(published['selectionEnd'], 5);
++    expect(published['engineEpoch'], 1);
++
++    platform.emit({
++      'type': 'inputAction',
++      'sessionId': 'S1',
++      'action': 'insertText',
++      'args': {'text': '!', 'start': 2, 'end': 2, 'draftRev': 4},
++      'engineEpoch': 1,
++    });
++    await pumpEventQueue();
++    expect(seen, hasLength(1));
++    expect(seen.single.$1, 'S1');
++    expect(seen.single.$2, 'insertText');
++    expect(seen.single.$3, {'text': '!', 'start': 2, 'end': 2, 'draftRev': 4});
++
++    platform.emit({
++      'type': 'inputAction',
++      'sessionId': 'S1',
++      'action': 'setDraft',
++      'args': {'text': 'stale'},
++      'engineEpoch': 0,
++    });
++    await pumpEventQueue();
++    expect(seen, hasLength(1));
++
++    engine.removeInputActionHandler(first);
++    platform.emit({
++      'type': 'inputAction',
++      'sessionId': 'S1',
++      'action': 'setDraft',
++      'args': {'text': 'fresh'},
++      'engineEpoch': 1,
++    });
++    await pumpEventQueue();
++    expect(seen, hasLength(2));
++    expect(seen.last.$2, 'setDraft');
++    expect(seen.last.$3, {'text': 'fresh'});
++
++    engine.setStandardInput(sessionId: 'S1', draft: 'bye', draftRev: 5);
++    await pumpEventQueue();
++    expect(platform.ofType('standardInput').last['draft'], 'bye');
 +  });
 +
 +  test('applies ops and ignores unknown messages', () async {

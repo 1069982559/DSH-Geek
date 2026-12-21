@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75f544f3e3
+index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1ccae78dc830
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,23302 @@
+@@ -0,0 +1,23383 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -27677,7 +27677,7 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +  ]);
 +  function checkLayoutStyle(style) {
 +    const display = style.display;
-+    if (typeof display === "string" && !["block", "inline", "inline-block", "inline-flex", "flex", "grid", "inline-grid", "contents", "none"].includes(display)) {
++    if (typeof display === "string" && !["block", "inline", "inline-block", "inline-flex", "flex", "grid", "inline-grid", "contents", "none", "-webkit-box", "-webkit-flex", "-ms-flexbox"].includes(display)) {
 +      throw new Error(`cordis-native: unsupported display "${display}"`);
 +    }
 +    const position = style.position;
@@ -31245,7 +31245,6 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +      order: [],
 +      nodes: { get: () => void 0 }
 +    });
-+    const eventSource = createSnapshotStore2({ entries: [], revision: 0 });
 +    const sessionSources = /* @__PURE__ */ new Map();
 +    const sessionSourceFor = (id) => {
 +      let source = sessionSources.get(id);
@@ -31255,10 +31254,36 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +      }
 +      return source;
 +    };
++    const sessionEventSources = /* @__PURE__ */ new Map();
++    const sessionEventSourceFor = (id) => {
++      let source = sessionEventSources.get(id);
++      if (source === void 0) {
++        source = createSnapshotStore2({ entries: [], revision: 0 });
++        sessionEventSources.set(id, source);
++      }
++      return source;
++    };
++    const setSessionEvents = (id, entries, replace = true, prepend = false) => {
++      if (id === "") return;
++      const source = sessionEventSourceFor(id);
++      const previous = source.getSnapshot();
++      const incoming = Array.isArray(entries) ? entries : [];
++      const revision = Number(previous.revision ?? 0) + 1;
++      if (replace) {
++        source.set({ entries: incoming, revision, change: { kind: "replace", entries: incoming } });
++        return;
++      }
++      const merged = prepend ? [...incoming, ...previous.entries] : [...previous.entries, ...incoming];
++      source.set({
++        entries: merged,
++        revision,
++        change: { kind: prepend ? "prepend" : "append", entries: incoming }
++      });
++    };
 +    const sessions = {
 +      list: sessionList,
 +      get: (id) => sessionList.getSnapshot().byId[id],
-+      binding: (_id) => ({ eventSource })
++      binding: (id) => ({ eventSource: sessionEventSourceFor(id) })
 +    };
 +    const connection = {
 +      state: createSnapshotStore2("connected"),
@@ -31368,12 +31393,43 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +          pruneAttachments: () => {
 +          },
 +          submit: () => {
++            const state = source.getSnapshot();
++            emit("submit", { text: String(state.draft ?? ""), draftRev: Number(state.draftRev ?? 0) });
 +          },
 +          resolveDraftAttachments: () => []
 +        };
 +        inputActionSets.set(id, actions);
 +      }
 +      return actions;
++    };
++    const conversation = {
++      input: {
++        shell: (id) => {
++          const state = inputStateFor(id);
++          const actions = inputActionsFor(id);
++          return {
++            state,
++            get snapshot() {
++              return state.getSnapshot();
++            },
++            actions: {
++              insertText: (text) => {
++                actions.setDraft(text);
++              },
++              setDraft: (text) => {
++                actions.setDraft(text);
++              },
++              submit: () => {
++                actions.submit();
++              },
++              captureInsertion: () => actions.captureInsertion(),
++              insertQuote: (text, summary) => actions.insertQuote(text, summary)
++            },
++            focus: () => {
++            }
++          };
++        }
++      }
 +    };
 +    const uiSession = { current: currentSession };
 +    const uiConversation = {
@@ -31463,10 +31519,12 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +        return configForms;
 +      },
 +      sessions,
++      conversation,
 +      sessionList,
 +      sessionStatus,
 +      chatStore,
 +      sessionSourceFor,
++      setSessionEvents,
 +      currentSession,
 +      inputStateFor,
 +      inputActionsFor,
@@ -31642,6 +31700,8 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +    "conversation.session.header.utilities": { kind: "list", scope: "session" },
 +    "conversation.session.header.actions": { kind: "list", scope: "session" },
 +    "conversation.view": { kind: "list", scope: "session" },
++    "conversation.chat.turnTail": { kind: "list", scope: "session" },
++    "tool.call.toolview": { kind: "keyed", scope: "session" },
 +    "sidebar.footer.action": { kind: "list", scope: "root" },
 +    "sidebar.panellist": { kind: "list", scope: "root" },
 +    "main": { kind: "keyed", scope: "root" },
@@ -32078,6 +32138,7 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +        ;
 +        ctx.provide("configForms", services.getConfigForms());
 +        ctx.provide("sessions", services.sessions);
++        ctx.provide("conversation", services.conversation);
 +        ctx.provide("connection", services.connection);
 +        ctx.provide("uiSession", services.uiSession);
 +        ctx.provide("uiConversation", services.uiConversation);
@@ -32232,6 +32293,11 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +    setInputState(sessionId, state) {
 +      if (this.disposed || sessionId === "") return;
 +      this.services?.setInputState(sessionId, state);
++    }
++    /** Publish durable session log events for one session's client bindings. */
++    setSessionEvents(sessionId, entries, replace = true, prepend = false) {
++      if (this.disposed || sessionId === "") return;
++      this.services?.setSessionEvents(sessionId, entries, replace, prepend);
 +    }
 +    updateSurface(surface, slot, owner, sessionId, entryKey) {
 +      if (this.disposed || this.slots === void 0) {
@@ -33668,6 +33734,21 @@ index 0000000000000000000000000000000000000000..39ba3de2b1c000c7c99f58a4d18ead75
 +              this.standard.setInputState(sessionId, message);
 +            } catch (error) {
 +              this.reportSlotError("standardInput:" + sessionId, error);
++            }
++            break;
++          }
++          case "standardSessionEvents": {
++            const sessionId = typeof message.sessionId === "string" ? message.sessionId : "";
++            if (sessionId === "" || this.standard === null) break;
++            try {
++              this.standard.setSessionEvents(
++                sessionId,
++                Array.isArray(message.entries) ? message.entries : [],
++                message.replace !== false,
++                message.prepend === true
++              );
++            } catch (error) {
++              this.reportSlotError("standardSessionEvents:" + sessionId, error);
 +            }
 +            break;
 +          }
@@ -68601,10 +68682,10 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f26b76fa4b5ef6b142c65d2ade033db9c17e472e
+index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f30352a1f
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1541 @@
+@@ -0,0 +1,1556 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -70005,6 +70086,21 @@ index 0000000000000000000000000000000000000000..f26b76fa4b5ef6b142c65d2ade033db9
 +          }
 +          break
 +        }
++        case 'standardSessionEvents': {
++          const sessionId = typeof message.sessionId === 'string' ? message.sessionId : ''
++          if (sessionId === '' || this.standard === null) break
++          try {
++            this.standard.setSessionEvents(
++              sessionId,
++              Array.isArray(message.entries) ? message.entries as unknown[] : [],
++              message.replace !== false,
++              message.prepend === true,
++            )
++          } catch (error) {
++            this.reportSlotError('standardSessionEvents:' + sessionId, error)
++          }
++          break
++        }
 +        case 'slotEvent': {
 +          const surface = typeof message.surface === 'string' ? message.surface : ''
 +          if (surface === '' || this.standard === null) break
@@ -70159,10 +70255,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c43dee7662
+index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c0380894c5e
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1597 @@
+@@ -0,0 +1,1656 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -70534,7 +70630,6 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +    order: [],
 +    nodes: { get: () => undefined },
 +  })
-+  const eventSource = createSnapshotStore<{ entries: unknown[]; revision: number }>({ entries: [], revision: 0 })
 +  const sessionSources = new Map<string, ReturnType<typeof createSnapshotStore<{ id: string; running: boolean }>>>()
 +  const sessionSourceFor = (id: string) => {
 +    let source = sessionSources.get(id)
@@ -70544,10 +70639,36 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +    }
 +    return source
 +  }
++  const sessionEventSources = new Map<string, NativeSnapshotStore<{ entries: unknown[]; revision: number; change?: { kind: string; entries: unknown[] } }>>()
++  const sessionEventSourceFor = (id: string) => {
++    let source = sessionEventSources.get(id)
++    if (source === undefined) {
++      source = createSnapshotStore({ entries: [], revision: 0 })
++      sessionEventSources.set(id, source)
++    }
++    return source
++  }
++  const setSessionEvents = (id: string, entries: unknown[], replace = true, prepend = false): void => {
++    if (id === '') return
++    const source = sessionEventSourceFor(id)
++    const previous = source.getSnapshot()
++    const incoming = Array.isArray(entries) ? entries : []
++    const revision = Number(previous.revision ?? 0) + 1
++    if (replace) {
++      source.set({ entries: incoming, revision, change: { kind: 'replace', entries: incoming } })
++      return
++    }
++    const merged = prepend ? [...incoming, ...previous.entries] : [...previous.entries, ...incoming]
++    source.set({
++      entries: merged,
++      revision,
++      change: { kind: prepend ? 'prepend' : 'append', entries: incoming },
++    })
++  }
 +  const sessions = {
 +    list: sessionList,
 +    get: (id: string) => sessionList.getSnapshot().byId[id],
-+    binding: (_id: string) => ({ eventSource }),
++    binding: (id: string) => ({ eventSource: sessionEventSourceFor(id) }),
 +  }
 +  const connection = {
 +    state: createSnapshotStore<'connected'>('connected'),
@@ -70656,12 +70777,35 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +        addAttachments: () => false,
 +        removeAttachment: () => {},
 +        pruneAttachments: () => {},
-+        submit: () => {},
++        submit: () => {
++          const state = source.getSnapshot()
++          emit('submit', { text: String(state.draft ?? ''), draftRev: Number(state.draftRev ?? 0) })
++        },
 +        resolveDraftAttachments: () => [],
 +      }
 +      inputActionSets.set(id, actions)
 +    }
 +    return actions
++  }
++  const conversation = {
++    input: {
++      shell: (id: string) => {
++        const state = inputStateFor(id)
++        const actions = inputActionsFor(id)
++        return {
++          state,
++          get snapshot() { return state.getSnapshot() },
++          actions: {
++            insertText: (text: unknown) => { actions.setDraft(text) },
++            setDraft: (text: unknown) => { actions.setDraft(text) },
++            submit: () => { actions.submit() },
++            captureInsertion: () => actions.captureInsertion(),
++            insertQuote: (text: unknown, summary?: unknown) => actions.insertQuote(text, summary),
++          },
++          focus: () => {},
++        }
++      },
++    },
 +  }
 +  const uiSession = { current: currentSession }
 +  const uiConversation = {
@@ -70735,10 +70879,12 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +      return configForms
 +    },
 +    sessions,
++    conversation,
 +    sessionList,
 +    sessionStatus,
 +    chatStore,
 +    sessionSourceFor,
++    setSessionEvents,
 +    currentSession,
 +    inputStateFor,
 +    inputActionsFor,
@@ -70975,6 +71121,8 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +  'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
 +  'conversation.session.header.actions': { kind: 'list', scope: 'session' },
 +  'conversation.view': { kind: 'list', scope: 'session' },
++  'conversation.chat.turnTail': { kind: 'list', scope: 'session' },
++  'tool.call.toolview': { kind: 'keyed', scope: 'session' },
 +  'sidebar.footer.action': { kind: 'list', scope: 'root' },
 +  'sidebar.panellist': { kind: 'list', scope: 'root' },
 +  'main': { kind: 'keyed', scope: 'root' },
@@ -71432,6 +71580,7 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +      }
 +      ;(ctx as any).provide('configForms', services.getConfigForms())
 +      ;(ctx as any).provide('sessions', services.sessions)
++      ;(ctx as any).provide('conversation', services.conversation)
 +      ;(ctx as any).provide('connection', services.connection)
 +      ;(ctx as any).provide('uiSession', services.uiSession)
 +      ;(ctx as any).provide('uiConversation', services.uiConversation)
@@ -71631,6 +71780,12 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +    this.services?.setInputState(sessionId, state)
 +  }
 +
++  /** Publish durable session log events for one session's client bindings. */
++  setSessionEvents(sessionId: string, entries: unknown[], replace = true, prepend = false): void {
++    if (this.disposed || sessionId === '') return
++    this.services?.setSessionEvents(sessionId, entries, replace, prepend)
++  }
++
 +  private updateSurface(
 +    surface: string,
 +    slot: string,
@@ -71762,7 +71917,7 @@ index 0000000000000000000000000000000000000000..c29bac9d580c38ca0a4748596a8d92c4
 +}
 diff --git a/app/cordis_native/src/styles.ts b/app/cordis_native/src/styles.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..520fabd2ef3cd3cd918605e26334188f32377b39
+index 0000000000000000000000000000000000000000..ac65054fe990bba093bf811d4133e90eb325dccc
 --- /dev/null
 +++ b/app/cordis_native/src/styles.ts
 @@ -0,0 +1,328 @@
@@ -72083,7 +72238,7 @@ index 0000000000000000000000000000000000000000..520fabd2ef3cd3cd918605e26334188f
 +  const display = style.display
 +  if (
 +    typeof display === 'string' &&
-+    !['block', 'inline', 'inline-block', 'inline-flex', 'flex', 'grid', 'inline-grid', 'contents', 'none'].includes(display)
++    !['block', 'inline', 'inline-block', 'inline-flex', 'flex', 'grid', 'inline-grid', 'contents', 'none', '-webkit-box', '-webkit-flex', '-ms-flexbox'].includes(display)
 +  ) {
 +    throw new Error(`cordis-native: unsupported display "${display}"`)
 +  }
@@ -73082,10 +73237,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..58a7125c60509fde85ff5c5bf2bb4e0b6646f982
+index 0000000000000000000000000000000000000000..2a1399ca93b93961aacdffde1457945ef112f706
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,1056 @@
+@@ -0,0 +1,1216 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -74141,6 +74296,166 @@ index 0000000000000000000000000000000000000000..58a7125c60509fde85ff5c5bf2bb4e0b
 +    await new Promise((r) => setTimeout(r, 5))
 +  }
 +  await inputRuntime.dispose()
++}
++
++// Standard session events, conversation shell and chat-owned slots: turnTail
++// and keyed tool.call.toolview receive live session data and draft actions.
++{
++  const chatGraph = {
++    rev: 'g-chat-slots',
++    release: { version: '0.3.0-rc.4', commit: 'chat' },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      { id: 'test-chat-slots-plugin', url: 'plugins/??test-chat-slots-plugin/client.js&rev=cs1', rev: 'cs1' },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: 'plugins/??test/client.js&rev=csb1',
++        rev: 'csb1',
++        entries: ['test-chat-slots-plugin'],
++      },
++    ],
++  }
++  const chatBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-chat-slots-plugin',
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots', 'sessions', 'conversation'],
++      apply: function (ctx) {
++        function source(props) {
++          return ctx.sessions.binding(props.sessionId).eventSource
++        }
++        function Tail(props) {
++          var sourceRef = source(props)
++          var countState = React.useState(function () { return sourceRef.getSnapshot().entries.length })
++          var setCount = countState[1]
++          React.useEffect(function () {
++            return sourceRef.subscribe(function () {
++              setCount(sourceRef.getSnapshot().entries.length)
++            })
++          }, [props.sessionId])
++          return React.createElement('div', null,
++            React.createElement('span', { className: 'tail' },
++              'TAIL:' + props.turn + ':' + props.seq + ':' + countState[0]),
++            React.createElement('button', {
++              onClick: function () {
++                var shell = ctx.conversation.input.shell(props.sessionId)
++                shell.actions.setDraft('continue')
++                shell.actions.submit()
++              },
++            }, 'send-tail'))
++        }
++        function Toolview(props) {
++          return React.createElement('div', { className: 'toolview' },
++            'TOOLVIEW:' + props.callId + ':' + props.block.seq + ':' + props.sessionId + ':' + (props.block.meta && props.block.meta.actions ? props.block.meta.actions.length : -1))
++        }
++        ctx.slots.inject('conversation.chat.turnTail', function () {
++          return ctx.slots.register({
++            name: 'conversation.chat.turnTail',
++            id: 'tail',
++            inject: function (sessionId) { return { sessionId } },
++          }, Tail)
++        })
++        ctx.slots.inject('tool.call.toolview', function () {
++          return ctx.slots.register({
++            name: 'tool.call.toolview',
++            key: 'suggest_actions',
++          }, Toolview)
++        })
++      },
++    }
++  },
++})
++`
++  const chatMessages = []
++  const chatRuntime = await createNativeCordisRuntime({
++    post: (message) => chatMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-chat-slots-plugin/client.js&rev=cs1') return chatBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const chatLoaded = await chatRuntime.loadStandardClients(chatGraph, ['test-chat-slots-plugin'], {
++    locale: 'zh', requestId: 81, engineEpoch: 19,
++  })
++  assert.equal(chatLoaded.ok, true, JSON.stringify(chatLoaded.error))
++  const chatOps = (surface) => chatMessages
++    .filter((m) => m.type === 'slotOps' && m.surface === surface).flatMap((m) => m.ops)
++  const waitText = async (surface, text) => {
++    for (let i = 0; i < 400; i++) {
++      const ops = chatOps(surface)
++      if (JSON.stringify(ops).includes(text)) return ops
++      await new Promise((r) => setTimeout(r, 5))
++    }
++    throw new Error('surface ' + surface + ' did not render ' + text + ' OPS=' + JSON.stringify(chatOps(surface)).slice(0, 900))
++  }
++  const event = (seq, type, data) => ({ seq, time: 1760000000000 + seq, type, data })
++  await chatRuntime.handleMessage({
++    type: 'slotMount', surface: 'tail.s1', slot: 'conversation.chat.turnTail',
++    owner: { turn: 1, seq: 99 }, sessionId: 'S10',
++  })
++  await waitText('tail.s1', 'TAIL:1:99:0')
++  await chatRuntime.handleMessage({
++    type: 'standardSessionEvents', sessionId: 'S10', replace: true, prepend: false,
++    entries: [
++      event(10, 'turn/start', { turn: 1 }),
++      event(11, 'assistant/message', { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: 'Run the tests?' }] } }),
++    ],
++    engineEpoch: 19,
++  })
++  await waitText('tail.s1', 'TAIL:1:99:2')
++  await chatRuntime.handleMessage({
++    type: 'standardSessionEvents', sessionId: 'S10', replace: false, prepend: false,
++    entries: [event(12, 'turn/end', { turn: 1, reason: { kind: 'completed' } })],
++    engineEpoch: 19,
++  })
++  await waitText('tail.s1', 'TAIL:1:99:3')
++  await chatRuntime.handleMessage({
++    type: 'standardSessionEvents', sessionId: 'S10', replace: false, prepend: true,
++    entries: [event(9, 'user/message', { role: 'user', content: [{ type: 'text', text: 'continue' }] })],
++    engineEpoch: 19,
++  })
++  const tailOps = await waitText('tail.s1', 'TAIL:1:99:4')
++  const sendId = tailOps.find((op) => op[0] === 1 && op[2] === 'button')?.[1]
++  assert.ok(sendId !== undefined, 'tail action button rendered')
++  await chatRuntime.handleMessage({
++    type: 'slotEvent', surface: 'tail.s1', nodeId: sendId, event: 'click', payload: {},
++  })
++  for (let i = 0; i < 400; i++) {
++    const actions = chatMessages.filter((m) => m.type === 'inputAction' && m.sessionId === 'S10')
++    if (actions.length >= 2) break
++    if (i === 399) throw new Error('conversation shell did not publish setDraft+submit')
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  const chatInputActions = chatMessages.filter((m) => m.type === 'inputAction' && m.sessionId === 'S10')
++  assert.deepEqual(chatInputActions.slice(0, 2).map((m) => [m.action, m.args]), [
++    ['setDraft', { text: 'continue', draftRev: 0 }],
++    ['submit', { text: 'continue', draftRev: 1 }],
++  ])
++  await chatRuntime.handleMessage({
++    type: 'slotMount', surface: 'tool.s1', slot: 'tool.call.toolview',
++    owner: {
++      callId: 'c1', toolName: 'suggest_actions', phase: 'result',
++      block: { kind: 'tool-result', callId: 'c1', name: 'suggest_actions', turn: 1, seq: 42, meta: { actions: [] } },
++    },
++    sessionId: 'S10', entryKey: 'suggest_actions',
++  })
++  await waitText('tool.s1', 'TOOLVIEW:c1:42:S10:0')
++  await chatRuntime.dispose()
 +}
 diff --git a/app/integration_test/ios_engine_check.dart b/app/integration_test/ios_engine_check.dart
 index 281c4259e929cbaaa5e3a977518212d049893755..aa485dd10d5ad16c266655039a834ddffda2d8e5 100644
@@ -111144,10 +111459,10 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b2db06a38
+index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea5699941b2f7
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1163 @@
+@@ -0,0 +1,1232 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
@@ -111217,6 +111532,8 @@ index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b
 +  final _externalLinkHandlers = <bool Function(Uri)>[];
 +  final _inputActionHandlers = <bool Function(String, String, Map<String, Object?>)>[];
 +  final _standardInputs = <String, Map<String, Object?>>{};
++  final _standardSessionEvents = <String, List<Map<String, Object?>>>{};
++  final _standardSessionEventsSynced = <String, int>{};
 +
 +  /// The legacy un-targeted ops tree (single-target protocol); routed targets
 +  /// live in `_trees` and are read with [treeFor].
@@ -111301,6 +111618,69 @@ index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b
 +    if (!_ready || !standardClientState.active) return;
 +    for (final state in _standardInputs.values) {
 +      _sendStandardInput(state);
++    }
++  }
++
++  /// Publish durable session events for one session's standard client
++  /// bindings. Deltas are merged into the cached full log so a runtime
++  /// restart can resend everything from scratch.
++  void setStandardSessionEvents({
++    required String sessionId,
++    required List<Map<String, Object?>> entries,
++    bool replace = true,
++    bool prepend = false,
++  }) {
++    if (_disposed || sessionId.isEmpty) return;
++    final previous = _standardSessionEvents[sessionId] ?? const <Map<String, Object?>>[];
++    _standardSessionEvents[sessionId] = replace
++        ? List<Map<String, Object?>>.of(entries)
++        : List<Map<String, Object?>>.of(prepend ? [...entries, ...previous] : [...previous, ...entries]);
++    if (!_ready || !standardClientState.active) return;
++    final synced = _standardSessionEventsSynced[sessionId] == standardClientState.generation;
++    if (replace || !synced) {
++      _sendStandardSessionEventsFull(sessionId);
++    } else {
++      _sendStandardSessionEventsDelta(sessionId, entries, prepend: prepend);
++    }
++  }
++
++  bool _sendStandardSessionEventsFull(String sessionId) {
++    if (!_ready || !standardClientState.active) return false;
++    final entries = _standardSessionEvents[sessionId] ?? const <Map<String, Object?>>[];
++    final sent = _send({
++      'type': 'standardSessionEvents',
++      'sessionId': sessionId,
++      'entries': entries,
++      'replace': true,
++      'prepend': false,
++      'engineEpoch': _engineEpoch,
++    });
++    if (sent) _standardSessionEventsSynced[sessionId] = standardClientState.generation;
++    return sent;
++  }
++
++  bool _sendStandardSessionEventsDelta(
++    String sessionId,
++    List<Map<String, Object?>> entries, {
++    bool prepend = false,
++  }) {
++    if (!_ready || !standardClientState.active) return false;
++    final sent = _send({
++      'type': 'standardSessionEvents',
++      'sessionId': sessionId,
++      'entries': entries,
++      'replace': false,
++      'prepend': prepend,
++      'engineEpoch': _engineEpoch,
++    });
++    if (!sent) _standardSessionEventsSynced.remove(sessionId);
++    return sent;
++  }
++
++  void _syncStandardSessionEvents() {
++    if (!_ready || !standardClientState.active) return;
++    for (final sessionId in _standardSessionEvents.keys) {
++      _sendStandardSessionEventsFull(sessionId);
 +    }
 +  }
 +
@@ -111971,6 +112351,7 @@ index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b
 +        notifyListeners();
 +        unawaited(_reconcile());
 +        _syncStandardInputs();
++        _syncStandardSessionEvents();
 +        if (_standardPackages?.isNotEmpty == true) unawaited(_loadStandardClients());
 +      case 'ops':
 +        if (message['ops'] case final List<Object?> ops) {
@@ -112119,7 +112500,10 @@ index 0000000000000000000000000000000000000000..8a7e98aefa314f62605d16b90fad9e9b
 +    if (!next.active || activeGeneration) _clearStandardSurfaces();
 +    _setStandardState(next);
 +    notifyListeners();
-+    if (next.active) _syncStandardInputs();
++    if (next.active) {
++      _syncStandardInputs();
++      _syncStandardSessionEvents();
++    }
 +    if (activeGeneration) _syncStandardSurfaces();
 +  }
 +
@@ -113046,7 +113430,7 @@ index 0000000000000000000000000000000000000000..c738b3f81b8196050bf476c7e0e93330
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..f7e9c333a7ee338a2500080b59457abbb45a7abd
+index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa1ecd071f
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 @@ -0,0 +1,1990 @@
@@ -113573,7 +113957,7 @@ index 0000000000000000000000000000000000000000..f7e9c333a7ee338a2500080b59457abb
 +  required bool stretchWidth,
 +}) {
 +  final display = style['display'];
-+  final isFlex = display == 'flex' || display == 'inline-flex';
++  final isFlex = display == 'flex' || display == 'inline-flex' || display == '-webkit-box' || display == '-webkit-flex' || display == '-ms-flexbox';
 +  if (!isFlex) {
 +    final tag = node.tag;
 +    final isList = tag == 'ul' || tag == 'ol';
@@ -115799,7 +116183,7 @@ index 446bbe28b18828eb7912d1bb9c0dce9f56ed26ac..300a99a2887ff2e73042d1df74c738aa
  /// (`islandRouteGuardReportProvider`).
  final seatRouteGuardReportProvider = Provider.family<bool?, HostRef>((ref, host) {
 diff --git a/app/lib/plugins/seams/slot_catalog.dart b/app/lib/plugins/seams/slot_catalog.dart
-index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73863c7f69 100644
+index 04c8a78681dcdbd66c8200766bd06131042634f7..797c6517464c30c5cf0911a981e8572871778883 100644
 --- a/app/lib/plugins/seams/slot_catalog.dart
 +++ b/app/lib/plugins/seams/slot_catalog.dart
 @@ -1,15 +1,14 @@
@@ -115850,15 +116234,19 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    final SeatPolicy policy;
  
    /// A surface of the app's own (not a DSH slot).
-@@ -169,6 +172,7 @@ abstract final class Slots {
+@@ -169,8 +172,11 @@ abstract final class Slots {
    static const inputRight = 'conversation.input.right';
    static const inputOverlay = 'conversation.input.overlay';
    static const composerDock = 'conversation.composer.dock';
 +  static const heroOptions = 'conversation.hero.options';
    static const headerActions = 'conversation.session.header.actions';
    static const headerUtilities = 'conversation.session.header.utilities';
++  static const chatTurnTail = 'conversation.chat.turnTail';
++  static const toolCallToolview = 'tool.call.toolview';
  
-@@ -182,14 +186,20 @@ abstract final class Slots {
+   /// A plugin's View of a conversation, beside Chat and Trajectory.
+   static const conversationView = 'conversation.view';
+@@ -182,14 +188,20 @@ abstract final class Slots {
    static const guideActions = 'sidebar.right.tab.guide.actions';
    static const generalItem = 'settings.general.item';
    static const shellOverlay = 'shell.overlay';
@@ -115881,7 +116269,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    /// a plugin's web part anywhere else is listed under 「网页版界面」 in its
    /// details instead.
    static const seated = {
-@@ -200,9 +210,10 @@ abstract final class Slots {
+@@ -200,9 +212,10 @@ abstract final class Slots {
      main,
      panelList,
      rightPaneTab,
@@ -115893,7 +116281,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
      conversationView,
      sidebarFooter,
      settingsPluginsTab,
-@@ -211,9 +222,9 @@ abstract final class Slots {
+@@ -211,9 +224,9 @@ abstract final class Slots {
    };
  
    /// The chat page's 「插件」 sheet: one panel island of the app's own
@@ -115905,7 +116293,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
  
    /// The slots one chat-page panel island shows stacked (§3).
    static const chatPanel = [
-@@ -227,14 +238,33 @@ abstract final class Slots {
+@@ -227,14 +240,33 @@ abstract final class Slots {
    ];
  }
  
@@ -115942,7 +116330,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'contextMenu.content': SlotInfo('contextMenu.content', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
    'contextMenu.icon': SlotInfo('contextMenu.icon', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
    'conversation.approval.detail': SlotInfo(
-@@ -244,13 +274,24 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -244,13 +276,24 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -115968,7 +116356,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.chat.flow': SlotInfo(
      'conversation.chat.flow',
      SlotKind.single,
-@@ -258,6 +299,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -258,6 +301,12 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -115981,7 +116369,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.chat.message.images': SlotInfo(
      'conversation.chat.message.images',
      SlotKind.single,
-@@ -279,6 +326,11 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -279,6 +328,11 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -115993,7 +116381,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.chat.text-interaction': SlotInfo(
      'conversation.chat.text-interaction',
      SlotKind.keyed,
-@@ -291,6 +343,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -291,6 +345,7 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotScope.session,
      policy: SeatPolicy.message,
    ),
@@ -116001,7 +116389,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.chat.user.before': SlotInfo('conversation.chat.user.before', SlotKind.chain, SlotScope.session),
    'conversation.chat.user.images': SlotInfo(
      'conversation.chat.user.images',
-@@ -329,6 +382,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -329,6 +384,7 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.never,
    ),
    'conversation.hero.brand.mark': SlotInfo('conversation.hero.brand.mark', SlotKind.single, SlotScope.root),
@@ -116009,7 +116397,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.hero.options': SlotInfo('conversation.hero.options', SlotKind.list, SlotScope.session),
    'conversation.hero.workspace': SlotInfo(
      'conversation.hero.workspace',
-@@ -383,6 +437,13 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -383,6 +439,13 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotScope.session,
      policy: SeatPolicy.never,
    ),
@@ -116023,7 +116411,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.input.overlay': SlotInfo(
      'conversation.input.overlay',
      SlotKind.list,
-@@ -396,6 +457,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -396,6 +459,7 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -116031,7 +116419,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.input.plan': SlotInfo(
      'conversation.input.plan',
      SlotKind.single,
-@@ -455,6 +517,51 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -455,6 +519,51 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.root,
    ),
@@ -116083,7 +116471,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'conversation.trajectory.images': SlotInfo(
      'conversation.trajectory.images',
      SlotKind.single,
-@@ -472,6 +579,18 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -472,6 +581,18 @@ const Map<String, SlotInfo> slotCatalog = {
    'conversation.view': SlotInfo('conversation.view', SlotKind.list, SlotScope.session, policy: SeatPolicy.p1ViewPage),
    'deliverables.file.actions': SlotInfo('deliverables.file.actions', SlotKind.list, SlotScope.session),
    'deliverables.review.file.actions': SlotInfo('deliverables.review.file.actions', SlotKind.list, SlotScope.session),
@@ -116102,7 +116490,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'main': SlotInfo('main', SlotKind.keyed, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.p0Page),
    'main.conversation': SlotInfo(
      'main.conversation',
-@@ -504,7 +623,14 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -504,7 +625,14 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.p1MaskedPage,
    ),
    'plugins.item': SlotInfo('plugins.item', SlotKind.list, SlotScope.root),
@@ -116118,7 +116506,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'plugins.tab': SlotInfo('plugins.tab', SlotKind.list, SlotScope.root),
    'rightbar': SlotInfo('rightbar', SlotKind.single, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.never),
    'rightbar.session': SlotInfo(
-@@ -523,6 +649,20 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -523,6 +651,20 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -116139,7 +116527,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'settings.general.item': SlotInfo(
      'settings.general.item',
      SlotKind.list,
-@@ -543,6 +683,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -543,6 +685,12 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -116152,7 +116540,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'settings.models.footer': SlotInfo('settings.models.footer', SlotKind.list, SlotScope.root),
    'settings.models.provider-card': SlotInfo('settings.models.provider-card', SlotKind.keyed, SlotScope.root),
    'settings.models.sign-in': SlotInfo(
-@@ -552,12 +698,18 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -552,12 +700,18 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -116174,7 +116562,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    ),
    'settings.section': SlotInfo('settings.section', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Page),
    'settings.section.icon': SlotInfo('settings.section.icon', SlotKind.list, SlotScope.root),
-@@ -614,6 +766,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -614,6 +768,7 @@ const Map<String, SlotInfo> slotCatalog = {
    ),
    'sidebar.panellist': SlotInfo('sidebar.panellist', SlotKind.list, SlotScope.root, policy: SeatPolicy.p0Entry),
    'sidebar.panellist.actions': SlotInfo('sidebar.panellist.actions', SlotKind.list, SlotScope.root),
@@ -116182,7 +116570,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'sidebar.right.pane.tab': SlotInfo(
      'sidebar.right.pane.tab',
      SlotKind.keyed,
-@@ -633,11 +786,29 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -633,11 +788,29 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.session,
    ),
@@ -116212,7 +116600,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'sidebar.right.tab.document.unpreviewable': SlotInfo(
      'sidebar.right.tab.document.unpreviewable',
      SlotKind.list,
-@@ -648,6 +819,7 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -648,6 +821,7 @@ const Map<String, SlotInfo> slotCatalog = {
    'sidebar.right.tab.guide.actions': SlotInfo('sidebar.right.tab.guide.actions', SlotKind.list, SlotScope.root),
    'sidebar.right.tab.guide.entry': SlotInfo('sidebar.right.tab.guide.entry', SlotKind.keyed, SlotScope.session),
    'sidebar.right.tab.menu.item': SlotInfo('sidebar.right.tab.menu.item', SlotKind.list, SlotScope.session),
@@ -116220,7 +116608,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'sidebar.session.row.hover': SlotInfo('sidebar.session.row.hover', SlotKind.list, SlotScope.root),
    'sidebar.session.row.leading': SlotInfo('sidebar.session.row.leading', SlotKind.list, SlotScope.root),
    'sidebar.session.row.trailing': SlotInfo('sidebar.session.row.trailing', SlotKind.list, SlotScope.root),
-@@ -689,6 +861,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -689,6 +863,12 @@ const Map<String, SlotInfo> slotCatalog = {
      SlotKind.list,
      SlotScope.root,
    ),
@@ -116233,7 +116621,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'tool.call.images': SlotInfo(
      'tool.call.images',
      SlotKind.single,
-@@ -704,6 +882,12 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -704,6 +884,12 @@ const Map<String, SlotInfo> slotCatalog = {
      policy: SeatPolicy.message,
    ),
    'tool.view.cordis': SlotInfo('tool.view.cordis', SlotKind.keyed, SlotScope.session, policy: SeatPolicy.p0Page),
@@ -116246,7 +116634,7 @@ index 04c8a78681dcdbd66c8200766bd06131042634f7..8ead0499b2c5befbac1441ad8d84de73
    'workspace.toast': SlotInfo(
      'workspace.toast',
      SlotKind.keyed,
-@@ -711,8 +895,8 @@ const Map<String, SlotInfo> slotCatalog = {
+@@ -711,8 +897,8 @@ const Map<String, SlotInfo> slotCatalog = {
      replacesShippedUi: true,
      policy: SeatPolicy.never,
    ),
@@ -138286,18 +138674,23 @@ index 05101d642f07e27d6f94b5aac3a42e46aac1b7e3..49abcc95f3ff62dc7a4a98bc7955998d
        ),
      );
 diff --git a/app/lib/ui/chat/chat_list.dart b/app/lib/ui/chat/chat_list.dart
-index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac6934e97362 100644
+index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..7c591a806d9f1675cb776adc05d9af3b1d1947ca 100644
 --- a/app/lib/ui/chat/chat_list.dart
 +++ b/app/lib/ui/chat/chat_list.dart
-@@ -15,6 +15,7 @@ import 'package:flutter/scheduler.dart';
+@@ -15,9 +15,12 @@ import 'package:flutter/scheduler.dart';
  import 'package:flutter_riverpod/flutter_riverpod.dart';
  
  import '../../l10n/l10n.dart';
 +import '../../runtime/build_flags.dart';
  import '../../pets/pet_signals.dart' show petHeadroomProvider;
  import '../../plugins/native/native_surface.dart' show nativeTurnNoteProvider;
++import '../../plugins/seams/slot_catalog.dart' show Slots;
  import '../../state/agents_state.dart' show hostSessionsProvider, selectConversation;
-@@ -25,8 +26,6 @@ import '../../state/chat_reveal.dart';
++import '../../state/cordis_native_state.dart' show cordisNativeEngineProvider;
+ import '../../state/app_notes.dart';
+ import '../../state/artifacts.dart';
+ import '../../state/attachments.dart' show DraftAttachment;
+@@ -25,8 +28,6 @@ import '../../state/chat_reveal.dart';
  import '../../state/chat_state.dart';
  import '../../state/connection_state.dart';
  import '../../state/fork_prompt_receipt.dart' show firstOwnForkPrompt;
@@ -138306,7 +138699,209 @@ index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac69
  import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider;
  import '../../state/regenerate.dart';
  import '../../state/reply_versions_state.dart';
-@@ -1084,13 +1083,10 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+@@ -38,6 +39,7 @@ import '../common/fluid_bits.dart';
+ import '../common/smooth_size.dart';
+ import '../common/ui_trace.dart';
+ import '../pets/pet_perch.dart';
++import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSlot;
+ import '../theme/app_icons.dart';
+ import '../theme/theme.dart';
+ import '../update/update_sheet.dart' show checkForUpdates;
+@@ -348,6 +350,12 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+   List<ChatRow> _rows = const [];
+   final _rowCache = ChatRowsCache();
+   Map<String, int> _index = const {};
++  Map<String, TurnTrace> _turnTails = const {};
++  String? _cordisEventsSession;
++  int? _cordisEventsEpoch;
++  int? _cordisEventsLength;
++  int? _cordisEventsOldest;
++  int? _cordisEventsNewest;
+   Object? _rowsInputs;
+   Set<String> _autoAnswered = const {};
+ 
+@@ -478,6 +486,172 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+     _forgetBuiltRows();
+   });
+ 
++  Map<String, Object?> _cordisEventJson(SessionLogEvent event) => {
++    'seq': event.seq,
++    'time': event.time.millisecondsSinceEpoch,
++    'type': event.type,
++    'data': event.data,
++  };
++
++  void _syncCordisSession(ChatState state) {
++    final events = ref.read(chatProvider(widget.sessionId).notifier).events;
++    if (events is! SessionLogView) return;
++    final epoch = events.epoch;
++    final length = events.length;
++    final oldest = events.isEmpty ? null : events.first.seq;
++    final newest = events.isEmpty ? null : events.last.seq;
++    if (_cordisEventsSession == widget.sessionId &&
++        _cordisEventsEpoch == epoch &&
++        _cordisEventsLength == length &&
++        _cordisEventsOldest == oldest &&
++        _cordisEventsNewest == newest) {
++      return;
++    }
++    final sameSession = _cordisEventsSession == widget.sessionId;
++    final previousEpoch = sameSession ? _cordisEventsEpoch : null;
++    final previousOldest = sameSession ? _cordisEventsOldest : null;
++    final previousNewest = sameSession ? _cordisEventsNewest : null;
++    final engine = ref.read(cordisNativeEngineProvider);
++    final canAppend = previousEpoch == epoch &&
++        previousNewest != null &&
++        oldest != null &&
++        newest != null &&
++        oldest >= (previousOldest ?? oldest) &&
++        newest > previousNewest;
++    final canPrepend = previousEpoch == epoch &&
++        previousOldest != null &&
++        previousNewest != null &&
++        newest == previousNewest &&
++        oldest != null &&
++        oldest < previousOldest;
++    if (canAppend) {
++      engine.setStandardSessionEvents(
++        sessionId: widget.sessionId,
++        entries: [for (final event in events) if (event.seq > previousNewest) _cordisEventJson(event)],
++        replace: false,
++      );
++    } else if (canPrepend) {
++      engine.setStandardSessionEvents(
++        sessionId: widget.sessionId,
++        entries: [for (final event in events) if (event.seq < previousOldest) _cordisEventJson(event)],
++        replace: false,
++        prepend: true,
++      );
++    } else {
++      engine.setStandardSessionEvents(
++        sessionId: widget.sessionId,
++        entries: [for (final event in events) _cordisEventJson(event)],
++      );
++    }
++    _cordisEventsSession = widget.sessionId;
++    _cordisEventsEpoch = epoch;
++    _cordisEventsLength = length;
++    _cordisEventsOldest = oldest;
++    _cordisEventsNewest = newest;
++  }
++
++  int? _turnForSeq(List<TurnTrace> turns, int? seq) {
++    if (seq == null) return null;
++    for (final trace in turns.reversed) {
++      if (seq >= trace.startSeq && (trace.endSeq == null || seq <= trace.endSeq!)) {
++        return trace.turn;
++      }
++    }
++    return null;
++  }
++
++  int? _rowTurn(ChatRow row, ChatState state) {
++    switch (row) {
++      case AssistantRow(:final item):
++        final rowKey = item.rowKey;
++        if (rowKey != null) {
++          final match = RegExp(r'^m(\d+)\.').firstMatch(rowKey);
++          if (match != null) return int.tryParse(match.group(1)!);
++        }
++        return _turnForSeq(state.turns, item.seq);
++      case ToolCallRow(:final item):
++        return _turnForSeq(state.turns, item.seq);
++      case ToolGroupRow(:final tools):
++        return _turnForSeq(state.turns, tools.first.seq);
++      case NoticeRowData(:final item):
++        return _turnForSeq(state.turns, item.seq);
++      case TurnFootnoteRow(:final trace):
++        return trace.turn;
++      case TurnProcessRow(:final trace):
++        return trace.turn;
++      default:
++        return null;
++    }
++  }
++
++  Map<String, TurnTrace> _deriveTurnTails(ChatState state) {
++    if (state.turns.isEmpty || _rows.isEmpty) return const {};
++    final lastRowByTurn = <int, String>{};
++    int? currentTurn;
++    for (final row in _rows) {
++      if (row is UserRow || row is PendingRow) {
++        currentTurn = null;
++        continue;
++      }
++      final turn = _rowTurn(row, state);
++      if (turn != null) currentTurn = turn;
++      if (currentTurn != null) lastRowByTurn[currentTurn] = row.key;
++    }
++    final tails = <String, TurnTrace>{};
++    for (final trace in state.turns) {
++      if (trace.running || trace.endSeq == null) continue;
++      final key = lastRowByTurn[trace.turn];
++      if (key != null) tails[key] = trace;
++    }
++    return tails;
++  }
++
++  Widget _turnTail(TurnTrace trace) => CordisStandardSlot(
++    slot: Slots.chatTurnTail,
++    surface: '${Slots.chatTurnTail}:${widget.sessionId}:${trace.turn}',
++    owner: {'turn': trace.turn, 'seq': trace.endSeq ?? trace.startSeq},
++    sessionId: widget.sessionId,
++  );
++
++  Map<String, Object?> _toolOwner(ToolChatItem item, int? turn) => {
++    'callId': item.callId,
++    'toolName': item.name,
++    'phase': switch (item.status) {
++      ToolStatus.streaming || ToolStatus.running || ToolStatus.awaitingApproval => 'start',
++      _ => 'result',
++    },
++    'block': {
++      'kind': item.status == ToolStatus.streaming || item.status == ToolStatus.running ? 'tool-call' : 'tool-result',
++      'callId': item.callId,
++      'name': item.name,
++      'turn': ?turn,
++      'seq': item.seq,
++      'meta': item.meta,
++    },
++  };
++
++  Widget _withToolviews(Widget child, Iterable<ToolChatItem> tools) {
++    final slots = <Widget>[];
++    for (final tool in tools) {
++      slots.add(
++        CordisStandardSlot(
++          key: ValueKey('toolview:${tool.callId}'),
++          slot: Slots.toolCallToolview,
++          surface: '${Slots.toolCallToolview}:${widget.sessionId}:${tool.callId}',
++          entryKey: tool.name,
++          owner: _toolOwner(tool, _turnForSeq(ref.read(chatProvider(widget.sessionId)).turns, tool.seq)),
++          sessionId: widget.sessionId,
++        ),
++      );
++    }
++    if (slots.isEmpty) return child;
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      mainAxisSize: MainAxisSize.min,
++      children: [child, ...slots],
++    );
++  }
++
+   void _quote(String passage) => widget.onQuote?.call(passage);
+ 
+   void _switchModel() => widget.onSwitchModel?.call();
+@@ -748,6 +922,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+     final prepended = previousOldest != null && _oldestRowSeq != null && _oldestRowSeq! < previousOldest;
+     _rows = _rowCache.update(s, foldTurns: foldTurns, artifacts: artifacts, compactTools: compactTools);
+     _index = _rowCache.index;
++    _turnTails = _deriveTurnTails(s);
+     // Only a draft streaming on keeps the other rows' widgets: anything else
+     // may change what a row shows beyond its own item (running, pending,
+     // later items, controller lookups).
+@@ -1084,14 +1259,12 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
        _forgetBuiltRows();
      }
      if (versionFlags?.needsPrompt == true && s.controlReady && !s.loading) _restoreVersionBinding(host);
@@ -138319,9 +138914,30 @@ index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac69
        artifacts: ref.watch(sessionArtifactsProvider(widget.sessionId)),
 -      compactTools: _hers,
      );
++    _syncCordisSession(s);
      if (_openingVersion case final reveal?) {
        ref.listen(activeHostProvider, (_, next) {
-@@ -1435,16 +1431,9 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+         if (next != reveal.host) _openingVersion = null;
+@@ -1280,11 +1453,17 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+   Widget _rowFrame(ChatRow row, double gap, int? fresh, [bool divided = false]) {
+     final gutter = _builtShapes.gutter;
+     final padding = EdgeInsets.fromLTRB(gutter, gap, gutter, 0);
++    final content = _rowWidget(row);
++    final tail = _turnTails[row.key];
+     final body = StreamFadeIn(
+       enabled: fresh != null,
+       index: fresh ?? 0,
+       rise: row is UserRow || row is PendingRow,
+-      child: _rowWidget(row),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        mainAxisSize: MainAxisSize.min,
++        children: [content, if (tail != null) _turnTail(tail)],
++      ),
+     );
+     return KeyedSubtree(
+       key: ValueKey<String>(row.key),
+@@ -1435,16 +1614,9 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
    // ---------------------------------------------------------------------------
    // 显式分叉打开新对话；重答和编辑保留为同一对话的版本。
  
@@ -138339,24 +138955,52 @@ index 859736d0f1520b5d76a9a2275bbb2a06ab65326b..09cdc50e257153cc646ad1338986ac69
        if (withoutShownImages(item.text, ref.read(sessionMediaPathsProvider(widget.sessionId))) case final text?) {
          item = replyWithText(item, text);
        }
-@@ -1764,6 +1753,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
-       ToolCallRow(:final item, :final card) => ToolRow(
-         item: item,
-         card: card,
-+        sessionId: widget.sessionId,
-         onRespond: _respond,
-         onAllowAll: _allowAll,
-         autoAnswered: _autoAnswered,
-@@ -1772,6 +1762,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
-       ToolGroupRow(:final tools, :final live) => ToolGroup(
-         tools: tools,
-         live: live,
-+        sessionId: widget.sessionId,
-         onRespond: _respond,
-         onAllowAll: _allowAll,
-         autoAnswered: _autoAnswered,
+@@ -1761,21 +1933,29 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+         horizontal: 8,
+         child: Align(alignment: Alignment.centerLeft, child: _footnote(trace)),
+       ),
+-      ToolCallRow(:final item, :final card) => ToolRow(
+-        item: item,
+-        card: card,
+-        onRespond: _respond,
+-        onAllowAll: _allowAll,
+-        autoAnswered: _autoAnswered,
+-        onOpenSubagent: _openSubagent,
++      ToolCallRow(:final item, :final card) => _withToolviews(
++        ToolRow(
++          item: item,
++          card: card,
++          sessionId: widget.sessionId,
++          onRespond: _respond,
++          onAllowAll: _allowAll,
++          autoAnswered: _autoAnswered,
++          onOpenSubagent: _openSubagent,
++        ),
++        [item],
+       ),
+-      ToolGroupRow(:final tools, :final live) => ToolGroup(
+-        tools: tools,
+-        live: live,
+-        onRespond: _respond,
+-        onAllowAll: _allowAll,
+-        autoAnswered: _autoAnswered,
+-        onOpenSubagent: _openSubagent,
++      ToolGroupRow(:final tools, :final live) => _withToolviews(
++        ToolGroup(
++          tools: tools,
++          live: live,
++          sessionId: widget.sessionId,
++          onRespond: _respond,
++          onAllowAll: _allowAll,
++          autoAnswered: _autoAnswered,
++          onOpenSubagent: _openSubagent,
++        ),
++        tools,
+       ),
+       final TurnProcessRow row => TurnProcess(
+         row: row,
 diff --git a/app/lib/ui/chat/chat_screen.dart b/app/lib/ui/chat/chat_screen.dart
-index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89aff3e77e 100644
+index 23b041004563aa0ae424497b34bed475b95debf1..5b11c98c472717d6d26f57d7dc5771de08a1f1ac 100644
 --- a/app/lib/ui/chat/chat_screen.dart
 +++ b/app/lib/ui/chat/chat_screen.dart
 @@ -56,13 +56,14 @@ import '../../state/notify_state.dart' show isViewedChat, viewedChatProvider;
@@ -138415,7 +139059,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
  
    /// The reply streaming in, as its pieces feel (声音与触感).
    final _texture = StreamTexture();
-@@ -396,6 +407,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -396,6 +407,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
        text: text,
        selection: TextSelection.collapsed(offset: text.length),
      );
@@ -138452,6 +139096,13 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
 +    final expectedRev = args['draftRev'];
 +    if (expectedRev is num && expectedRev.toInt() != _cordisInputRevision) return false;
 +    final current = _input.text;
++    if (action == 'submit') {
++      final expectedText = args['text'];
++      if (expectedText is String && expectedText != current) return false;
++      if (current.trim().isEmpty && _drafts.isEmpty) return false;
++      unawaited(_send());
++      return true;
++    }
 +    if (action == 'insertText') {
 +      final rawStart = args['start'];
 +      final rawEnd = args['end'];
@@ -138477,7 +139128,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
    }
  
    void _reportVoice() => _voiceFlag.set(_voice.active);
-@@ -472,6 +538,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -472,6 +545,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      });
      _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
      _voice.addListener(_reportVoice);
@@ -138486,7 +139137,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      _draftKey = ref.read(currentSessionProvider) ?? 'new';
      _draftStore = ref.read(draftStoreProvider.notifier);
      // Start reading what earlier sessions still owe before the first send.
-@@ -479,6 +547,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -479,6 +554,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _input.addListener(_updateSlashDraft);
      _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
      _input.addListener(_saveDraft);
@@ -138494,7 +139145,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      ref.listenManual(currentSessionProvider, (_, next) {
        // Another conversation: nothing of this one is read aloud any more.
        ref.read(readAloudProvider.notifier).stop();
-@@ -605,6 +674,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -605,6 +681,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _input.removeListener(_updateSlashDraft);
      _slashDraft.dispose();
      _input.removeListener(_saveDraft);
@@ -138503,7 +139154,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      _mentions.dispose();
      _voice.removeListener(_reportVoice);
      _voice.dispose();
-@@ -683,7 +754,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -683,7 +761,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
        if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
        onCreated?.call(sessionId);
        ref.read(composerQuoteProvider.notifier).move('new', sessionId);
@@ -138512,7 +139163,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
        if (!ownsCreation() || _draftKey != sessionId) return null;
        _draftStore.clear('new');
        if (!setup.isEmpty) {
-@@ -760,7 +831,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -760,7 +838,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if ((typed.isEmpty && drafts.isEmpty) || _creating != null || _syncWait != null) return;
      // Generation mode: an ordinary message whose first line is the
      // parameter header (media-generation §8, revision of 2026-10-28).
@@ -138521,7 +139172,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      if (generate != null && !_generateReady(generate, typed, drafts)) return;
      final client = ref.read(activeConnectionProvider).value?.client;
      if (client == null) return;
-@@ -958,6 +1029,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -958,6 +1036,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
    }
  
@@ -138538,7 +139189,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
    /// 「引用」 on a reply of [sessionId]: the passage above its composer.
    void _quote(String sessionId, String passage) {
      ref.read(composerQuoteProvider.notifier).set(sessionId, passage);
-@@ -975,7 +1056,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -975,7 +1063,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // A valid generation request, where this host can generate: its header
      // becomes the mode again, the description (as it was) the text. Anywhere
      // else the whole message stays as it was, header and all (§4.6.6).
@@ -138547,7 +139198,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
        if (GenerateHeader.parse(text) case (:final header, :final description)) {
          _restoreGenerate(header);
          text = description;
-@@ -1186,20 +1267,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1186,20 +1274,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          context,
          files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
          sessionId: ref.read(currentSessionProvider),
@@ -138571,7 +139222,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
            unawaited(runNativeAction(context, ref, choice.action, scope: scope, composer: _nativeHost));
          }
          return;
-@@ -1299,13 +1380,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1299,13 +1387,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
    /// This host can generate now: the plugin runs, its catalogue reads, and a
    /// configured service with its key offers a model (media-generation §4.3).
    bool get _generationOn =>
@@ -138589,7 +139240,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      if (ref.read(mediaPluginProvider) != MediaPluginState.ready) {
        unawaited(showMediaInstallSheet(context));
        return;
-@@ -1612,7 +1696,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1612,7 +1703,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
      final sessionId = ref.read(currentSessionProvider);
      final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
@@ -138600,7 +139251,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      // The call stays with the conversation it began in, whatever is opened meanwhile.
      var pinned = sessionId;
      unawaited(
-@@ -1886,7 +1972,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1886,7 +1979,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      }
  
      final title = switch (chat?.title ?? listedTitle) {
@@ -138609,7 +139260,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
        _ => l10n.commonNewChat,
      };
      final approval = chat?.approval;
-@@ -1965,23 +2051,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -1965,23 +2058,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
          ),
      ];
      // 生成模式: this conversation's, and what the host can do.
@@ -138638,7 +139289,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
          ? null
          : ref.watch(mediaCatalogProvider.select((c) => c.resolve(generate.model, generate.kind)?.model));
      // 引用追问: the passage waiting above this conversation's composer.
-@@ -2001,19 +2089,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2001,19 +2096,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      // messages stay in sight above the composer.
      final typing =
          MediaQuery.sizeOf(context).height < WindowClass.compactHeight && MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -138668,7 +139319,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
  
      Widget backdrop(Widget child) {
-@@ -2066,13 +2154,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2066,13 +2161,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                            ? _reconnect
                                            : null,
                                        onSuggestion: _onSuggestion,
@@ -138700,7 +139351,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                        ),
                                        workspace: workspace != null
                                            ? workspaceTitle(workspace)
-@@ -2093,12 +2192,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2093,12 +2199,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                            )
                          : _ChatTextScale(
                              child: MediaCardActions(
@@ -138717,7 +139368,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                    ? null
                                    : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
                                // Keyed by conversation: opening another one fades it in.
-@@ -2158,7 +2257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2158,7 +2264,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                              ? null
                              : () {
                                  Feel.tick();
@@ -138726,7 +139377,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                },
                          onCall: isChild ? null : _callFromHeader,
                          // The title pill opens the whole session's details (on a
-@@ -2166,17 +2265,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2166,17 +2272,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                          onTitleTap: sessionId == null
                              ? null
                              : () => SessionDetailPage.open(context, sessionId, toggle: true),
@@ -138770,7 +139421,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                ),
                        ),
                      ),
-@@ -2340,7 +2455,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2340,7 +2462,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                    curve: AppMotion.std,
                                    alignment: Alignment.bottomCenter,
                                    child: sessionId != null && !readOnly
@@ -138782,7 +139433,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                        : const SizedBox(width: double.infinity),
                                  ),
                                  SmoothSize(
-@@ -2382,7 +2500,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2382,7 +2507,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                          // It gives the activity strip its place while a reply generates.
                                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
                                        ],
@@ -138791,7 +139442,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                            ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
                                            : null,
                                      ),
-@@ -2417,10 +2535,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2417,10 +2542,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                              style: Theme.of(context).textTheme.titleSmall,
                                            ),
                                            const SizedBox(height: 6),
@@ -138803,7 +139454,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                            const SizedBox(height: 10),
                                            Row(
                                              mainAxisAlignment: MainAxisAlignment.end,
-@@ -2444,6 +2559,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2444,6 +2566,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                        ),
                                      ),
                                    ),
@@ -138822,7 +139473,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                  if (readOnly)
                                    const ReadOnlyBar()
                                  else
-@@ -2493,12 +2620,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2493,12 +2627,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                      hasAttachments: _drafts.isNotEmpty,
                                      leading: AttachButton(onPressed: connected ? _attach : null),
                                      keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
@@ -138891,7 +139542,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                      tray: ComposerTrayStack.maybe(
                                        quote: switch (quote) {
                                          final quote? => QuoteChip(
-@@ -2512,16 +2694,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2512,16 +2701,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                            : ComposerTray(
                                                items: _drafts,
                                                onRemove: _removeDraft,
@@ -138932,7 +139583,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
                                ],
                              ),
                            ),
-@@ -2539,11 +2743,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2539,11 +2750,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      return UiTrace(scope: 'chat', child: screen);
    }
  
@@ -138956,7 +139607,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
      final capsule = generate == null
          ? null
          : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
-@@ -2555,7 +2766,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2555,7 +2773,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      } else if (sessionId != null) {
        final risky = ref.watch(sessionModesProvider(sessionId).select((m) => m.risky ? m.preset : null));
        if (risky != null) {
@@ -138964,7 +139615,7 @@ index 23b041004563aa0ae424497b34bed475b95debf1..b32b497dd3fa1d341c0a6197990bed89
          pill = PermissionPill(
            preset: risky,
            compact: capsule != null,
-@@ -2575,7 +2785,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
+@@ -2575,7 +2792,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
      );
    }
  
@@ -268183,10 +268834,10 @@ index ffd14658b11a55e1855d7ba1acb660bda9a70048..24582eba27d2ae0d03513c56db3445b4
      await tester.tap(find.text('译成英文'));
 diff --git a/app/test/plugins/native/cordis_native_engine_test.dart b/app/test/plugins/native/cordis_native_engine_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..e06d439f8f2f16b8dd4af8c507f0178e4237bd70
+index 0000000000000000000000000000000000000000..2c26dfc7dda77a64b3d58b381d414505e82c50ba
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_engine_test.dart
-@@ -0,0 +1,598 @@
+@@ -0,0 +1,666 @@
 +import 'dart:convert';
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
@@ -268401,6 +269052,74 @@ index 0000000000000000000000000000000000000000..e06d439f8f2f16b8dd4af8c507f0178e
 +    engine.setStandardInput(sessionId: 'S1', draft: 'bye', draftRev: 5);
 +    await pumpEventQueue();
 +    expect(platform.ofType('standardInput').last['draft'], 'bye');
++  });
++
++  test('publishes session events and sends later log updates as deltas', () async {
++    await startReady();
++    engine.setStandardSessionEvents(
++      sessionId: 'S1',
++      entries: [
++        {'seq': 1, 'type': 'turn/start', 'data': {'turn': 1}},
++        {'seq': 2, 'type': 'assistant/message', 'data': {'turn': 1}},
++      ],
++    );
++    expect(platform.ofType('standardSessionEvents'), isEmpty);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 4,
++      'entries': [],
++      'slots': [],
++    });
++    await pumpEventQueue();
++    final full = platform.ofType('standardSessionEvents').single;
++    expect(full['sessionId'], 'S1');
++    expect(full['replace'], isTrue);
++    expect(full['prepend'], isFalse);
++    expect(full['entries'], hasLength(2));
++
++    engine.setStandardSessionEvents(
++      sessionId: 'S1',
++      entries: [
++        {'seq': 3, 'type': 'turn/end', 'data': {'turn': 1}},
++      ],
++      replace: false,
++    );
++    await pumpEventQueue();
++    final appended = platform.ofType('standardSessionEvents').last;
++    expect(appended['replace'], isFalse);
++    expect(appended['prepend'], isFalse);
++    expect(appended['entries'], [
++      {'seq': 3, 'type': 'turn/end', 'data': {'turn': 1}},
++    ]);
++
++    engine.setStandardSessionEvents(
++      sessionId: 'S1',
++      entries: [
++        {'seq': 0, 'type': 'session/start', 'data': <String, Object?>{}},
++      ],
++      replace: false,
++      prepend: true,
++    );
++    await pumpEventQueue();
++    final prepended = platform.ofType('standardSessionEvents').last;
++    expect(prepended['replace'], isFalse);
++    expect(prepended['prepend'], isTrue);
++    expect((prepended['entries'] as List).single['seq'], 0);
++
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 5,
++      'entries': [],
++      'slots': [],
++    });
++    await pumpEventQueue();
++    final resent = platform.ofType('standardSessionEvents').last;
++    expect(resent['replace'], isTrue);
++    expect((resent['entries'] as List).map((entry) => (entry as Map)['seq']), [0, 1, 2, 3]);
 +  });
 +
 +  test('applies ops and ignores unknown messages', () async {

@@ -17,7 +17,11 @@ import java.util.UUID
 internal object NativeProfileStore {
     class Failure(message: String) : Exception(message)
 
-    data class Templates(val packageJson: ByteArray, val patchYaml: ByteArray)
+    data class Templates(
+        val packageJson: ByteArray,
+        val patchYaml: ByteArray,
+        val pnpmWorkspace: ByteArray,
+    )
 
     data class Result(
         val updated: List<String>,
@@ -32,6 +36,7 @@ internal object NativeProfileStore {
     private const val CORRUPT_DIR = "corrupt"
     private const val PACKAGE_FILE = "package.json"
     private const val PATCH_FILE = "cordis.patch.yml"
+    private const val WORKSPACE_FILE = "pnpm-workspace.yaml"
     private const val LOCK_FILE = "package.json.lock"
     private const val ROOT_CONFIG = "# dsh profile root\n[]\n"
 
@@ -61,6 +66,9 @@ internal object NativeProfileStore {
             ?: throw Failure("Embedded geek-native cordis.patch.yml is not valid UTF-8")
         validateYamlPatch(templatePatchText)?.let {
             throw Failure("Embedded geek-native cordis.patch.yml is invalid: $it")
+        }
+        if (decodeUtf8(templates.pnpmWorkspace) == null) {
+            throw Failure("Embedded geek-native pnpm-workspace.yaml is not valid UTF-8")
         }
 
         val stateDir = File(profile, STATE_DIR)
@@ -156,6 +164,12 @@ internal object NativeProfileStore {
         }
         if (!bytesEqual(readIfExists(patchBaseFile), templates.patchYaml)) {
             writeAtomic(patchBaseFile, templates.patchYaml)
+        }
+
+        val workspaceFile = File(profile, WORKSPACE_FILE)
+        if (!workspaceFile.isFile) {
+            writeAtomic(workspaceFile, templates.pnpmWorkspace)
+            updated += WORKSPACE_FILE
         }
 
         val root = File(profile, "cordis.yml")

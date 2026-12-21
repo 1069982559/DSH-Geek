@@ -14,7 +14,7 @@ mkdirSync(dirname(packageDir), { recursive: true })
 mkdirSync(profile, { recursive: true })
 if (existsSync(packageDir)) rmSync(packageDir, { recursive: true, force: true })
 cpSync(source, packageDir, { recursive: true })
-for (const file of ['package.json', 'cordis.patch.yml']) {
+for (const file of ['package.json', 'cordis.patch.yml', 'pnpm-workspace.yaml']) {
   writeFileSync(join(profile, file), readFileSync(join(here, 'profile', file)))
 }
 writeFileSync(join(profile, 'cordis.yml'), '# dsh profile root\n[]\n')

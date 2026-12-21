@@ -206,6 +206,7 @@ internal object ProvisionRuntime {
         val templates = NativeProfileStore.Templates(
             context.assets.open("single-apk/geek-native/package.json").use { it.readBytes() },
             context.assets.open("single-apk/geek-native/cordis.patch.yml").use { it.readBytes() },
+            context.assets.open("single-apk/geek-native/pnpm-workspace.yaml").use { it.readBytes() },
         )
         try {
             val result = NativeProfileStore.install(profile, templates, AndroidProcess.myPid().toLong(), 5000L)

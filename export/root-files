@@ -178,6 +178,7 @@ single-apk/native-rpc/lib/index.js
 single-apk/native-rpc/package.json
 single-apk/native-rpc/profile/cordis.patch.yml
 single-apk/native-rpc/profile/package.json
+single-apk/native-rpc/profile/pnpm-workspace.yaml
 single-apk/native-rpc/third_party/abwrap/0001-preserve-inherited-cwd.patch
 single-apk/native-rpc/third_party/abwrap/LICENSE
 single-apk/native-rpc/third_party/abwrap/NOTICE.md

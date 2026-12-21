@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a233f3aa64d
+index 0000000000000000000000000000000000000000..52ead2808e946069083ed4ba7ed024b5a7ece463
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,23028 @@
+@@ -0,0 +1,23235 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -27722,6 +27722,7 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +    "form",
 +    "fieldset",
 +    "legend",
++    "img",
 +    "section",
 +    "article",
 +    "header",
@@ -30992,10 +30993,27 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +    const commands = {
 +      execute: (sessionId, line, submittedAttachments = []) => callHostRemote("commands/execute", { agentId: sessionId, line, submittedAttachments })
 +    };
++    const session = {
++      list: (request = {}) => callHostRemote("session/list", { _request: request }),
++      search: (request = {}) => callHostRemote("session/search", { request }),
++      create: (request = {}) => callHostRemote("session/create", { request }),
++      prompt: (request = {}) => callHostRemote("session/prompt", { request }),
++      cancel: (request = {}) => callHostRemote("session/cancel", { request }),
++      rename: (request = {}) => callHostRemote("session/rename", { request }),
++      selectModel: (request = {}) => callHostRemote("session/selectModel", { request }),
++      projections: (request = {}) => callHostRemote("session/projections", { request }),
++      state: (request = {}) => callHostRemote("session/state", { request }),
++      modelCatalog: () => callHostRemote("models/catalog", {})
++    };
++    const models = {
++      catalog: () => callHostRemote("models/catalog", {})
++    };
 +    const remote = {
 +      settings,
 +      credentials,
 +      commands,
++      session,
++      models,
 +      $on: (_event, _listener) => () => {
 +      },
 +      $mount: async (contribution) => {
@@ -31035,7 +31053,16 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +        };
 +      }
 +    };
-+    return { remote, services: { "remote.settings": settings, "remote.credentials": credentials, "remote.commands": commands } };
++    return {
++      remote,
++      services: {
++        "remote.settings": settings,
++        "remote.credentials": credentials,
++        "remote.commands": commands,
++        "remote.session": session,
++        "remote.models": models
++      }
++    };
 +  }
 +  function createConfigFormsService(remote) {
 +    const store = createSnapshotStore2({ status: "idle", view: void 0, error: null });
@@ -31244,6 +31271,67 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      start: () => ({ stop() {
 +      } })
 +    };
++    const inputStores = /* @__PURE__ */ new Map();
++    const inputActionSets = /* @__PURE__ */ new Map();
++    const inputStateFor = (id) => {
++      let source = inputStores.get(id);
++      if (source === void 0) {
++        source = createSnapshotStore2({
++          draft: "",
++          draftRev: 0,
++          phase: "plain",
++          attachmentIds: [],
++          occurrences: [],
++          queue: []
++        });
++        inputStores.set(id, source);
++      }
++      return source;
++    };
++    const inputActionsFor = (id) => {
++      let actions = inputActionSets.get(id);
++      if (actions === void 0) {
++        const source = inputStateFor(id);
++        const replaceDraft = (next) => {
++          const state = source.getSnapshot();
++          source.set({ ...state, draft: next, draftRev: Number(state.draftRev ?? 0) + 1 });
++        };
++        actions = {
++          insertQuote: () => false,
++          captureInsertion: () => {
++            const state = source.getSnapshot();
++            const draft = typeof state.draft === "string" ? state.draft : "";
++            return { start: draft.length, end: draft.length, draftRev: Number(state.draftRev ?? 0) };
++          },
++          insertText: (text, span) => {
++            const state = source.getSnapshot();
++            const draft = typeof state.draft === "string" ? state.draft : "";
++            if (span !== null && typeof span === "object" && typeof span.draftRev === "number" && span.draftRev !== state.draftRev) {
++              return false;
++            }
++            const rawStart = Number(span?.start);
++            const rawEnd = Number(span?.end);
++            const start = Number.isFinite(rawStart) ? Math.max(0, Math.min(rawStart, draft.length)) : draft.length;
++            const end = Number.isFinite(rawEnd) ? Math.max(start, Math.min(rawEnd, draft.length)) : start;
++            replaceDraft(draft.slice(0, start) + String(text ?? "") + draft.slice(end));
++            return true;
++          },
++          setDraft: (text) => replaceDraft(String(text ?? "")),
++          persistDraft: () => {
++          },
++          addAttachments: () => false,
++          removeAttachment: () => {
++          },
++          pruneAttachments: () => {
++          },
++          submit: () => {
++          },
++          resolveDraftAttachments: () => []
++        };
++        inputActionSets.set(id, actions);
++      }
++      return actions;
++    };
 +    const uiSession = { current: currentSession };
 +    const uiConversation = {
 +      events: {
@@ -31302,6 +31390,28 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      close: (_tabId) => {
 +      }
 +    };
++    const uiWorkspace = {
++      openWorkspace: async (_workspaceId, _beforeOpen, _options) => false,
++      openSession: (_target) => {
++      },
++      connectWorkspace: async (_workspaceId, _options) => "",
++      forkSession: async (_sessionId, _options) => "",
++      archiveSession: async (_sessionId, _options) => {
++      },
++      unarchiveSession: async (_sessionId) => {
++      },
++      archiveAllSessions: async (_workspaceId) => [],
++      pinSession: async (_sessionId) => {
++      },
++      unpinSession: async (_sessionId) => {
++      },
++      pickDirectory: async () => null,
++      listDirectory: async (_path, _signal) => ({ entries: [] }),
++      createDirectory: async (_path, _name) => "",
++      getSnapshot: () => ({ active: void 0, recent: [] }),
++      subscribe: (_listener) => () => {
++      }
++    };
 +    return {
 +      remoteBundle,
 +      remote,
@@ -31315,13 +31425,16 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      chatStore,
 +      sessionSourceFor,
 +      currentSession,
++      inputStateFor,
++      inputActionsFor,
 +      connection,
 +      uiSession,
 +      uiConversation,
 +      theme,
 +      layout,
 +      sidebarRightTabs,
-+      sidebarRight
++      sidebarRight,
++      uiWorkspace
 +    };
 +  }
 +  var NativeStore = void 0 ?? src_exports;
@@ -31347,29 +31460,53 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      const wanted = String(locale ?? "zh").toLowerCase();
 +      this.active = wanted.startsWith("en") ? "en" : "zh";
 +    }
-+    addLanguage() {
++    addLanguage(input) {
++      if (input === null || typeof input !== "object") return () => {
++      };
++      const candidate = input;
++      if (typeof candidate.id !== "string" || candidate.id.trim() === "" || typeof candidate.label !== "string" || candidate.label.trim() === "") return () => {
++      };
++      const key = candidate.id.toLowerCase();
++      if (this.locales.some((locale) => locale.id.toLowerCase() === key)) return () => {
++      };
++      const language = {
++        id: candidate.id,
++        label: candidate.label,
++        ...typeof candidate.fallback === "string" && candidate.fallback !== "" ? { fallback: candidate.fallback } : {}
++      };
++      this.locales.push(language);
++      this.publish();
++      return () => {
++        const index = this.locales.indexOf(language);
++        if (index >= 0) {
++          this.locales.splice(index, 1);
++          this.publish();
++        }
++      };
 +    }
-+    register(ns, pairs) {
++    register(ns, localeOrDicts, dict) {
 +      let byLocale = this.dicts.get(ns);
 +      if (byLocale === void 0) {
 +        byLocale = /* @__PURE__ */ new Map();
 +        this.dicts.set(ns, byLocale);
 +      }
 +      const added = [];
-+      for (const [locale, dict] of Object.entries(pairs)) {
-+        if (dict === null || typeof dict !== "object") continue;
++      const pairs = typeof localeOrDicts === "string" ? [[localeOrDicts, dict]] : Object.entries(localeOrDicts ?? {});
++      for (const [locale, raw] of pairs) {
++        if (raw === null || typeof raw !== "object") continue;
 +        const key = locale.toLowerCase();
 +        if (byLocale.has(key)) continue;
-+        byLocale.set(key, dict);
-+        added.push([key, dict]);
++        const entries = raw;
++        byLocale.set(key, entries);
++        added.push([key, entries]);
 +      }
 +      if (added.length > 0) this.publish();
 +      return () => {
 +        let removed = false;
 +        const owner = this.dicts.get(ns);
 +        if (owner !== void 0) {
-+          for (const [key, dict] of added) {
-+            if (owner.get(key) === dict) {
++          for (const [key, dict2] of added) {
++            if (owner.get(key) === dict2) {
 +              owner.delete(key);
 +              removed = true;
 +            }
@@ -31385,9 +31522,28 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      this.bound.set(ns, fn);
 +      return fn;
 +    }
++    getLocale() {
++      return this.getSnapshot();
++    }
++    resolveText(text) {
++      if (typeof text === "string") return text;
++      if (text !== null && typeof text === "object") {
++        const values = text;
++        for (const locale of this.chain()) {
++          const value = values[locale];
++          if (typeof value === "string") return value;
++        }
++      }
++      return String(text ?? "");
++    }
++    chain() {
++      const chain = [this.active];
++      if (this.active !== "en") chain.push("en");
++      return chain;
++    }
 +    translate(ns, key, params) {
-+      const chain = this.active === "en" ? ["en"] : [this.active, "en"];
-+      const template = this.lookup(ns, key, chain) ?? key;
++      const chain = this.chain();
++      const template = this.lookup(ns, key, chain) ?? (ns === "common" ? void 0 : this.lookup("common", key, chain)) ?? key;
 +      if (params === void 0) return template;
 +      return template.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match);
 +    }
@@ -31442,6 +31598,7 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +    "conversation.session.header.utilities": { kind: "list", scope: "session" },
 +    "conversation.session.header.actions": { kind: "list", scope: "session" },
 +    "conversation.view": { kind: "list", scope: "session" },
++    "sidebar.footer.action": { kind: "list", scope: "root" },
 +    "sidebar.panellist": { kind: "list", scope: "root" },
 +    "main": { kind: "keyed", scope: "root" },
 +    "sidebar.right.pane.tab": { kind: "keyed", scope: "session" }
@@ -31604,6 +31761,7 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +    services;
 +    styles = new StyleScopes();
 +    moduleStyles;
++    slotsListener;
 +    surfaceRoots = /* @__PURE__ */ new Map();
 +    sessionBindings = /* @__PURE__ */ new Map();
 +    noSessionBinding;
@@ -31617,7 +31775,13 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +            hooks.sessions = services.sessionList;
 +            hooks.sessionStatus = services.sessionStatus;
 +          }
-+          this.noSessionBinding = { key: void 0, ctx: {}, hooks, keyedHooks: {}, props: {} };
++          this.noSessionBinding = {
++            key: void 0,
++            ctx: {},
++            hooks: { ...hooks, input: void 0 },
++            keyedHooks: {},
++            props: { inputActions: void 0 }
++          };
 +        }
 +        return this.noSessionBinding;
 +      }
@@ -31625,13 +31789,16 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      if (entry === void 0) {
 +        const ctx = { sessionId };
 +        const hooks = {};
++        const props = { sessionId };
 +        if (services !== void 0) {
 +          hooks.session = services.sessionSourceFor(sessionId);
 +          hooks.chat = services.chatStore;
++          hooks.input = services.inputStateFor(sessionId);
++          props.inputActions = services.inputActionsFor(sessionId);
 +        }
 +        entry = {
 +          ctx,
-+          binding: { key: sessionId, ctx, hooks, keyedHooks: {}, props: { sessionId } }
++          binding: { key: sessionId, ctx, hooks, keyedHooks: {}, props }
 +        };
 +        this.sessionBindings.set(sessionId, entry);
 +      }
@@ -31870,6 +32037,7 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +        ctx.provide("layout", services.layout);
 +        ctx.provide("sidebarRightTabs", services.sidebarRightTabs);
 +        ctx.provide("sidebarRight", services.sidebarRight);
++        ctx.provide("uiWorkspace", services.uiWorkspace);
 +        slots.provideRoot({
 +          hooks: {
 +            sessions: services.sessionList,
@@ -31947,6 +32115,17 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +        }
 +        base.entries = entries;
 +        base.slots = collectSlots(slots);
++        if (this.slotsListener === void 0) {
++          const remove = ctx.on?.("slots/changed", () => {
++            if (this.disposed || this.slots === void 0) return;
++            try {
++              this.hooks.onSlotsChanged?.(this.snapshotSlots());
++            } catch (error) {
++              this.hooks.onLog?.("error", ["standard slots change failed", error]);
++            }
++          });
++          if (typeof remove === "function") this.slotsListener = remove;
++        }
 +        const active = entries.filter((row) => row.state === "active");
 +        if (active.length === 0) {
 +          const message = entries.map((row) => `${row.id}: ${row.error ?? row.state}`).join("\n");
@@ -32091,6 +32270,12 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      this.surfaceRoots.clear();
 +      this.sessionBindings.clear();
 +      this.noSessionBinding = void 0;
++      const slotsListener = this.slotsListener;
++      this.slotsListener = void 0;
++      try {
++        slotsListener?.();
++      } catch {
++      }
 +      const moduleStyles = this.moduleStyles;
 +      this.moduleStyles = void 0;
 +      try {
@@ -32409,9 +32594,16 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +        onSlotError: (surface, error) => {
 +          if (generation !== this.standardGeneration) return;
 +          this.reportSlotError(surface, error);
++        },
++        onSlotsChanged: (slots) => {
++          if (generation !== this.standardGeneration || this.standard !== host || activeResult === void 0) return;
++          const next = { ...activeResult, slots };
++          activeResult = next;
++          this.post({ type: "clientState", status: "active", ...next, ...requestId === void 0 ? {} : { requestId }, engineEpoch });
 +        }
 +      });
 +      this.standard = host;
++      let activeResult;
 +      const result = await host.load(rawGraph);
 +      if (generation !== this.standardGeneration) {
 +        if (this.standard === host) this.standard = null;
@@ -32420,6 +32612,7 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +      }
 +      if (result.ok) {
 +        const loaded = { ...result, generation };
++        activeResult = loaded;
 +        this.post({ type: "clientState", status: "active", ...loaded, ...requestId === void 0 ? {} : { requestId }, engineEpoch });
 +        return loaded;
 +      }
@@ -32858,6 +33051,20 @@ index 0000000000000000000000000000000000000000..dd9962503997a050b825143fc7548a23
 +          toJSON() {
 +            return this.href;
 +          }
++        };
++      }
++      if (typeof g.open !== "function") {
++        g.open = (raw) => {
++          const text = typeof raw === "string" ? raw : String(raw ?? "");
++          let target;
++          try {
++            target = new g.URL(text, g.location?.href ?? "http://127.0.0.1/");
++          } catch {
++            return null;
++          }
++          if (target.protocol !== "https:" || target.hostname === "") return null;
++          runtime.post({ type: "openExternal", url: target.href });
++          return null;
 +        };
 +      }
 +      const memoryStorage = () => {
@@ -67671,7 +67878,7 @@ index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c33
 +}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..098818fb940eaba5efd3a3c34b933d4732a619d3
+index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4aed523bb77
 --- /dev/null
 +++ b/app/cordis_native/src/renderer.ts
 @@ -0,0 +1,650 @@
@@ -67723,7 +67930,7 @@ index 0000000000000000000000000000000000000000..098818fb940eaba5efd3a3c34b933d47
 +export const SUPPORTED_TAGS: ReadonlySet<string> = new Set([
 +  'div', 'span', 'p', 'strong', 'em', 'b', 'i', 'u', 's', 'code', 'pre', 'br', 'hr',
 +  'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-+  'button', 'input', 'textarea', 'label', 'form', 'fieldset', 'legend',
++  'button', 'input', 'textarea', 'label', 'form', 'fieldset', 'legend', 'img',
 +  'section', 'article', 'header', 'footer', 'main', 'nav', 'aside',
 +  'small', 'mark', 'a', 'select', 'option', 'optgroup',
 +  'details', 'summary', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
@@ -68327,10 +68534,10 @@ index 0000000000000000000000000000000000000000..098818fb940eaba5efd3a3c34b933d47
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be47be5a720
+index 0000000000000000000000000000000000000000..08994e2161079788c88c2cb0377ff262c10f43a9
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1507 @@
+@@ -0,0 +1,1526 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -68431,6 +68638,7 @@ index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be4
 +  }
 +  | { type: 'slotOps'; surface: string; generation: number; engineEpoch: number; revision: number; ops: HostOp[] }
 +  | { type: 'slotError'; surface: string; generation: number; engineEpoch: number; error: { message: string; stack?: string } }
++  | { type: 'openExternal'; url: string }
 +
 +export type RpcAnswer =
 +  | { ok: true; value: unknown }
@@ -68772,8 +68980,15 @@ index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be4
 +        if (generation !== this.standardGeneration) return
 +        this.reportSlotError(surface, error)
 +      },
++      onSlotsChanged: (slots) => {
++        if (generation !== this.standardGeneration || this.standard !== host || activeResult === undefined) return
++        const next = { ...activeResult, slots }
++        activeResult = next
++        this.post({ type: 'clientState', status: 'active', ...next, ...(requestId === undefined ? {} : { requestId }), engineEpoch })
++      },
 +    })
 +    this.standard = host
++    let activeResult: StandardClientResult | undefined
 +    const result = await host.load(rawGraph)
 +    if (generation !== this.standardGeneration) {
 +      if (this.standard === host) this.standard = null
@@ -68782,6 +68997,7 @@ index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be4
 +    }
 +    if (result.ok) {
 +      const loaded = { ...result, generation }
++      activeResult = loaded
 +      this.post({ type: 'clientState', status: 'active', ...loaded, ...(requestId === undefined ? {} : { requestId }), engineEpoch })
 +      return loaded
 +    }
@@ -69171,6 +69387,16 @@ index 0000000000000000000000000000000000000000..394dce8469df58e371ed26ff84f61be4
 +        }
 +        toString() { return this.href }
 +        toJSON() { return this.href }
++      }
++    }
++    if (typeof g.open !== 'function') {
++      g.open = (raw: unknown) => {
++        const text = typeof raw === 'string' ? raw : String(raw ?? '')
++        let target: any
++        try { target = new g.URL(text, g.location?.href ?? 'http://127.0.0.1/') } catch { return null }
++        if (target.protocol !== 'https:' || target.hostname === '') return null
++        runtime.post({ type: 'openExternal', url: target.href })
++        return null
 +      }
 +    }
 +    const memoryStorage = () => {
@@ -69851,10 +70077,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd74879454261473151ec6
+index 0000000000000000000000000000000000000000..ce746aea39a9cc76f75224d0d6f2f5701858dffb
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1358 @@
+@@ -0,0 +1,1536 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -69958,10 +70184,27 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    execute: (sessionId: string, line: string, submittedAttachments: unknown[] = []) =>
 +      callHostRemote('commands/execute', { agentId: sessionId, line, submittedAttachments }),
 +  }
++  const session = {
++    list: (request: unknown = {}) => callHostRemote('session/list', { _request: request }),
++    search: (request: unknown = {}) => callHostRemote('session/search', { request }),
++    create: (request: unknown = {}) => callHostRemote('session/create', { request }),
++    prompt: (request: unknown = {}) => callHostRemote('session/prompt', { request }),
++    cancel: (request: unknown = {}) => callHostRemote('session/cancel', { request }),
++    rename: (request: unknown = {}) => callHostRemote('session/rename', { request }),
++    selectModel: (request: unknown = {}) => callHostRemote('session/selectModel', { request }),
++    projections: (request: unknown = {}) => callHostRemote('session/projections', { request }),
++    state: (request: unknown = {}) => callHostRemote('session/state', { request }),
++    modelCatalog: () => callHostRemote('models/catalog', {}),
++  }
++  const models = {
++    catalog: () => callHostRemote('models/catalog', {}),
++  }
 +  const remote: Record<string, any> = {
 +    settings,
 +    credentials,
 +    commands,
++    session,
++    models,
 +    $on: (_event: string, _listener: unknown) => () => {},
 +    $mount: async (contribution: any) => {
 +      const descriptors = Array.isArray(contribution?.descriptors) ? contribution.descriptors : []
@@ -70000,7 +70243,16 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +      }
 +    },
 +  }
-+  return { remote, services: { 'remote.settings': settings, 'remote.credentials': credentials, 'remote.commands': commands } as Record<string, unknown> }
++  return {
++    remote,
++    services: {
++      'remote.settings': settings,
++      'remote.credentials': credentials,
++      'remote.commands': commands,
++      'remote.session': session,
++      'remote.models': models,
++    } as Record<string, unknown>,
++  }
 +}
 +
 +function createConfigFormsService(remote: ReturnType<typeof createRemoteServices>['remote']) {
@@ -70222,6 +70474,63 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    },
 +    start: () => ({ stop() {} }),
 +  }
++  const inputStores = new Map<string, NativeSnapshotStore<Record<string, unknown>>>()
++  const inputActionSets = new Map<string, Record<string, unknown>>()
++  const inputStateFor = (id: string): NativeSnapshotStore<Record<string, unknown>> => {
++    let source = inputStores.get(id)
++    if (source === undefined) {
++      source = createSnapshotStore<Record<string, unknown>>({
++        draft: '',
++        draftRev: 0,
++        phase: 'plain',
++        attachmentIds: [],
++        occurrences: [],
++        queue: [],
++      })
++      inputStores.set(id, source)
++    }
++    return source
++  }
++  const inputActionsFor = (id: string): Record<string, unknown> => {
++    let actions = inputActionSets.get(id)
++    if (actions === undefined) {
++      const source = inputStateFor(id)
++      const replaceDraft = (next: string) => {
++        const state = source.getSnapshot()
++        source.set({ ...state, draft: next, draftRev: Number(state.draftRev ?? 0) + 1 })
++      }
++      actions = {
++        insertQuote: () => false,
++        captureInsertion: () => {
++          const state = source.getSnapshot()
++          const draft = typeof state.draft === 'string' ? state.draft : ''
++          return { start: draft.length, end: draft.length, draftRev: Number(state.draftRev ?? 0) }
++        },
++        insertText: (text: unknown, span: any) => {
++          const state = source.getSnapshot()
++          const draft = typeof state.draft === 'string' ? state.draft : ''
++          if (span !== null && typeof span === 'object' && typeof span.draftRev === 'number' && span.draftRev !== state.draftRev) {
++            return false
++          }
++          const rawStart = Number(span?.start)
++          const rawEnd = Number(span?.end)
++          const start = Number.isFinite(rawStart) ? Math.max(0, Math.min(rawStart, draft.length)) : draft.length
++          const end = Number.isFinite(rawEnd) ? Math.max(start, Math.min(rawEnd, draft.length)) : start
++          replaceDraft(draft.slice(0, start) + String(text ?? '') + draft.slice(end))
++          return true
++        },
++        setDraft: (text: unknown) => replaceDraft(String(text ?? '')),
++        persistDraft: () => {},
++        addAttachments: () => false,
++        removeAttachment: () => {},
++        pruneAttachments: () => {},
++        submit: () => {},
++        resolveDraftAttachments: () => [],
++      }
++      inputActionSets.set(id, actions)
++    }
++    return actions
++  }
 +  const uiSession = { current: currentSession }
 +  const uiConversation = {
 +    events: {
@@ -70270,6 +70579,22 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    openContent: (_options: unknown) => {},
 +    close: (_tabId: unknown) => {},
 +  }
++  const uiWorkspace = {
++    openWorkspace: async (_workspaceId: unknown, _beforeOpen?: unknown, _options?: unknown) => false,
++    openSession: (_target?: unknown) => {},
++    connectWorkspace: async (_workspaceId: unknown, _options?: unknown) => '',
++    forkSession: async (_sessionId: unknown, _options?: unknown) => '',
++    archiveSession: async (_sessionId: unknown, _options?: unknown) => {},
++    unarchiveSession: async (_sessionId: unknown) => {},
++    archiveAllSessions: async (_workspaceId?: unknown) => [],
++    pinSession: async (_sessionId?: unknown) => {},
++    unpinSession: async (_sessionId?: unknown) => {},
++    pickDirectory: async () => null,
++    listDirectory: async (_path?: unknown, _signal?: unknown) => ({ entries: [] }),
++    createDirectory: async (_path?: unknown, _name?: unknown) => '',
++    getSnapshot: () => ({ active: undefined, recent: [] }),
++    subscribe: (_listener?: () => void) => () => {},
++  }
 +  return {
 +    remoteBundle,
 +    remote,
@@ -70283,6 +70608,8 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    chatStore,
 +    sessionSourceFor,
 +    currentSession,
++    inputStateFor,
++    inputActionsFor,
 +    connection,
 +    uiSession,
 +    uiConversation,
@@ -70290,6 +70617,7 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    layout,
 +    sidebarRightTabs,
 +    sidebarRight,
++    uiWorkspace,
 +  }
 +}
 +
@@ -70346,6 +70674,8 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +  /** One committed batch for a mounted standard slot surface. */
 +  onSlotOps?(surface: string, ops: HostOp[], revision: number): void
 +  onSlotError?(surface: string, error: unknown): void
++  /** Slot declarations or occupants changed after the initial load. */
++  onSlotsChanged?(slots: ClientSlotStateRow[]): void
 +}
 +
 +export class NativeLocaleService {
@@ -70364,21 +70694,45 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    this.active = wanted.startsWith('en') ? 'en' : 'zh'
 +  }
 +
-+  addLanguage(): void {}
++  addLanguage(input?: unknown): () => void {
++    if (input === null || typeof input !== 'object') return () => {}
++    const candidate = input as { id?: unknown; label?: unknown; fallback?: unknown }
++    if (typeof candidate.id !== 'string' || candidate.id.trim() === '' || typeof candidate.label !== 'string' || candidate.label.trim() === '') return () => {}
++    const key = candidate.id.toLowerCase()
++    if (this.locales.some(locale => locale.id.toLowerCase() === key)) return () => {}
++    const language = {
++      id: candidate.id,
++      label: candidate.label,
++      ...(typeof candidate.fallback === 'string' && candidate.fallback !== '' ? { fallback: candidate.fallback } : {}),
++    }
++    this.locales.push(language)
++    this.publish()
++    return () => {
++      const index = this.locales.indexOf(language)
++      if (index >= 0) {
++        this.locales.splice(index, 1)
++        this.publish()
++      }
++    }
++  }
 +
-+  register(ns: string, pairs: Record<string, Record<string, string>>): () => void {
++  register(ns: string, localeOrDicts: string | Record<string, Record<string, string>>, dict?: Record<string, string>): () => void {
 +    let byLocale = this.dicts.get(ns)
 +    if (byLocale === undefined) {
 +      byLocale = new Map()
 +      this.dicts.set(ns, byLocale)
 +    }
 +    const added: [string, Record<string, string>][] = []
-+    for (const [locale, dict] of Object.entries(pairs)) {
-+      if (dict === null || typeof dict !== 'object') continue
++    const pairs: [string, unknown][] = typeof localeOrDicts === 'string'
++      ? [[localeOrDicts, dict]]
++      : Object.entries(localeOrDicts ?? {})
++    for (const [locale, raw] of pairs) {
++      if (raw === null || typeof raw !== 'object') continue
 +      const key = locale.toLowerCase()
 +      if (byLocale.has(key)) continue
-+      byLocale.set(key, dict)
-+      added.push([key, dict])
++      const entries = raw as Record<string, string>
++      byLocale.set(key, entries)
++      added.push([key, entries])
 +    }
 +    if (added.length > 0) this.publish()
 +    return () => {
@@ -70404,9 +70758,33 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    return fn
 +  }
 +
++  getLocale(): { active: string; locales: readonly { id: string; label: string }[]; revision: number } {
++    return this.getSnapshot()
++  }
++
++  resolveText(text: unknown): string {
++    if (typeof text === 'string') return text
++    if (text !== null && typeof text === 'object') {
++      const values = text as Record<string, unknown>
++      for (const locale of this.chain()) {
++        const value = values[locale]
++        if (typeof value === 'string') return value
++      }
++    }
++    return String(text ?? '')
++  }
++
++  private chain(): string[] {
++    const chain = [this.active]
++    if (this.active !== 'en') chain.push('en')
++    return chain
++  }
++
 +  private translate(ns: string, key: string, params?: Record<string, unknown>): string {
-+    const chain = this.active === 'en' ? ['en'] : [this.active, 'en']
-+    const template = this.lookup(ns, key, chain) ?? key
++    const chain = this.chain()
++    const template = this.lookup(ns, key, chain)
++      ?? (ns === 'common' ? undefined : this.lookup('common', key, chain))
++      ?? key
 +    if (params === undefined) return template
 +    return template.replace(/\{(\w+)\}/g, (match, name: string) =>
 +      name in params ? String(params[name]) : match)
@@ -70462,6 +70840,7 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +  'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
 +  'conversation.session.header.actions': { kind: 'list', scope: 'session' },
 +  'conversation.view': { kind: 'list', scope: 'session' },
++  'sidebar.footer.action': { kind: 'list', scope: 'root' },
 +  'sidebar.panellist': { kind: 'list', scope: 'root' },
 +  'main': { kind: 'keyed', scope: 'root' },
 +  'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
@@ -70648,6 +71027,7 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +  private services: ReturnType<typeof createNativeServices> | undefined
 +  readonly styles = new StyleScopes()
 +  private moduleStyles: StandardModuleStyles | undefined
++  private slotsListener: (() => void) | undefined
 +  private readonly surfaceRoots = new Map<string, {
 +    slot: string
 +    owner: Record<string, unknown>
@@ -70668,7 +71048,13 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +          hooks.sessions = services.sessionList
 +          hooks.sessionStatus = services.sessionStatus
 +        }
-+        this.noSessionBinding = { key: undefined, ctx: {}, hooks, keyedHooks: {}, props: {} }
++        this.noSessionBinding = {
++          key: undefined,
++          ctx: {},
++          hooks: { ...hooks, input: undefined },
++          keyedHooks: {},
++          props: { inputActions: undefined },
++        }
 +      }
 +      return this.noSessionBinding
 +    }
@@ -70676,13 +71062,16 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    if (entry === undefined) {
 +      const ctx = { sessionId }
 +      const hooks: Record<string, unknown> = {}
++      const props: Record<string, unknown> = { sessionId }
 +      if (services !== undefined) {
 +        hooks.session = services.sessionSourceFor(sessionId)
 +        hooks.chat = services.chatStore
++        hooks.input = services.inputStateFor(sessionId)
++        props.inputActions = services.inputActionsFor(sessionId)
 +      }
 +      entry = {
 +        ctx,
-+        binding: { key: sessionId, ctx, hooks, keyedHooks: {}, props: { sessionId } },
++        binding: { key: sessionId, ctx, hooks, keyedHooks: {}, props },
 +      }
 +      this.sessionBindings.set(sessionId, entry)
 +    }
@@ -70913,6 +71302,7 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +      ;(ctx as any).provide('layout', services.layout)
 +      ;(ctx as any).provide('sidebarRightTabs', services.sidebarRightTabs)
 +      ;(ctx as any).provide('sidebarRight', services.sidebarRight)
++      ;(ctx as any).provide('uiWorkspace', services.uiWorkspace)
 +      slots.provideRoot({
 +        hooks: {
 +          sessions: services.sessionList,
@@ -71026,6 +71416,17 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +      }
 +      base.entries = entries
 +      base.slots = collectSlots(slots)
++      if (this.slotsListener === undefined) {
++        const remove = (ctx as any).on?.('slots/changed', () => {
++          if (this.disposed || this.slots === undefined) return
++          try {
++            this.hooks.onSlotsChanged?.(this.snapshotSlots())
++          } catch (error) {
++            this.hooks.onLog?.('error', ['standard slots change failed', error])
++          }
++        })
++        if (typeof remove === 'function') this.slotsListener = remove as () => void
++      }
 +      // One package's loader/pending failure never discards the entries that
 +      // did activate. Its entry stays in `entries` with its own error, while
 +      // only a batch with no active entry at all disposes the host and fails.
@@ -71184,6 +71585,9 @@ index 0000000000000000000000000000000000000000..8199e63ec9fb5df281bd748794542614
 +    this.surfaceRoots.clear()
 +    this.sessionBindings.clear()
 +    this.noSessionBinding = undefined
++    const slotsListener = this.slotsListener
++    this.slotsListener = undefined
++    try { slotsListener?.() } catch {}
 +    const moduleStyles = this.moduleStyles
 +    this.moduleStyles = undefined
 +    try { moduleStyles?.dispose() } catch (error) { this.hooks.onLog?.('error', ['standard module styles dispose failed', error]) }
@@ -72535,10 +72939,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5cc75a32d34a7cd74abb4246242fd28e2d07fb8b
+index 0000000000000000000000000000000000000000..7971c9d25926cb21a1243d6bd717b99142598d93
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,864 @@
+@@ -0,0 +1,938 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -72606,8 +73010,17 @@ index 0000000000000000000000000000000000000000..5cc75a32d34a7cd74abb4246242fd28e
 +  factory: function (require) {
 +    var React = require('react')
 +    return {
-+      inject: ['slots'],
++      inject: ['slots', 'locale', 'remote', 'remote.session', 'uiWorkspace'],
 +      apply: function (ctx) {
++        var snap = ctx.locale.getLocale()
++        if (!snap || snap.active !== 'zh') throw new Error('locale.getLocale missing active locale')
++        if (ctx.locale.resolveText({ zh: '你好', en: 'Hello' }) !== '你好') throw new Error('locale.resolveText did not resolve active locale')
++        var off = ctx.locale.register('test-extra', 'zh', { extra: '仅中文' })
++        if (ctx.locale.bind('test-extra')('extra') !== '仅中文') throw new Error('locale.register 3-arg form failed')
++        off()
++        if (typeof ctx.remote.session.modelCatalog !== 'function') throw new Error('remote.session missing')
++        if (typeof ctx.remote.models.catalog !== 'function') throw new Error('remote.models missing')
++        if (typeof ctx.uiWorkspace.openWorkspace !== 'function') throw new Error('uiWorkspace missing')
 +        ctx.slots.register({ name: 'settings.section', id: 'test-plugin', order: 18 }, function TestSettings() {
 +          return React.createElement('div', null, 'settings')
 +        })
@@ -73403,6 +73816,71 @@ index 0000000000000000000000000000000000000000..5cc75a32d34a7cd74abb4246242fd28e
 +}
 +
 +console.log('standard: ok')
++
++
++// Slot registrations that happen after activation (for example after an async
++// fetch) must update the Client state so the shell can discover the new panel.
++{
++  const asyncGraph = {
++    rev: 'g-async-slot',
++    release: { version: '0.3.0-rc.4', commit: 'async' },
++    entries: [
++      { id: '@deepseek-ai/dsh-client-modules', url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=am1', rev: 'am1', immediately: true },
++      { id: 'test-async-slot-plugin', url: 'plugins/??test-async-slot-plugin/client.js&rev=ap1', rev: 'ap1' },
++    ],
++    batches: [
++      { phase: 'bootstrap', url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=am1', rev: 'am1', entries: ['@deepseek-ai/dsh-client-modules'] },
++      { phase: 'application', url: 'plugins/??test/client.js&rev=ab1', rev: 'ab1', entries: ['test-async-slot-plugin'] },
++    ],
++  }
++  const asyncBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-async-slot-plugin',
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx) {
++        setTimeout(function () {
++          ctx.slots.register({ name: 'settings.section', id: 'late-plugin', order: 19 }, function Late() {
++            return React.createElement('div', null, 'late settings')
++          })
++        }, 15)
++      },
++    }
++  },
++})
++`
++  const asyncMessages = []
++  const asyncRuntime = await createNativeCordisRuntime({
++    post: (message) => asyncMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-async-slot-plugin/client.js&rev=ap1') return asyncBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const asyncLoaded = await asyncRuntime.loadStandardClients(asyncGraph, ['test-async-slot-plugin'], {
++    locale: 'zh', requestId: 61, engineEpoch: 13,
++  })
++  assert.equal(asyncLoaded.ok, true, JSON.stringify(asyncLoaded.error))
++  assert.equal(asyncLoaded.slots.find((s) => s.slot === 'settings.section')?.occupants.length ?? 0, 0)
++  let updated
++  for (let i = 0; i < 400; i++) {
++    updated = asyncMessages.filter((m) =>
++      m.type === 'clientState' && m.status === 'active' && m.generation === asyncLoaded.generation
++      && m.slots.some((s) => s.slot === 'settings.section' && s.occupants.some((o) => o.id === 'late-plugin')),
++    ).at(-1)
++    if (updated) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(updated, 'late slot registration publishes updated client state')
++  assert.equal(updated.requestId, 61)
++  assert.equal(updated.engineEpoch, 13)
++  assert.equal(updated.ok, true)
++  assert.equal(updated.entries.find((e) => e.id === 'test-async-slot-plugin').state, 'active')
++  assert.equal(asyncRuntime.standard.snapshotSlots().find((s) => s.slot === 'settings.section').occupants.find((o) => o.id === 'late-plugin').order, 19)
++  await asyncRuntime.dispose()
++}
 diff --git a/app/integration_test/ios_engine_check.dart b/app/integration_test/ios_engine_check.dart
 index 281c4259e929cbaaa5e3a977518212d049893755..aa485dd10d5ad16c266655039a834ddffda2d8e5 100644
 --- a/app/integration_test/ios_engine_check.dart
@@ -110405,10 +110883,10 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9c32cc5ea30803254d30b7d855e18ffa5ff6134a
+index 0000000000000000000000000000000000000000..4c4f777568d8cae7142c9109fa4f061086f5169d
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1074 @@
+@@ -0,0 +1,1094 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
@@ -110475,6 +110953,7 @@ index 0000000000000000000000000000000000000000..9c32cc5ea30803254d30b7d855e18ffa
 +  double? _standardViewportWidth;
 +  double? _standardViewportHeight;
 +  final _workerExitTimes = <DateTime>[];
++  final _externalLinkHandlers = <bool Function(Uri)>[];
 +
 +  /// The legacy un-targeted ops tree (single-target protocol); routed targets
 +  /// live in `_trees` and are read with [treeFor].
@@ -110501,6 +110980,16 @@ index 0000000000000000000000000000000000000000..9c32cc5ea30803254d30b7d855e18ffa
 +  /// Last protocol/runtime error (shown in diagnostics; a render failure owns
 +  /// its own fallback path).
 +  String? engineError;
++
++  /// Route an https `window.open` from a client bundle to a mounted surface.
++  /// The handler returns true when it showed (or started) the confirmation.
++  void addExternalLinkHandler(bool Function(Uri) handler) {
++    _externalLinkHandlers.add(handler);
++  }
++
++  void removeExternalLinkHandler(bool Function(Uri) handler) {
++    _externalLinkHandlers.remove(handler);
++  }
 +
 +  /// The engine is up and exchanging messages.
 +  bool get ready => _ready;
@@ -111211,6 +111700,15 @@ index 0000000000000000000000000000000000000000..9c32cc5ea30803254d30b7d855e18ffa
 +      case 'workerExit':
 +        final text = message['message'];
 +        _handleWorkerExit(text is String && text.isNotEmpty ? text : 'cordis-native: isolated worker exited');
++      case 'openExternal':
++        final rawUrl = message['url'];
++        final uri = rawUrl is String ? Uri.tryParse(rawUrl) : null;
++        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) break;
++        for (final handler in _externalLinkHandlers.toList()) {
++          var handled = false;
++          try { handled = handler(uri); } catch (_) {}
++          if (handled) break;
++        }
 +      case 'error':
 +        final text = message['message'];
 +        engineError = text is String ? text : 'cordis-native: unknown runtime error';
@@ -111571,7 +112069,7 @@ index 0000000000000000000000000000000000000000..9c0f4742b94d059f3e4b10eac8ba836f
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_protocol.dart b/app/lib/plugins/native/cordis/cordis_native_protocol.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..044da98f454cd4493fc2e768c328d1e0ba1eff48
+index 0000000000000000000000000000000000000000..c738b3f81b8196050bf476c7e0e933303c43bf08
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_protocol.dart
 @@ -0,0 +1,641 @@
@@ -111580,7 +112078,7 @@ index 0000000000000000000000000000000000000000..044da98f454cd4493fc2e768c328d1e0
 +//
 +// Outgoing messages: ready, ops, hostCall, renderFailure, guardFailure, rpc,
 +// runnerState, loadResult, error, log, clientFetch, clientState,
-+// clientLoadResult. Incoming: setTarget, mount, unmount, setTargets, load,
++// clientLoadResult, openExternal. Incoming: setTarget, mount, unmount, setTargets, load,
 +// retract, event, hostCallResult, rpcResult, hostEvent, approve, decline,
 +// startUserRun, reconcileApprovals, clientLoad, clientUnload, clientFetchResult,
 +// dispose.
@@ -112218,10 +112716,10 @@ index 0000000000000000000000000000000000000000..044da98f454cd4493fc2e768c328d1e0
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..88b8f4a5c9a825661212f958d814c3d7819d79c3
+index 0000000000000000000000000000000000000000..f7e9c333a7ee338a2500080b59457abbb45a7abd
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,1951 @@
+@@ -0,0 +1,1990 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -112231,6 +112729,7 @@ index 0000000000000000000000000000000000000000..88b8f4a5c9a825661212f958d814c3d7
 +// Anything outside the whitelist never reaches this file: the JS side throws
 +// while React renders, which surfaces as a render failure (Web fallback).
 +
++import 'dart:convert';
 +import 'dart:math' as math;
 +
 +import 'package:flutter/material.dart';
@@ -112597,6 +113096,14 @@ index 0000000000000000000000000000000000000000..88b8f4a5c9a825661212f958d814c3d7
 +      );
 +    case 'br':
 +      return KeyedSubtree(key: ValueKey<int>(node.id), child: const SizedBox(height: 8));
++    case 'img':
++      final image = _buildImage(node, style);
++      return KeyedSubtree(
++        key: ValueKey<int>(node.id),
++        child:
++            _wrapBox(node, style, ctx, child: image, stretchWidth: stretchWidth, inHorizontalFlex: inHorizontalFlex) ??
++            image,
++      );
 +    case 'select':
 +      return KeyedSubtree(
 +        key: ValueKey<int>(node.id),
@@ -112646,6 +113153,36 @@ index 0000000000000000000000000000000000000000..88b8f4a5c9a825661212f958d814c3d7
 +  final children = _expandChildren(tree, node);
 +  if (!_allInline(tree, node)) return TextSpan(style: own);
 +  return TextSpan(style: own, children: [for (final child in children) _inlineSpan(child, tree, ctx, own)]);
++}
++
++Widget _buildImage(CordisNativeNode node, Map<String, Object?> style) {
++  final width = _length(node.props['width']);
++  final height = _length(node.props['height']);
++  final fit = switch (style['objectFit']) {
++    'cover' => BoxFit.cover,
++    'fill' => BoxFit.fill,
++    'none' => BoxFit.none,
++    'scale-down' => BoxFit.scaleDown,
++    _ => BoxFit.contain,
++  };
++  final src = node.props['src'];
++  if (src is String && src.startsWith('data:image/')) {
++    final comma = src.indexOf(',');
++    if (comma > 0 && src.substring(0, comma).endsWith(';base64')) {
++      try {
++        final bytes = base64Decode(src.substring(comma + 1));
++        return Image.memory(
++          bytes,
++          width: width,
++          height: height,
++          fit: fit,
++          gaplessPlayback: true,
++          errorBuilder: (_, _, _) => SizedBox(width: width ?? 0, height: height ?? 0),
++        );
++      } catch (_) {}
++    }
++  }
++  return SizedBox(width: width ?? 0, height: height ?? 0);
 +}
 +
 +Widget? _wrapBox(
@@ -160626,10 +161163,10 @@ index de01824896d3cc3f6376a66f8babb2e43fae3605..ba6d615e50c4b1d6b881fc90e112e8a4
  }
 diff --git a/app/lib/ui/plugins/seats/cordis_native_surface.dart b/app/lib/ui/plugins/seats/cordis_native_surface.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca219188512933030f48d
+index 0000000000000000000000000000000000000000..8a049f1ae8711d9fca6766fca9292fc8135449b2
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_native_surface.dart
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,78 @@
 +// One live `tool.view.cordis` run drawn by the app's native Cordis engine.
 +// Several surfaces (chat card, full-screen view, plugin sheet) may point at the
 +// same run: they share the engine's per-target React root and committed tree.
@@ -160643,6 +161180,7 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +import '../../../plugins/native/cordis/cordis_native_protocol.dart';
 +import '../../../plugins/native/cordis/cordis_native_renderer.dart';
 +import '../../../state/cordis_native_state.dart';
++import '../native/native_taps.dart' show openConfirmedLink;
 +
 +class CordisNativeSurface extends ConsumerStatefulWidget {
 +  const CordisNativeSurface({super.key, required this.target, this.pending});
@@ -160663,8 +161201,16 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +  void initState() {
 +    super.initState();
 +    _engine = ref.read(cordisNativeEngineProvider);
++    _engine.addExternalLinkHandler(_openExternalLink);
 +    _engine.acquireTarget(widget.target, this);
 +    unawaited(_engine.ensureStarted());
++  }
++
++  bool _openExternalLink(Uri url) {
++    if (!mounted) return false;
++    final client = _engine.client;
++    unawaited(openConfirmedLink(context, url, stillCurrent: () => mounted && identical(_engine.client, client)));
++    return true;
 +  }
 +
 +  @override
@@ -160677,6 +161223,7 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +
 +  @override
 +  void dispose() {
++    _engine.removeExternalLinkHandler(_openExternalLink);
 +    _engine.releaseTarget(widget.target, this);
 +    super.dispose();
 +  }
@@ -160700,10 +161247,10 @@ index 0000000000000000000000000000000000000000..8eaf17f1cc445f40f2eca21918851293
 +}
 diff --git a/app/lib/ui/plugins/seats/cordis_standard_slot.dart b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb4c67af2e0b751e9d686553d10978a8c49ff396
+index 0000000000000000000000000000000000000000..10fa1ae403f98919de7d84e478563d9118dd9ec3
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
-@@ -0,0 +1,516 @@
+@@ -0,0 +1,526 @@
 +// Native surfaces for the standard client slots (docs/cordis-native-rendering.md
 +// §3.3-§3.4): one official slot is rendered by the isolated Cordis runtime and
 +// committed as HostOps into the shared Flutter node renderer.
@@ -160724,6 +161271,7 @@ index 0000000000000000000000000000000000000000..bb4c67af2e0b751e9d686553d10978a8
 +import '../../shell/page_frame.dart';
 +import '../../theme/app_icons.dart';
 +import '../../web/web_target.dart';
++import '../native/native_taps.dart' show openConfirmedLink;
 +import 'seat_links.dart' show seatWebOpenerProvider;
 +
 +String cordisSessionSurface(String slot, String sessionId) => '$slot:$sessionId';
@@ -160763,6 +161311,14 @@ index 0000000000000000000000000000000000000000..bb4c67af2e0b751e9d686553d10978a8
 +  void initState() {
 +    super.initState();
 +    _engine = ref.read(cordisNativeEngineProvider);
++    _engine.addExternalLinkHandler(_openExternalLink);
++  }
++
++  bool _openExternalLink(Uri url) {
++    if (!mounted) return false;
++    final client = _engine.client;
++    unawaited(openConfirmedLink(context, url, stillCurrent: () => mounted && identical(_engine.client, client)));
++    return true;
 +  }
 +
 +  @override
@@ -160786,6 +161342,7 @@ index 0000000000000000000000000000000000000000..bb4c67af2e0b751e9d686553d10978a8
 +
 +  @override
 +  void dispose() {
++    _engine.removeExternalLinkHandler(_openExternalLink);
 +    _engine.releaseStandardSurface(widget.surface);
 +    super.dispose();
 +  }
@@ -165540,18 +166097,19 @@ index 9d8f4b5d78d94a4357aecb747c3ab63e22c9c65c..26720f442926688c367686c06b48663b
        }
        if (action != _ArchivedAction.restore || !owned()) return;
 diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
-index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593af91e0b3 100644
+index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..44035b3e08e84adb5cc86ec6ae14bc68ea80b08e 100644
 --- a/app/lib/ui/shell/sessions_drawer.dart
 +++ b/app/lib/ui/shell/sessions_drawer.dart
-@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
  
  import '../../feel/feel.dart';
  import '../../l10n/l10n.dart';
++import '../../plugins/seams/slot_catalog.dart' show Slots;
 +import '../../runtime/build_flags.dart';
  import '../../runtime/runtime_bridge.dart';
  import '../../runtime/runtime_state.dart';
  import '../../runtime/local_footprint.dart';
-@@ -22,22 +23,24 @@ import '../../state/hosts_state.dart';
+@@ -22,23 +24,26 @@ import '../../state/hosts_state.dart';
  import '../../state/drawer_view_state.dart';
  import '../../state/session_attention_state.dart';
  import '../../state/session_deletion_state.dart';
@@ -165577,9 +166135,11 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
  import '../onboarding/local_install.dart';
 -import '../modes/mode_switch.dart';
  import '../remote/host_status.dart';
++import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSlot;
  import '../remote/host_switcher.dart' show showHostSheet;
  import '../remote/network_details_sheet.dart' show showRemoteNetworkDetails;
-@@ -58,7 +61,7 @@ import 'drawer/archive_notice.dart';
+ import '../safe_mode/engine_failure_card.dart';
+@@ -58,7 +63,7 @@ import 'drawer/archive_notice.dart';
  import 'drawer/drawer_filter_bar.dart';
  import 'drawer/drawer_list.dart';
  import 'drawer/selection_bars.dart';
@@ -165588,7 +166148,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
  import 'session_search_page.dart';
  
  export '../../state/drawer_view_state.dart' show SessionDay, sessionDayOf;
-@@ -69,7 +72,7 @@ export 'drawer/session_tile.dart' show SessionTile;
+@@ -69,7 +74,7 @@ export 'drawer/session_tile.dart' show SessionTile;
  /// request's header left out), else a neutral fallback.
  String sessionTitle(SessionSummary s) {
    final t = s.title?.trim();
@@ -165597,7 +166157,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
  }
  
  /// The soft fill behind the current conversation (drawer and search).
-@@ -116,9 +119,16 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -116,9 +121,16 @@ class SessionsDrawer extends ConsumerWidget {
  
    @override
    Widget build(BuildContext context, WidgetRef ref) {
@@ -165616,7 +166176,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
      }
  
      void manageWorkspaces() {
-@@ -174,15 +184,13 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -174,15 +186,13 @@ class SessionsDrawer extends ConsumerWidget {
                            child: FittedBox(fit: BoxFit.scaleDown, child: BrandLockup(height: 19)),
                          ),
                        ),
@@ -165634,7 +166194,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
                          compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
                        ),
                      ],
-@@ -198,14 +206,6 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -198,14 +208,6 @@ class SessionsDrawer extends ConsumerWidget {
          onClose: onClose,
          trailing: switcher ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),
        ),
@@ -165649,7 +166209,18 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
        // The workspace switcher (once the host's workspace list has
        // arrived) and the list's options, then the status filters. With no
        // switcher the options sit beside the search bar instead of alone on an
-@@ -302,11 +302,6 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -256,6 +258,10 @@ class SessionsDrawer extends ConsumerWidget {
+               ...top,
+               Expanded(child: list),
+             ],
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 12),
++              child: CordisStandardSlot(slot: Slots.sidebarFooter, surface: Slots.sidebarFooter),
++            ),
+             // The action bar lies exactly over the identity bar, which
+             // keeps its size while hidden: same height at any text size.
+             _ReportHeight(
+@@ -302,11 +308,6 @@ class SessionsDrawer extends ConsumerWidget {
                                    archiveSelectionFlow(context, ref);
                                  }
                                },
@@ -165661,7 +166232,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
                              )
                            : const SizedBox.shrink(),
                      ),
-@@ -463,12 +458,26 @@ class _SessionList extends ConsumerWidget {
+@@ -463,12 +464,26 @@ class _SessionList extends ConsumerWidget {
    Widget build(BuildContext context, WidgetRef ref) {
      final l10n = context.l10n;
      final sessions = ref.watch(sessionsProvider);
@@ -165688,7 +166259,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
        if (ref.watch(readListLiveConnectionProvider) == null && !sessions.isLoading) return const _EmptyState();
        if (sessions.hasError) {
          return _Centered(
-@@ -487,7 +496,7 @@ class _SessionList extends ConsumerWidget {
+@@ -487,7 +502,7 @@ class _SessionList extends ConsumerWidget {
      // fold into one row that opens the Bot pages.
      final botReady = ref.watch(dsBotProvider.select((s) => s.ready));
      final showBots = scope.bots.isNotEmpty || (workspace == null && botReady);
@@ -165697,7 +166268,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
        if (scope.readOnly) return _Centered(child: Text(readListStatusText(scope.status)));
        return workspace == null ? const _EmptyState() : const _WorkspaceEmptyState();
      }
-@@ -506,8 +515,9 @@ class _SessionList extends ConsumerWidget {
+@@ -506,8 +521,9 @@ class _SessionList extends ConsumerWidget {
              )
            : null,
        onOpen: (id) {
@@ -165709,7 +166280,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
            return;
          }
          ref.read(currentSessionProvider.notifier).select(id);
-@@ -521,7 +531,202 @@ class _SessionList extends ConsumerWidget {
+@@ -521,9 +537,204 @@ class _SessionList extends ConsumerWidget {
            _showActions(context, ref, s);
          }
        },
@@ -165725,9 +166296,9 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
 +          _showTerminalActions(context, ref, s);
 +        }
 +      },
-+    );
-+  }
-+
+     );
+   }
+ 
 +  Future<void> _showNativeTerminalActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
 +    final l10n = context.l10n;
 +    final title = sessionTitle(s);
@@ -165855,7 +166426,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
 +          ),
 +        ),
 +      ),
-     );
++    );
 +    if (!context.mounted || action == null) return;
 +    final messenger = ScaffoldMessenger.maybeOf(context);
 +    switch (action) {
@@ -165909,10 +166480,12 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
 +          SnackBar(content: Text(permanent ? l10n.shellTermuxEnded(title) : l10n.shellTermuxRemoved(title))),
 +        );
 +    }
-   }
- 
++  }
++
    Future<void> _showActions(BuildContext context, WidgetRef ref, SessionSummary s) async {
-@@ -592,13 +797,6 @@ class _SessionList extends ConsumerWidget {
+     // Consent belongs to the host/generation present before the action sheet.
+     final owner = captureSessionDeletionOwner(ref);
+@@ -592,13 +803,6 @@ class _SessionList extends ConsumerWidget {
                        subtitle: Text(context.l10n.shellArchiveStopsTurn),
                        onTap: () => Navigator.pop(sheet, 'archive'),
                      ),
@@ -165926,7 +166499,7 @@ index 089d531cf9a4bea680e4cc18396d2eeb3ac99aa2..e08a78b9544aaf02a5ec57bc93fe8593
                    ],
                  ),
                  const SizedBox(height: 12),
-@@ -637,10 +835,6 @@ class _SessionList extends ConsumerWidget {
+@@ -637,10 +841,6 @@ class _SessionList extends ConsumerWidget {
          } catch (_) {
            messenger?.showSnackBar(SnackBar(content: Text(appL10n.shellRenameFailed)));
          }
@@ -267179,10 +267752,10 @@ index ffd14658b11a55e1855d7ba1acb660bda9a70048..24582eba27d2ae0d03513c56db3445b4
      await tester.tap(find.text('译成英文'));
 diff --git a/app/test/plugins/native/cordis_native_engine_test.dart b/app/test/plugins/native/cordis_native_engine_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..dc49c972650754fe10d737fc84992c6abbca30fa
+index 0000000000000000000000000000000000000000..bd23fc2e77232934be698d31076ef77ed71dc101
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_engine_test.dart
-@@ -0,0 +1,496 @@
+@@ -0,0 +1,519 @@
 +import 'dart:convert';
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
@@ -267295,6 +267868,29 @@ index 0000000000000000000000000000000000000000..dc49c972650754fe10d737fc84992c6a
 +    expect(engine.ready, isFalse);
 +    await engine.ensureStarted();
 +    expect(platform.starts, hasLength(1));
++  });
++
++  test('routes https openExternal to the first handler and drops other schemes', () async {
++    await startReady();
++    final seen = <Uri>[];
++    bool first(Uri url) { seen.add(url); return true; }
++    bool second(Uri url) { seen.add(url); return true; }
++    engine.addExternalLinkHandler(first);
++    engine.addExternalLinkHandler(second);
++    platform.emit({'type': 'openExternal', 'url': 'https://example.com/path?q=1'});
++    await pumpEventQueue();
++    expect(seen, [Uri.parse('https://example.com/path?q=1')]);
++    platform.emit({'type': 'openExternal', 'url': 'http://example.com/'});
++    platform.emit({'type': 'openExternal', 'url': 'javascript:alert(1)'});
++    platform.emit({'type': 'openExternal', 'url': 'https://'});
++    platform.emit({'type': 'openExternal', 'url': 42});
++    await pumpEventQueue();
++    expect(seen, hasLength(1));
++    engine.removeExternalLinkHandler(first);
++    platform.emit({'type': 'openExternal', 'url': 'https://example.org/'});
++    await pumpEventQueue();
++    expect(seen.last, Uri.parse('https://example.org/'));
++    expect(seen, hasLength(2));
 +  });
 +
 +  test('applies ops and ignores unknown messages', () async {

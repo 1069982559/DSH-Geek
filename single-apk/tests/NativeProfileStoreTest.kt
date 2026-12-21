@@ -78,17 +78,18 @@ private fun testFirstInstall(templates: NativeProfileStore.Templates) {
     try {
         val profile = File(dir, "profile")
         val result = install(profile, templates)
-        check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml"), "first install updates both profile files")
+        check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml", "pnpm-workspace.yaml"), "first install updates all three profile files")
         check(!result.backup, "first install needs no backup")
         check(text(File(profile, "package.json")) == templates.packageJson.toString(StandardCharsets.UTF_8), "package template installed")
         check(text(File(profile, "cordis.patch.yml")) == templates.patchYaml.toString(StandardCharsets.UTF_8), "patch template installed")
+        check(text(File(profile, "pnpm-workspace.yaml")) == templates.pnpmWorkspace.toString(StandardCharsets.UTF_8), "pnpm workspace template installed")
         check(File(profile, "cordis.yml").isFile, "profile root created")
         check(!File(profile, "package.json.lock").exists(), "profile lock released")
         check(File(profile, ".geek-native-template/template/package.json").isFile, "package baseline saved")
-        val before = bytes(File(profile, "package.json")) + bytes(File(profile, "cordis.patch.yml"))
+        val before = bytes(File(profile, "package.json")) + bytes(File(profile, "cordis.patch.yml")) + bytes(File(profile, "pnpm-workspace.yaml"))
         val second = install(profile, templates, now = 1_700_000_000_111L)
         check(second.updated.isEmpty() && second.warnings.isEmpty() && !second.backup, "second install is a no-op")
-        check(before.contentEquals(bytes(File(profile, "package.json")) + bytes(File(profile, "cordis.patch.yml"))), "second install leaves bytes unchanged")
+        check(before.contentEquals(bytes(File(profile, "package.json")) + bytes(File(profile, "cordis.patch.yml")) + bytes(File(profile, "pnpm-workspace.yaml"))), "second install leaves bytes unchanged")
     } finally {
         dir.deleteRecursively()
     }
@@ -167,11 +168,12 @@ private fun testLegacyProfileWithoutStateAdopted(templates: NativeProfileStore.T
         write(File(profile, "package.json"), userPackage)
         write(File(profile, "cordis.patch.yml"), userPatch)
         val result = install(profile, templates, now = 1_700_000_001_222L)
-        check(result.updated.isEmpty() && result.warnings.isEmpty() && !result.backup, "legacy profile adopted without rewriting")
+        check(result.updated.toSet() == setOf("pnpm-workspace.yaml") && result.warnings.isEmpty() && !result.backup, "legacy profile gains pnpm workspace without rewriting existing files")
         check(text(File(profile, "package.json")) == userPackage, "legacy package preserved on adoption")
         check(text(File(profile, "cordis.patch.yml")) == userPatch, "legacy patch preserved on adoption")
+        check(text(File(profile, "pnpm-workspace.yaml")) == templates.pnpmWorkspace.toString(StandardCharsets.UTF_8), "legacy profile gets pnpm workspace")
         check(text(File(profile, ".geek-native-template/template/package.json")) == templates.packageJson.toString(StandardCharsets.UTF_8), "legacy adoption records package baseline")
-        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml))
+        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml), templates.pnpmWorkspace)
         val merged = install(profile, next, now = 1_700_000_001_333L)
         check(merged.updated.toSet() == setOf("package.json", "cordis.patch.yml"), "legacy profile merges next template")
         check(text(File(profile, "package.json")).contains("\"dsh-context\": \"0.95.3\""), "legacy dependency survives next template")
@@ -187,7 +189,7 @@ private fun testTemplateUpdateUntouched(templates: NativeProfileStore.Templates)
     try {
         val profile = File(dir, "profile")
         install(profile, templates)
-        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml))
+        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml), templates.pnpmWorkspace)
         val result = install(profile, next, now = 1_700_000_000_444L)
         check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml"), "untouched profile receives template update")
         check(result.backup, "template update keeps backup")
@@ -238,7 +240,7 @@ private fun testTemplateUpdateMergesUserEdits(templates: NativeProfileStore.Temp
             .replace(pluginRow, "")) + "\n- id: api-remotes\n  disabled: true\n- id: custom-user\n  config:\n    enabled: true\n"
         write(File(profile, "package.json"), userPackage)
         write(File(profile, "cordis.patch.yml"), userPatch)
-        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml))
+        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml), templates.pnpmWorkspace)
         val result = install(profile, next, now = 1_700_000_000_666L)
         check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml"), "both files merged for template update")
         check(result.backup, "merge backs up user files")
@@ -305,6 +307,7 @@ private fun testRemovedPluginStaysRemoved(templates: NativeProfileStore.Template
         val next = NativeProfileStore.Templates(
             nextPackage.toByteArray(StandardCharsets.UTF_8),
             nextPatch.toByteArray(StandardCharsets.UTF_8),
+            templates.pnpmWorkspace,
         )
         val result = install(profile, next, now = 1_700_000_000_888L)
         val mergedPackage = text(File(profile, "package.json"))
@@ -313,6 +316,25 @@ private fun testRemovedPluginStaysRemoved(templates: NativeProfileStore.Template
         val mergedPatch = text(File(profile, "cordis.patch.yml"))
         check(!mergedPatch.contains("- id: connection"), "removed built-in patch entry stays removed")
         check(result.warnings.any { it.contains("connection") }, "template change to user-removed entry reported")
+    } finally {
+        dir.deleteRecursively()
+    }
+}
+
+private fun testPnpmWorkspacePreserved(templates: NativeProfileStore.Templates) {
+    val dir = tempDir()
+    try {
+        val profile = File(dir, "profile")
+        install(profile, templates)
+        val custom = "# user pnpm settings\npackages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\nallowBuilds:\n  esbuild: true\n"
+        write(File(profile, "pnpm-workspace.yaml"), custom)
+        val result = install(profile, templates, now = 1_700_000_000_333L)
+        check(result.updated.isEmpty() && result.warnings.isEmpty() && !result.backup, "existing pnpm workspace is adopted without rewriting")
+        check(text(File(profile, "pnpm-workspace.yaml")) == custom, "custom pnpm workspace stays byte-for-byte")
+        File(profile, "pnpm-workspace.yaml").delete()
+        val restored = install(profile, templates, now = 1_700_000_000_444L)
+        check(restored.updated == listOf("pnpm-workspace.yaml"), "missing pnpm workspace is installed")
+        check(text(File(profile, "pnpm-workspace.yaml")) == templates.pnpmWorkspace.toString(StandardCharsets.UTF_8), "missing pnpm workspace gets template")
     } finally {
         dir.deleteRecursively()
     }
@@ -344,7 +366,7 @@ private fun testCorruptProfileRecoversFromBackup(templates: NativeProfileStore.T
     try {
         val profile = File(dir, "profile")
         install(profile, templates)
-        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml))
+        val next = NativeProfileStore.Templates(versionTwoPackage(templates.packageJson), versionTwoPatch(templates.patchYaml), templates.pnpmWorkspace)
         install(profile, next, now = 1_700_000_000_999L)
         check(File(profile, ".geek-native-template/backup/package.json").isFile, "backup exists for recovery test")
         write(File(profile, "package.json"), "{ broken")
@@ -375,7 +397,7 @@ private fun testLockContentionAndStaleTakeover(templates: NativeProfileStore.Tem
 
         write(lock, "2147483000\n")
         val result = install(profile, templates, waitMs = 1000L, pid = 7777L)
-        check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml"), "stale lock taken over")
+        check(result.updated.toSet() == setOf("package.json", "cordis.patch.yml", "pnpm-workspace.yaml"), "stale lock taken over")
         check(!lock.exists(), "owned lock released")
     } finally {
         dir.deleteRecursively()
@@ -388,9 +410,11 @@ fun main(args: Array<String>) {
     val templates = NativeProfileStore.Templates(
         File(root, "native-rpc/profile/package.json").readBytes(),
         File(root, "native-rpc/profile/cordis.patch.yml").readBytes(),
+        File(root, "native-rpc/profile/pnpm-workspace.yaml").readBytes(),
     )
     testFirstInstall(templates)
     testUserEditsSurviveRestart(templates)
+    testPnpmWorkspacePreserved(templates)
     testLegacyProfileWithoutStateAdopted(templates)
     testTemplateUpdateUntouched(templates)
     testTemplateUpdateMergesUserEdits(templates)

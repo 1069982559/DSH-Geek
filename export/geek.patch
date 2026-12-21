@@ -118281,10 +118281,10 @@ index 04d52cd1bce630f9b93757b675fbd11711dabbc4..9fbd2b119ca12e39e5c356b4037980de
  /// Connects to the local `dsh web` once the native runtime reports it running.
 diff --git a/app/lib/state/cordis_native_state.dart b/app/lib/state/cordis_native_state.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..34aceb4016730f5a3b9e0c4e5bda38ff5bf3fdca
+index 0000000000000000000000000000000000000000..af178e71b42f0fd8d14360f92669ae7865e583c3
 --- /dev/null
 +++ b/app/lib/state/cordis_native_state.dart
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,77 @@
 +// The native Cordis runtime of the active host: one engine per app process,
 +// started lazily by the Cordis UI, reset when the connection changes.
 +
@@ -118293,6 +118293,7 @@ index 0000000000000000000000000000000000000000..34aceb4016730f5a3b9e0c4e5bda38ff
 +
 +import '../l10n/l10n.dart';
 +import '../plugins/native/cordis/cordis_native_engine.dart';
++import '../plugins/native/cordis/cordis_native_protocol.dart';
 +import '../plugins/seams/seat_state.dart' show webBootProvider;
 +import 'connection_state.dart';
 +import 'cordis_restart_gate.dart';
@@ -118304,6 +118305,22 @@ index 0000000000000000000000000000000000000000..34aceb4016730f5a3b9e0c4e5bda38ff
 +/// boot graph. Official DSH bundles are the Web shell and stay out of the
 +/// native client runtime for now.
 +typedef CordisStandardSelection = ({List<String> packages, String? release, String? rev, String locale});
++
++class CordisStandardClientStateController extends Notifier<CordisNativeClientState> {
++  @override
++  CordisNativeClientState build() {
++    final engine = ref.watch(cordisNativeEngineProvider);
++    void onChange() => state = engine.standardClientState;
++    engine.addListener(onChange);
++    ref.onDispose(() => engine.removeListener(onChange));
++    return engine.standardClientState;
++  }
++}
++
++final cordisStandardClientStateProvider =
++    NotifierProvider<CordisStandardClientStateController, CordisNativeClientState>(
++      CordisStandardClientStateController.new,
++    );
 +
 +final cordisStandardSelectionProvider = Provider.autoDispose<CordisStandardSelection?>((ref) {
 +  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
@@ -157383,15 +157400,16 @@ index d0e0087aea3754adffbe04b7f58c20585fb678b4..54a3e923839334242461b5bdb1a45462
            ? l10n.commonWeb
            : null,
 diff --git a/app/lib/ui/features/feature_catalog.dart b/app/lib/ui/features/feature_catalog.dart
-index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac14eeb31b8 100644
+index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..4a99717bb7b241c35c7f174d5ac6c33869eed726 100644
 --- a/app/lib/ui/features/feature_catalog.dart
 +++ b/app/lib/ui/features/feature_catalog.dart
-@@ -13,13 +13,13 @@ import '../../l10n/l10n.dart';
+@@ -13,19 +13,21 @@ import '../../l10n/l10n.dart';
  import '../../plugins/native/native_icons.dart';
  import '../../plugins/native/native_state.dart';
  import '../../plugins/seams/seams.dart';
 +import '../../runtime/build_flags.dart';
  import '../../state/android_features.dart';
++import '../../state/cordis_native_state.dart';
  import '../../state/plugins_state.dart';
  import '../common/feature_tile.dart';
  import '../agents/team_page.dart';
@@ -157401,7 +157419,14 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac1
  import '../files/files_page.dart';
  import '../forum/forum_home_page.dart';
  import '../phone/phone_control_screen.dart';
-@@ -291,13 +291,6 @@ final featureSections = <FeatureSection>[
+ import '../phone/system_actions_page.dart';
+ import '../plugins/plugin_detail_sheet.dart';
+ import '../plugins/plugins_screen.dart';
++import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSlotPage;
+ import '../plugins/seats/plugin_seat_page.dart';
+ import '../plugins/seats/seat_links.dart';
+ import '../providers/providers_page.dart';
+@@ -291,13 +293,6 @@ final featureSections = <FeatureSection>[
        tile: FeatureKind.plugins,
        native: (_) => const PluginsScreen(),
      ),
@@ -157415,7 +157440,7 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac1
      FeatureItem.localized(
        id: 'agent-team',
        title: (l10n) => l10n.catalogAgentTeam,
-@@ -323,17 +316,20 @@ final featureSections = <FeatureSection>[
+@@ -323,17 +318,20 @@ final featureSections = <FeatureSection>[
      ),
    ]),
    FeatureSection.localized((l10n) => l10n.catalogCommunitySharingSection, [
@@ -157444,7 +157469,7 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac1
        icon: AppIcons.community,
        tile: FeatureKind.community,
        native: (_) => communityPage(),
-@@ -345,13 +341,14 @@ final featureSections = <FeatureSection>[
+@@ -345,13 +343,14 @@ final featureSections = <FeatureSection>[
        icon: AppIcons.bot,
        native: (_) => const BotsPage(),
      ),
@@ -157466,7 +157491,7 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac1
    ]),
    FeatureSection.localized((l10n) => l10n.catalogToolsSection, [
      FeatureItem.localized(
-@@ -393,21 +390,23 @@ final featureSections = <FeatureSection>[
+@@ -393,21 +392,23 @@ final featureSections = <FeatureSection>[
        tile: FeatureKind.models,
        native: (_) => const ProvidersPage(),
      ),
@@ -157505,6 +157530,59 @@ index e3c3ae26e7483c68ce107a538a7b050ecfc4346a..f1086f65d330535d48b4222621728ac1
      FeatureItem.localized(
        id: 'remote',
        title: (l10n) => l10n.commonRemoteHost,
+@@ -454,10 +455,9 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
+   final sections = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
+   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
+   final items = plan.visible;
+-  if (items.isEmpty) return sections;
+   final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
+   final inventory = ref.watch(seatInventoryProvider);
+-  final panels = [
++  final panels = <FeatureItem>[
+     for (final item in items)
+       pluginPanelFeature(
+         item,
+@@ -467,6 +467,40 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
+         owner: item.mode == SeatMode.native ? ref.watch(nativePluginTitleProvider(item.occupant.package)) : null,
+       ),
+   ];
++  final standard = ref.watch(cordisStandardClientStateProvider);
++  if (standard.active) {
++    final labels = <String, String>{};
++    for (final o in standard.occupantsOf(Slots.panelList)) {
++      if (!o.active) continue;
++      final id = o.id ?? o.key;
++      final label = o.label?.trim();
++      if (id != null && label != null && label.isNotEmpty) labels[id] = label;
++    }
++    for (final o in standard.occupantsOf(Slots.main)) {
++      if (!o.active) continue;
++      final key = o.key ?? o.id;
++      if (key == null || key.isEmpty) continue;
++      final label = o.label?.trim();
++      final title = label != null && label.isNotEmpty
++          ? label
++          : labels[key] ?? seatBundleOf(bundles, o.module ?? '')?.title() ?? key;
++      panels.add(
++        FeatureItem.localized(
++          id: 'standard-panel:${o.module ?? ''}#$key',
++          title: (_) => title,
++          summary: (l10n) => l10n.catalogPluginPanel,
++          icon: AppIcons.plugin,
++          native: (_) => CordisStandardSlotPage(
++            title: title,
++            slot: Slots.main,
++            entryKey: key,
++            owner: const {'view': 'page'},
++          ),
++        ),
++      );
++    }
++  }
++  if (panels.isEmpty) return sections;
+   return [
+     for (final section in sections)
+       section.items.any((item) => item.id == 'plugins')
 diff --git a/app/lib/ui/features/schedule_editor/schedule_authorization.dart b/app/lib/ui/features/schedule_editor/schedule_authorization.dart
 index e4576cbc3c487b14bdf3f3107287f08089546aae..229ccceab6b1ae10ed989891ba86b1dd650b233a 100644
 --- a/app/lib/ui/features/schedule_editor/schedule_authorization.dart

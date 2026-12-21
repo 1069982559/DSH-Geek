@@ -625,6 +625,7 @@ app/lib/ui/plugins/plugins_screen.dart
 app/lib/ui/plugins/seats/cordis_island_seat.dart
 app/lib/ui/plugins/seats/cordis_native_surface.dart
 app/lib/ui/plugins/seats/cordis_standard_slot.dart
+app/lib/ui/plugins/seats/plugin_overlay_layer.dart
 app/lib/ui/providers/new_chat_defaults_card.dart
 app/lib/ui/providers/providers_page.dart
 app/lib/ui/remote/host_switcher.dart

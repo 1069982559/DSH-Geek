@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..822f6bf841e5f3178142b70bf24f962a2a083d44
+index 0000000000000000000000000000000000000000..02ff15c3e09405aee244a8187057188441872f76
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,25071 @@
+@@ -0,0 +1,25072 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -28159,6 +28159,7 @@ index 0000000000000000000000000000000000000000..822f6bf841e5f3178142b70bf24f962a
 +      }
 +      parent.children.push(child);
 +      child.parent = parent;
++      if (parent.kind === "root") this.lastStyleVersion = -1;
 +      this.emit([5, parent.id, child.id, null]);
 +    }
 +    insertBefore(parent, child, before) {
@@ -69714,10 +69715,10 @@ index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c33
 +}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ecd000b05150e2d204ae1e9c1189934da038ebe
+index 0000000000000000000000000000000000000000..af5a9c7d47deee278d9b70df9d175efaec955055
 --- /dev/null
 +++ b/app/cordis_native/src/renderer.ts
-@@ -0,0 +1,1071 @@
+@@ -0,0 +1,1076 @@
 +import * as React from 'react'
 +import * as ReactReconcilerNS from 'react-reconciler'
 +import { StyleScopes, checkLayoutStyle, type StyleMap } from './styles.ts'
@@ -70096,6 +70097,11 @@ index 0000000000000000000000000000000000000000..4ecd000b05150e2d204ae1e9c1189934
 +    }
 +    parent.children.push(child)
 +    child.parent = parent
++    // Nodes created before a later <style> attaches are sanitized without
++    // CSS (see refreshStyleSerialization). If the style version was already
++    // consumed by a flush while the tree was still empty, re-arm the style
++    // pass so this newly reachable subtree picks up its CSS on this flush.
++    if (parent.kind === 'root') this.lastStyleVersion = -1
 +    this.emit([5, parent.id, child.id, null])
 +  }
 +
@@ -76239,10 +76245,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc3119c326
+index 0000000000000000000000000000000000000000..946c0fc636bf87e4a36c2bf89df1326402c5b3cb
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,1536 @@
+@@ -0,0 +1,1564 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -77229,7 +77235,14 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +          return React.createElement('div', {
 +            ref: ref,
 +            className: 'geo-root',
-+            onClick: function () { merge({ click: state.click + 1 }) },
++            onClick: function (e) {
++              var el = e.currentTarget
++              el.style.backgroundColor = '#123456'
++              el.dataset.probe = 'yes'
++              if (el.style.backgroundColor !== '#123456') throw new Error('style proxy read failed')
++              if (el.dataset.probe !== 'yes') throw new Error('dataset proxy read failed')
++              merge({ click: state.click + 1 })
++            },
 +            onPointerDown: function () { merge({ down: state.down + 1 }) },
 +            onMouseDown: function () { merge({ mouse: state.mouse + 1 }) },
 +          }, [
@@ -77295,6 +77308,14 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +    type: 'slotEvent', surface: 'geo.s1', nodeId: rootId, event: 'click', payload: {},
 +  })
 +  await waitGeo('click=1', 'generic div click')
++  let proxyOp
++  for (let i = 0; i < 400; i++) {
++    proxyOp = geoOps().find((op) => op[0] === 3 && op[1] === rootId &&
++      op[2]?.style?.backgroundColor === '#123456' && op[2]?.['data-probe'] === 'yes')
++    if (proxyOp !== undefined) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(proxyOp, 'event handler style/dataset writes are emitted back through the Proxy')
 +  await geoRuntime.dispose()
 +}
 +
@@ -77688,6 +77709,9 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +        root.id = 'claude-move-panel'
 +        var drawer = document.createElement('div')
 +        drawer.innerHTML = '<div id="cm-head"><b>迁移面板</b><button id="cm-close">X</button></div><div id="cm-body"><span>空</span></div>'
++        var style = document.createElement('style')
++        style.textContent = '#cm-open { position: fixed; right: 16px; bottom: 16px; } #claude-move-panel { position: fixed; }'
++        document.head.appendChild(style)
 +        root.appendChild(drawer)
 +        document.body.appendChild(open)
 +        document.body.appendChild(root)
@@ -77698,7 +77722,10 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +        })
 +        open.addEventListener('click', function () {
 +          count += 100
-+          document.getElementById('cm-head').style.display = 'none'
++          var head = document.getElementById('cm-head')
++          head.style.display = 'none'
++          head.style.backgroundColor = '#123456'
++          if (head.style.backgroundColor !== '#123456') throw new Error('style proxy read failed')
 +        })
 +      },
 +    }
@@ -77749,6 +77776,10 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +    find(n, (x) => x.tag === '#text' && x.text === '空') !== undefined, 'doc.body snapshot')
 +  const openBtn = find(nodes, (x) => x.tag === 'button' && x.props.id === 'cm-open')
 +  assert.ok(find(nodes, (x) => x.tag === 'div' && x.props.id === 'claude-move-panel'), 'panel mounted in body')
++  assert.equal(openBtn.props.style?.position, 'fixed', 'late-attached <style> reaches a doc.body node')
++  assert.equal(openBtn.props.style?.right, '16px')
++  assert.equal(find(nodes, (x) => x.tag === 'div' && x.props.id === 'claude-move-panel').props.style?.position, 'fixed',
++    'late-attached <style> reaches the panel')
 +  const textOf = (n, id) => n.get(id)?.children.map((cid) => n.get(cid)?.text ?? '').join('') ?? ''
 +  const bodyNode = find(nodes, (x) => x.tag === 'div' && x.props.id === 'cm-body')
 +  const spanNode = bodyNode ? nodes.get(bodyNode.children[0]) : undefined
@@ -77769,10 +77800,13 @@ index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc
 +  await docRuntime.handleMessage({ type: 'slotEvent', surface: 'doc.body', nodeId: closeBtn.id, event: 'click', payload: {} })
 +  await waitDoc((n) => [...n.values()].some((x) => x.text === 'CLOSED:2'), 'second close click')
 +  await docRuntime.handleMessage({ type: 'slotEvent', surface: 'doc.body', nodeId: openBtn.id, event: 'click', payload: {} })
-+  await waitDoc((n) => {
++  const afterOpen = await waitDoc((n) => {
 +    const head = find(n, (x) => x.tag === 'div' && x.props.id === 'cm-head')
-+    return head !== undefined && head.props.style?.display === 'none'
-+  }, 'open click sets style.display')
++    return head !== undefined &&
++      head.props.style?.display === 'none' &&
++      head.props.style?.backgroundColor === '#123456'
++  }, 'open click writes style through the Proxy')
++  assert.equal(find(afterOpen, (x) => x.tag === 'div' && x.props.id === 'cm-head').props.style.backgroundColor, '#123456')
 +
 +  await docRuntime.handleMessage({ type: 'slotGeometry', surface: 'doc.body', rects: [[openBtn.id, 10, 20, 30, 40]] })
 +
@@ -116872,10 +116906,10 @@ index 0000000000000000000000000000000000000000..c738b3f81b8196050bf476c7e0e93330
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f237bd33d
+index 0000000000000000000000000000000000000000..0cc36a4d726fb9893e8b7f70d8008ea2e296632c
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,2516 @@
+@@ -0,0 +1,2608 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -116921,6 +116955,61 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +  }
 +
 +  void clear() => _targets.clear();
++}
++
++/// Coalesces pointermove events to at most one JS dispatch per frame per
++/// pointer, keeping only the latest coordinate. A 600 ms adb swipe sends
++/// ~72 moves; sending each one of them straight to JS meant one React commit
++/// per move (software rendering), leaving the UI seconds behind the finger.
++class _PointerMoveCoalescer {
++  _PointerMoveCoalescer(this._dispatch);
++
++  final void Function(int nodeId, Map<String, Object?> payload) _dispatch;
++
++  Map<int, (int, Map<String, Object?>)> _pending = <int, (int, Map<String, Object?>)>{};
++  bool _scheduled = false;
++  bool _disposed = false;
++
++  /// Keep [payload] as the latest move for [pointerId] and arrange one
++  /// dispatch at the end of the next frame. A later move in the same frame
++  /// simply replaces the payload.
++  void add(int pointerId, int nodeId, Map<String, Object?> payload) {
++    if (_disposed) return;
++    _pending[pointerId] = (nodeId, payload);
++    if (_scheduled) return;
++    _scheduled = true;
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      _scheduled = false;
++      if (_disposed) return;
++      final pending = _pending;
++      _pending = <int, (int, Map<String, Object?>)>{};
++      for (final entry in pending.values) {
++        _dispatch(entry.$1, entry.$2);
++      }
++    });
++    // addPostFrameCallback does not request a frame by itself, and a bare
++    // pointermove does not otherwise schedule one: kick a frame so the
++    // coalesced move lands without waiting for an unrelated rebuild.
++    WidgetsBinding.instance.scheduleFrame();
++  }
++
++  /// Deliver [pointerId]'s last pending move immediately (before pointerup /
++  /// pointercancel) so JS still gets the final dx/dy before the gesture ends.
++  void flush(int pointerId) {
++    final pending = _pending.remove(pointerId);
++    if (pending == null) return;
++    _dispatch(pending.$1, pending.$2);
++  }
++
++  /// Drop a stale move left over from a previous gesture on this pointer id.
++  void discard(int pointerId) => _pending.remove(pointerId);
++
++  void clear() => _pending.clear();
++
++  void dispose() {
++    _disposed = true;
++    _pending.clear();
++  }
 +}
 +
 +/// Records, for each active pointer, whether the Cordis node under the finger
@@ -117210,6 +117299,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +    behavior: HitTestBehavior.translucent,
 +    onPointerDown: (event) {
 +      if (!ctx.pointer.claim(event.pointer, node.id)) return;
++      ctx.pointerMoves.discard(event.pointer);
 +      final capture = _touchActionCapture(tree, node);
 +      ctx.touch.set(event.pointer, capture.$1, capture.$2);
 +      ctx.onEvent(
@@ -117223,15 +117313,21 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +      // attach its move handler to `document` only after pointerdown (the
 +      // cnb2api orb does); the static event-prop scan could not see that, so
 +      // filtering here used to swallow the whole drag.
++      // Coalesce to one dispatch per frame (last coordinate wins): a fast
++      // swipe otherwise floods JS with dozens of React commits.
 +      if (!ctx.pointer.owns(event.pointer, node.id)) return;
-+      ctx.onEvent(node.id, 'pointermove', _pointerPayload(event, buttons: event.buttons));
++      ctx.pointerMoves.add(event.pointer, node.id, _pointerPayload(event, buttons: event.buttons));
 +    },
 +    onPointerUp: (event) {
 +      if (!ctx.pointer.release(event.pointer, node.id)) return;
++      // Flush the last coalesced move first so JS sees the final dx/dy
++      // before the pointerup that ends the drag.
++      ctx.pointerMoves.flush(event.pointer);
 +      ctx.onEvent(node.id, 'pointerup', _pointerPayload(event, buttons: 0));
 +    },
 +    onPointerCancel: (event) {
 +      if (!ctx.pointer.release(event.pointer, node.id)) return;
++      ctx.pointerMoves.flush(event.pointer);
 +      ctx.onEvent(node.id, 'pointercancel', _pointerPayload(event, buttons: 0));
 +    },
 +    child: result,
@@ -117252,6 +117348,9 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +class _CordisNativeRendererState extends State<CordisNativeRenderer> {
 +  final _PointerTracker _pointer = _PointerTracker();
 +  final _TouchCapture _touch = _TouchCapture();
++  late final _PointerMoveCoalescer _pointerMoves = _PointerMoveCoalescer(
++    (nodeId, payload) => widget.onEvent(nodeId, 'pointermove', payload),
++  );
 +  _GeometryCollector? _geometry;
 +
 +  @override
@@ -117279,6 +117378,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +  void dispose() {
 +    _pointer.clear();
 +    _touch.clear();
++    _pointerMoves.dispose();
 +    _geometry?.dispose();
 +    _geometry = null;
 +    super.dispose();
@@ -117306,6 +117406,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +          colors: colors,
 +          onEvent: widget.onEvent,
 +          pointer: _pointer,
++          pointerMoves: _pointerMoves,
 +          touch: _touch,
 +          geometry: _geometry,
 +          boundedHeight: constraints.hasBoundedHeight,
@@ -117382,6 +117483,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +    required this.colors,
 +    required this.onEvent,
 +    required this.pointer,
++    required this.pointerMoves,
 +    required this.touch,
 +    required this.geometry,
 +    required this.boundedHeight,
@@ -117392,6 +117494,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +  final DshColors colors;
 +  final CordisNativeEventSink onEvent;
 +  final _PointerTracker pointer;
++  final _PointerMoveCoalescer pointerMoves;
 +  final _TouchCapture touch;
 +  final _GeometryCollector? geometry;
 +  final bool boundedHeight;
@@ -117483,7 +117586,20 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +      ) ??
 +      const SizedBox.shrink();
 +  if (left == null && top == null && rawRight == null && rawBottom == null && width == null && height == null) {
-+    return child;
++    // CSS 2.1 §10.3.7: an absolutely positioned box whose four insets and
++    // width are all `auto` is shrink-to-fit (its width hugs its content),
++    // NOT a block box that fills the parent. Returning the bare child put it
++    // on the top-level Stack's ordinary non-positioned path, the same one
++    // block children use, so it took the parent's full width —
++    // dsh-claude-move's fixed #claude-move-panel (no top/left/right/bottom,
++    // no width) became a 720px band and dragged its button with it. `Align`
++    // with widthFactor/heightFactor 1 shrink-wraps the box around its content.
++    return Align(
++      alignment: AlignmentDirectional.topStart,
++      widthFactor: 1,
++      heightFactor: 1,
++      child: child,
++    );
 +  }
 +  return Positioned(
 +    left: left,
@@ -118002,6 +118118,16 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +  return type is String ? type.toLowerCase() : 'text';
 +}
 +
++/// CSS box constraints for a button. Buttons keep the 36px touch-target
++/// minimum unless the stylesheet explicitly sizes them (for example the
++/// cnb2api floated orb, which is 44x44 by CSS only).
++BoxConstraints _buttonConstraints(Map<String, Object?> style) {
++  final css = _boxConstraints(style);
++  if (css == null) return const BoxConstraints(minHeight: 36);
++  if (css.maxHeight < 36) return css;
++  return css.copyWith(minHeight: math.max(css.minHeight, 36.0));
++}
++
 +Widget _buildButton(
 +  CordisNativeNode node,
 +  CordisNativeTree tree,
@@ -118059,7 +118185,7 @@ index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f
 +      child: Opacity(
 +        opacity: disabled ? 0.45 : 1,
 +        child: Container(
-+          constraints: const BoxConstraints(minHeight: 36),
++          constraints: _buttonConstraints(style),
 +          padding: padding,
 +          decoration: decoration,
 +          child: content,
@@ -273869,6 +273995,313 @@ index 0000000000000000000000000000000000000000..6e61f5ab80423f0783fed84adb817469
 +  });
 +}
 +
+diff --git a/app/test/plugins/native/cordis_native_overlay_host_test.dart b/app/test/plugins/native/cordis_native_overlay_host_test.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..59ab75cbba349dfa92574b2d5f3f8999f16c3001
+--- /dev/null
++++ b/app/test/plugins/native/cordis_native_overlay_host_test.dart
+@@ -0,0 +1,301 @@
++import 'package:dsh_app/plugins/native/cordis/cordis_native_protocol.dart';
++import 'package:dsh_app/plugins/native/cordis/cordis_native_renderer.dart';
++import 'package:flutter/gestures.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++/// A bounded 300x300 surface so `position:absolute|fixed` children resolve
++/// against a real box (the default SingleChildScrollView test host gives the
++/// renderer an unbounded height, which skips the top-level Stack path).
++Widget _surfaceApp(CordisNativeTree tree, CordisNativeEventSink onEvent) => MaterialApp(
++  home: Scaffold(
++    body: Center(
++      child: SizedBox(
++        width: 300,
++        height: 300,
++        child: CordisNativeRenderer(tree: tree, onEvent: onEvent),
++      ),
++    ),
++  ),
++);
++
++/// Two identical 100x100 top-level positioned siblings that overlap exactly;
++/// whichever is last in the Stack wins the tap.
++List<Object?> _overlappingAbsoluteOps({Object? firstZ, Object? secondZ}) => [
++  [
++    1,
++    2,
++    'div',
++    {
++      '__events': ['click'],
++      'style': {
++        'position': 'absolute',
++        'left': '0px',
++        'top': '0px',
++        'width': '100px',
++        'height': '100px',
++        if (firstZ != null) 'zIndex': firstZ,
++      },
++    },
++  ],
++  [2, 3, 'first'],
++  [5, 2, 3, null],
++  [
++    1,
++    4,
++    'div',
++    {
++      '__events': ['click'],
++      'style': {
++        'position': 'absolute',
++        'left': '0px',
++        'top': '0px',
++        'width': '100px',
++        'height': '100px',
++        if (secondZ != null) 'zIndex': secondZ,
++      },
++    },
++  ],
++  [2, 5, 'second'],
++  [5, 4, 5, null],
++  [5, 1, 2, null],
++  [5, 1, 4, null],
++];
++
++Future<List<int>> _tapOverlapCenter(WidgetTester tester, CordisNativeTree tree) async {
++  final clicks = <int>[];
++  await tester.pumpWidget(
++    _surfaceApp(tree, (id, event, _) {
++      if (event == 'click') clicks.add(id);
++    }),
++  );
++  await tester.tapAt(tester.getCenter(find.byKey(const ValueKey<int>(2))));
++  await tester.pump();
++  return clicks;
++}
++
++void main() {
++  group('CordisNativeRenderer overlay host P0', () {
++    testWidgets('top-level positioned siblings paint in numeric z-index order', (tester) async {
++      final tree = CordisNativeTree()..apply(_overlappingAbsoluteOps(firstZ: 10, secondZ: 1));
++      expect(await _tapOverlapCenter(tester, tree), [2]);
++    });
++
++    testWidgets('top-level z-index compares numeric strings as numbers', (tester) async {
++      final tree = CordisNativeTree()..apply(_overlappingAbsoluteOps(firstZ: '10', secondZ: '2'));
++      expect(await _tapOverlapCenter(tester, tree), [2]);
++    });
++
++    testWidgets('top-level equal z-index keeps document order (last sibling wins)', (tester) async {
++      final tree = CordisNativeTree()..apply(_overlappingAbsoluteOps(firstZ: 5, secondZ: 5));
++      expect(await _tapOverlapCenter(tester, tree), [4]);
++    });
++
++    testWidgets('nested absolute and fixed children resolve against their parent box', (tester) async {
++      final tree = CordisNativeTree();
++      tree.apply([
++        [
++          1,
++          2,
++          'div',
++          {
++            'style': {
++              'display': 'flex',
++              'flexDirection': 'column',
++              'alignItems': 'flex-start',
++              'width': '300px',
++              'height': '200px',
++            },
++          },
++        ],
++        [
++          1,
++          3,
++          'div',
++          {
++            'style': {'position': 'relative', 'width': '200px', 'height': '100px'},
++          },
++        ],
++        [
++          1,
++          4,
++          'div',
++          {
++            'style': {
++              'position': 'absolute',
++              'left': '10px',
++              'top': '20px',
++              'width': '50px',
++              'height': '30px',
++            },
++          },
++        ],
++        [2, 5, 'abs'],
++        [5, 4, 5, null],
++        [
++          1,
++          6,
++          'div',
++          {
++            'style': {
++              'position': 'fixed',
++              'right': '0px',
++              'bottom': '0px',
++              'width': '40px',
++              'height': '20px',
++            },
++          },
++        ],
++        [2, 7, 'fix'],
++        [5, 6, 7, null],
++        [5, 3, 4, null],
++        [5, 3, 6, null],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ]);
++      await tester.pumpWidget(_surfaceApp(tree, (_, _, _) {}));
++
++      final parent = tester.getRect(find.byKey(const ValueKey<int>(3)));
++      expect(parent.width, closeTo(200, 0.01));
++      expect(parent.height, closeTo(100, 0.01));
++      final absolute = tester.getRect(find.byKey(const ValueKey<int>(4)));
++      expect(absolute.left, closeTo(parent.left + 10, 0.01));
++      expect(absolute.top, closeTo(parent.top + 20, 0.01));
++      expect(absolute.width, closeTo(50, 0.01));
++      expect(absolute.height, closeTo(30, 0.01));
++
++      final fixed = tester.getRect(find.byKey(const ValueKey<int>(6)));
++      expect(fixed.right, closeTo(parent.right, 0.01));
++      expect(fixed.bottom, closeTo(parent.bottom, 0.01));
++      expect(fixed.width, closeTo(40, 0.01));
++      expect(fixed.height, closeTo(20, 0.01));
++    });
++
++    testWidgets('right/bottom anchors stay effective when width/height are also set', (tester) async {
++      final tree = CordisNativeTree();
++      tree.apply([
++        [
++          1,
++          2,
++          'div',
++          {
++            'style': {
++              'position': 'absolute',
++              'right': '0px',
++              'bottom': '0px',
++              'width': '214px',
++              'height': '100px',
++            },
++          },
++        ],
++        [2, 3, 'usage card'],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ]);
++      await tester.pumpWidget(_surfaceApp(tree, (_, _, _) {}));
++
++      final surface = tester.getRect(find.byType(CordisNativeRenderer));
++      final card = tester.getRect(find.byKey(const ValueKey<int>(2)));
++      expect(card.right, closeTo(surface.right, 0.01));
++      expect(card.bottom, closeTo(surface.bottom, 0.01));
++      expect(card.left, closeTo(surface.right - 214, 0.01));
++      expect(card.top, closeTo(surface.bottom - 100, 0.01));
++    });
++
++    testWidgets('a pointerEvents:none node does not block hits on the node beneath', (tester) async {
++      final tree = CordisNativeTree();
++      final clicks = <int>[];
++      tree.apply([
++        [
++          1,
++          2,
++          'div',
++          {
++            '__events': ['click'],
++            'style': {
++              'position': 'absolute',
++              'left': '0px',
++              'top': '0px',
++              'width': '100px',
++              'height': '100px',
++            },
++          },
++        ],
++        [2, 3, 'under'],
++        [5, 2, 3, null],
++        [
++          1,
++          4,
++          'div',
++          {
++            '__events': ['click'],
++            'style': {
++              'position': 'absolute',
++              'left': '0px',
++              'top': '0px',
++              'width': '100px',
++              'height': '100px',
++              'pointerEvents': 'none',
++            },
++          },
++        ],
++        [2, 5, 'over'],
++        [5, 4, 5, null],
++        [5, 1, 2, null],
++        [5, 1, 4, null],
++      ]);
++      await tester.pumpWidget(
++        _surfaceApp(tree, (id, event, _) {
++          if (event == 'click') clicks.add(id);
++        }),
++      );
++      await tester.tapAt(tester.getCenter(find.byKey(const ValueKey<int>(4))));
++      await tester.pump();
++      expect(clicks, [2], reason: 'the pointerEvents:none cover lets the hit fall through');
++    });
++
++    testWidgets('an owned pointer gets pointermove without a declared pointermove event', (tester) async {
++      final tree = CordisNativeTree();
++      final events = <(int, String, Map<String, Object?>)>[];
++      tree.apply([
++        [
++          1,
++          2,
++          'div',
++          {
++            '__events': ['pointerdown'],
++            'style': {'width': '200px', 'height': '120px', 'touchAction': 'none'},
++          },
++        ],
++        [
++          1,
++          3,
++          'div',
++          {
++            '__events': ['pointerdown'],
++            'style': {'width': '100px', 'height': '60px'},
++          },
++        ],
++        [5, 2, 3, null],
++        [5, 1, 2, null],
++      ]);
++      await tester.pumpWidget(_surfaceApp(tree, (id, event, payload) => events.add((id, event, payload))));
++
++      final gesture = await tester.startGesture(
++        tester.getCenter(find.byKey(const ValueKey<int>(3))),
++        kind: PointerDeviceKind.touch,
++      );
++      await tester.pump();
++      await gesture.moveBy(const Offset(15, 10));
++      await tester.pump();
++      await gesture.up();
++      await tester.pump();
++
++      expect(events.where((e) => e.$2 == 'pointerdown').map((e) => e.$1).toList(), [3]);
++      final moves = events.where((e) => e.$2 == 'pointermove').toList();
++      expect(moves, isNotEmpty, reason: 'owned pointer moves are delivered without a static listener');
++      expect(moves.every((e) => e.$1 == 3), isTrue);
++      expect(events.where((e) => e.$2 == 'pointerup').map((e) => e.$1).toList(), [3]);
++    });
++  });
++}
 diff --git a/app/test/plugins/native/cordis_native_sheet_test.dart b/app/test/plugins/native/cordis_native_sheet_test.dart
 new file mode 100644
 index 0000000000000000000000000000000000000000..5c23f757a7db9ce0b17baffde7fe3b4d6226b9da
@@ -275180,10 +275613,10 @@ index 0000000000000000000000000000000000000000..ffd2246e0909fc69cf4bf96d63e61bb9
 +}
 diff --git a/app/test/plugins/native/cordis_native_tree_test.dart b/app/test/plugins/native/cordis_native_tree_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..e5c2de468a1e7a6d7145e9c081ccf78334009ee8
+index 0000000000000000000000000000000000000000..1e23bbddbc859768851009302164e597582be434
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_tree_test.dart
-@@ -0,0 +1,515 @@
+@@ -0,0 +1,561 @@
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_protocol.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_renderer.dart';
 +import 'package:flutter/gestures.dart';
@@ -275552,6 +275985,52 @@ index 0000000000000000000000000000000000000000..e5c2de468a1e7a6d7145e9c081ccf783
 +    final rootClicks = events.where((e) => e.$2 == 'click').toList();
 +    expect(rootClicks.length, 1);
 +    expect(rootClicks.single.$1, 2);
++  });
++
++  testWidgets('coalesces pointermove to one dispatch per frame and flushes before pointerup', (tester) async {
++    final tree = CordisNativeTree();
++    final events = <(int, String, Map<String, Object?>)>[];
++    tree.apply([
++      [
++        1,
++        2,
++        'div',
++        {
++          'className': 'drag',
++          '__events': ['pointerdown', 'pointermove', 'pointerup'],
++          'style': {'width': '300px', 'height': '200px'},
++        },
++      ],
++      [2, 3, 'drag'],
++      [5, 2, 3, null],
++      [5, 1, 2, null],
++    ]);
++    await tester.pumpWidget(_app(tree, (id, event, payload) => events.add((id, event, payload))));
++
++    final center = tester.getCenter(find.text('drag'));
++    final gesture = await tester.startGesture(center, kind: PointerDeviceKind.touch);
++    await tester.pump();
++    for (var i = 0; i < 5; i++) {
++      await gesture.moveBy(const Offset(10, 10));
++    }
++    // Five moves before the next frame coalesce into one pending payload.
++    expect(events.where((e) => e.$2 == 'pointermove'), isEmpty);
++    await tester.pump();
++    final moves = events.where((e) => e.$2 == 'pointermove').toList();
++    expect(moves.length, 1);
++    expect((moves.single.$3['clientX'] as num).toDouble(), closeTo(center.dx + 50, 1));
++    expect((moves.single.$3['clientY'] as num).toDouble(), closeTo(center.dy + 50, 1));
++
++    // A pending move is flushed before pointerup so the final dx/dy is not lost.
++    await gesture.moveBy(const Offset(5, 5));
++    await gesture.up();
++    await tester.pump();
++    final after = events.where((e) => e.$2 == 'pointermove').toList();
++    expect(after.length, 2);
++    expect((after.last.$3['clientX'] as num).toDouble(), closeTo(center.dx + 55, 1));
++    final names = events.map((e) => e.$2).toList();
++    expect(names.indexOf('pointerup'), names.length - 1);
++    expect(names[names.length - 2], 'pointermove');
 +  });
 +
 +  testWidgets('claims drags when touchAction is none so outer gestures do not steal them', (tester) async {

@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..430d6d8ad33201fd6cf0910826a488f2f4cc9ad3
+index 0000000000000000000000000000000000000000..8bbdc245415beea821d92fcb412ec8f5a5dda2aa
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,24987 @@
+@@ -0,0 +1,25027 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -34365,6 +34365,40 @@ index 0000000000000000000000000000000000000000..430d6d8ad33201fd6cf0910826a488f2
 +          }
 +        });
 +      }
++      if (typeof globalThis.CSS !== "object" || globalThis.CSS === null) {
++        ;
++        globalThis.CSS = {
++          supports: (_property, _value) => false,
++          escape: (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)
++        };
++      }
++      if (typeof globalThis.Intl !== "object" || globalThis.Intl === null) {
++        class NativeNumberFormat {
++          maximumFractionDigits;
++          constructor(_locale, options) {
++            const digits = Number(options?.maximumFractionDigits);
++            this.maximumFractionDigits = Number.isFinite(digits) ? Math.max(0, Math.min(20, digits)) : 3;
++          }
++          format(value) {
++            const n = Number(value);
++            if (!Number.isFinite(n)) return String(n);
++            const fixed = n.toFixed(this.maximumFractionDigits);
++            return fixed.includes(".") ? fixed.replace(/0+$/, "").replace(/\.$/, "") : fixed;
++          }
++        }
++        class NativeDateTimeFormat {
++          constructor(_locale, _options) {
++          }
++          format(value = Date.now()) {
++            const date = value instanceof Date ? value : new Date(value);
++            if (Number.isNaN(date.getTime())) return "";
++            const pad = (n) => String(n).padStart(2, "0");
++            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
++          }
++        }
++        ;
++        globalThis.Intl = { NumberFormat: NativeNumberFormat, DateTimeFormat: NativeDateTimeFormat };
++      }
 +      const g = globalThis;
 +      if (typeof g.btoa !== "function") {
 +        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -34480,6 +34514,12 @@ index 0000000000000000000000000000000000000000..430d6d8ad33201fd6cf0910826a488f2
 +              }
 +            }
 +          }
++        };
++      }
++      if (g.AbortSignal === void 0 || g.AbortSignal === null) {
++        ;
++        g.AbortSignal = {
++          timeout: (_ms) => new g.AbortController().signal
 +        };
 +      }
 +      if (typeof g.URLSearchParams !== "function") {
@@ -70673,10 +70713,10 @@ index 0000000000000000000000000000000000000000..1ebfa16584c22d4be6965b7ed1b07c1b
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..84999633c85da81561916c4050cb8388d3232eff
+index 0000000000000000000000000000000000000000..054ae1ad9d267c740a2b567f5ce5de7eca3944d8
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,2189 @@
+@@ -0,0 +1,2230 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -71785,6 +71825,40 @@ index 0000000000000000000000000000000000000000..84999633c85da81561916c4050cb8388
 +        removeListener: () => {},
 +      })
 +    }
++    // Web-platform globals some plugin clients assume. QuickJS here exposes
++    // neither; a bare `CSS.supports(...)` / `new Intl.NumberFormat(...)` throws
++    // during a React render (ChatDS 设置: 「主题、字体与窗口」与「记忆与数据」).
++    if (typeof (globalThis as any).CSS !== 'object' || (globalThis as any).CSS === null) {
++      ;(globalThis as any).CSS = {
++        supports: (_property: string, _value: string) => false,
++        escape: (value: unknown) => String(value).replace(/[^a-zA-Z0-9_-]/g, ch => `\\${ch}`),
++      }
++    }
++    if (typeof (globalThis as any).Intl !== 'object' || (globalThis as any).Intl === null) {
++      class NativeNumberFormat {
++        private readonly maximumFractionDigits: number
++        constructor(_locale?: unknown, options?: { maximumFractionDigits?: number }) {
++          const digits = Number(options?.maximumFractionDigits)
++          this.maximumFractionDigits = Number.isFinite(digits) ? Math.max(0, Math.min(20, digits)) : 3
++        }
++        format(value: number): string {
++          const n = Number(value)
++          if (!Number.isFinite(n)) return String(n)
++          const fixed = n.toFixed(this.maximumFractionDigits)
++          return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed
++        }
++      }
++      class NativeDateTimeFormat {
++        constructor(_locale?: unknown, _options?: unknown) {}
++        format(value: Date | number = Date.now()): string {
++          const date = value instanceof Date ? value : new Date(value)
++          if (Number.isNaN(date.getTime())) return ''
++          const pad = (n: number) => String(n).padStart(2, '0')
++          return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
++        }
++      }
++      ;(globalThis as any).Intl = { NumberFormat: NativeNumberFormat, DateTimeFormat: NativeDateTimeFormat }
++    }
 +    const g = globalThis as any
 +    if (typeof g.btoa !== 'function') {
 +      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -71888,6 +71962,13 @@ index 0000000000000000000000000000000000000000..84999633c85da81561916c4050cb8388
 +          this.signal.reason = reason
 +          for (const fn of [...this.signal._listeners]) { try { fn() } catch {} }
 +        }
++      }
++    }
++    // ChatDS 设置 uses `AbortSignal.timeout(...)` on its fetches (数据共享
++    // stuck on 「正在读取 ChatDS 设置…」 without it).
++    if ((g as any).AbortSignal === undefined || (g as any).AbortSignal === null) {
++      ;(g as any).AbortSignal = {
++        timeout: (_ms: number) => new g.AbortController().signal,
 +      }
 +    }
 +    if (typeof g.URLSearchParams !== 'function') {

@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..73e999b73046209324608666b14ca014181e630f
+index 0000000000000000000000000000000000000000..822f6bf841e5f3178142b70bf24f962a2a083d44
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,25038 @@
+@@ -0,0 +1,25071 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -28428,16 +28428,49 @@ index 0000000000000000000000000000000000000000..73e999b73046209324608666b14ca014
 +        offsetHeight: { get: height, configurable: true },
 +        scrollWidth: { get: width, configurable: true },
 +        scrollHeight: { get: height, configurable: true },
-+        style: { get: () => node.props.style ?? {}, configurable: true },
++        style: {
++          get: () => {
++            const target2 = node.props.style ?? (node.props.style = {});
++            return new Proxy(target2, {
++              set: (obj, prop, value) => {
++                obj[String(prop)] = value;
++                this.emit([3, node.id, node.props]);
++                return true;
++              },
++              deleteProperty: (obj, prop) => {
++                delete obj[String(prop)];
++                this.emit([3, node.id, node.props]);
++                return true;
++              }
++            });
++          },
++          configurable: true
++        },
 +        dataset: {
 +          get: () => {
-+            const data = {};
-+            for (const [key, value] of Object.entries(node.props)) {
-+              if (key.startsWith("data-") && typeof value === "string") {
-+                data[key.slice(5).replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase())] = value;
-+              }
-+            }
-+            return data;
++            const attr = (prop) => "data-" + String(prop).replace(/[A-Z]/g, (ch) => "-" + ch.toLowerCase());
++            return new Proxy({}, {
++              get: (_obj, prop) => {
++                if (typeof prop !== "string") return void 0;
++                const value = node.props[attr(prop)];
++                return value === void 0 ? void 0 : String(value);
++              },
++              set: (_obj, prop, value) => {
++                if (typeof prop !== "string") return false;
++                const key = attr(prop);
++                node.props[key] = String(value);
++                node.rawProps[key] = String(value);
++                this.emit([3, node.id, node.props]);
++                return true;
++              },
++              deleteProperty: (_obj, prop) => {
++                delete node.props[attr(prop)];
++                delete node.rawProps[attr(prop)];
++                this.emit([3, node.id, node.props]);
++                return true;
++              },
++              has: (_obj, prop) => attr(prop) in node.props
++            });
 +          },
 +          configurable: true
 +        }
@@ -69681,10 +69714,10 @@ index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c33
 +}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..1ebfa16584c22d4be6965b7ed1b07c1be45b11d0
+index 0000000000000000000000000000000000000000..4ecd000b05150e2d204ae1e9c1189934da038ebe
 --- /dev/null
 +++ b/app/cordis_native/src/renderer.ts
-@@ -0,0 +1,1037 @@
+@@ -0,0 +1,1071 @@
 +import * as React from 'react'
 +import * as ReactReconcilerNS from 'react-reconciler'
 +import { StyleScopes, checkLayoutStyle, type StyleMap } from './styles.ts'
@@ -70297,16 +70330,50 @@ index 0000000000000000000000000000000000000000..1ebfa16584c22d4be6965b7ed1b07c1b
 +      offsetHeight: { get: height, configurable: true },
 +      scrollWidth: { get: width, configurable: true },
 +      scrollHeight: { get: height, configurable: true },
-+      style: { get: () => node.props.style ?? {}, configurable: true },
++      style: {
++        get: () => {
++          const target = (node.props.style ?? (node.props.style = {})) as Record<string, unknown>
++          return new Proxy(target, {
++            set: (obj, prop, value) => {
++              obj[String(prop)] = value
++              this.emit([3, node.id, node.props])
++              return true
++            },
++            deleteProperty: (obj, prop) => {
++              delete obj[String(prop)]
++              this.emit([3, node.id, node.props])
++              return true
++            },
++          })
++        },
++        configurable: true,
++      },
 +      dataset: {
 +        get: () => {
-+          const data: Record<string, string> = {}
-+          for (const [key, value] of Object.entries(node.props)) {
-+            if (key.startsWith('data-') && typeof value === 'string') {
-+              data[key.slice(5).replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())] = value
-+            }
-+          }
-+          return data
++          const attr = (prop: string | symbol): string =>
++            'data-' + String(prop).replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())
++          return new Proxy({} as Record<string, string>, {
++            get: (_obj, prop) => {
++              if (typeof prop !== 'string') return undefined
++              const value = node.props[attr(prop)]
++              return value === undefined ? undefined : String(value)
++            },
++            set: (_obj, prop, value) => {
++              if (typeof prop !== 'string') return false
++              const key = attr(prop)
++              node.props[key] = String(value)
++              node.rawProps[key] = String(value)
++              this.emit([3, node.id, node.props])
++              return true
++            },
++            deleteProperty: (_obj, prop) => {
++              delete node.props[attr(prop)]
++              delete node.rawProps[attr(prop)]
++              this.emit([3, node.id, node.props])
++              return true
++            },
++            has: (_obj, prop) => attr(prop) in node.props,
++          })
 +        },
 +        configurable: true,
 +      },
@@ -116805,10 +116872,10 @@ index 0000000000000000000000000000000000000000..c738b3f81b8196050bf476c7e0e93330
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7dcd122dbe
+index 0000000000000000000000000000000000000000..9a4f97dc803484ea70fff9e51eefc52f237bd33d
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,2450 @@
+@@ -0,0 +1,2516 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -117068,16 +117135,6 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +  };
 +}
 +
-+bool _chainHasEvent(CordisNativeTree tree, CordisNativeNode node, bool Function(Set<String> events) test) {
-+  CordisNativeNode? current = node;
-+  while (current != null) {
-+    if (!current.isText && test(_nodeEvents(current))) return true;
-+    final parent = current.parent;
-+    current = parent == null ? null : tree.node(parent);
-+  }
-+  return false;
-+}
-+
 +(bool, bool) _touchActionCapture(CordisNativeTree tree, CordisNativeNode node) {
 +  var hasDrag = false;
 +  CordisNativeNode? current = node;
@@ -117149,11 +117206,6 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +      child: result,
 +    );
 +  }
-+  final wantsMove = _chainHasEvent(
-+    tree,
-+    node,
-+    (set) => set.contains('pointermove') || set.contains('mousemove'),
-+  );
 +  return Listener(
 +    behavior: HitTestBehavior.translucent,
 +    onPointerDown: (event) {
@@ -117167,7 +117219,11 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +      );
 +    },
 +    onPointerMove: (event) {
-+      if (!wantsMove || !ctx.pointer.owns(event.pointer, node.id)) return;
++      // Deliver every move while this node owns the pointer. A plugin can
++      // attach its move handler to `document` only after pointerdown (the
++      // cnb2api orb does); the static event-prop scan could not see that, so
++      // filtering here used to swallow the whole drag.
++      if (!ctx.pointer.owns(event.pointer, node.id)) return;
 +      ctx.onEvent(node.id, 'pointermove', _pointerPayload(event, buttons: event.buttons));
 +    },
 +    onPointerUp: (event) {
@@ -117261,16 +117317,18 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +            constraints.hasBoundedHeight &&
 +            children.any(_isPositionedNode)) {
 +          final normal = <Widget>[];
-+          final stackChildren = <Widget>[];
-+          for (final child in children) {
++          final stackChildren = <(int, int, Widget)>[];
++          for (var i = 0; i < children.length; i++) {
++            final child = children[i];
 +            if (_isPositionedNode(child)) {
 +              final widget = _buildPositionedNode(child, tree, ctx, base, constraints);
-+              if (widget != null) stackChildren.add(widget);
++              if (widget != null) stackChildren.add((_zIndexOf(child), i, widget));
 +            } else {
 +              final widget = _buildNode(child, tree, ctx, base, stretchWidth: true, inHorizontalFlex: false);
 +              if (widget != null) normal.add(widget);
 +            }
 +          }
++          stackChildren.sort(_compareStackEntries);
 +          return _withTouchCapture(
 +            Stack(
 +              clipBehavior: Clip.none,
@@ -117283,7 +117341,7 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +                      children: normal,
 +                    ),
 +                  ),
-+                ...stackChildren,
++                for (final entry in stackChildren) entry.$3,
 +              ],
 +            ),
 +          );
@@ -117359,6 +117417,20 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +  return position == 'fixed' || position == 'absolute';
 +}
 +
++/// CSS `z-index` ordering for positioned siblings. Equal values keep document
++/// order (a stable sort); `auto`/absent is 0, as in a browser.
++int _zIndexOf(CordisNativeNode node) {
++  final value = _styleOf(node)['zIndex'];
++  if (value is num) return value.round();
++  if (value is String) return num.tryParse(value.trim())?.round() ?? 0;
++  return 0;
++}
++
++int _compareStackEntries((int, int, Widget) a, (int, int, Widget) b) {
++  final byZ = a.$1.compareTo(b.$1);
++  return byZ != 0 ? byZ : a.$2.compareTo(b.$2);
++}
++
 +Object? _insetSide(Map<String, Object?> style, String side) {
 +  final direct = style[side];
 +  if (direct != null && direct != 'auto') return direct;
@@ -117416,11 +117488,49 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +  return Positioned(
 +    left: left,
 +    top: top,
-+    right: width != null ? null : rawRight,
-+    bottom: height != null ? null : rawBottom,
++    // CSS resolves a box that has both `left` and `width` (or `top` and
++    // `height`) by ignoring its trailing offset. With `right` + `width` only
++    // (usage-orb's card: right:0; width:214) the edge is the anchor and must
++    // be kept — dropping it pinned the card at the parent's left edge.
++    right: left != null && width != null ? null : rawRight,
++    bottom: top != null && height != null ? null : rawBottom,
 +    width: width,
 +    height: height,
 +    child: child,
++  );
++}
++
++/// Lays out a container's normal flow children, then its positioned children
++/// over them. In CSS `position:absolute|fixed` takes a child out of flow and
++/// resolves against the nearest positioned ancestor (or the viewport). The
++/// top-level `build` has always done this for root children; a component's
++/// own `position:absolute` cards (usage-orb's popover, cnb2api's menu, …) also
++/// need the same treatment at every nesting level.
++Widget _withPositionedChildren({
++  required Widget? flow,
++  required List<CordisNativeNode> positioned,
++  required CordisNativeTree tree,
++  required _RenderContext ctx,
++  required TextStyle inherited,
++}) {
++  if (positioned.isEmpty) return flow ?? const SizedBox.shrink();
++  return LayoutBuilder(
++    builder: (context, constraints) {
++      final entries = <(int, int, Widget)>[];
++      for (var i = 0; i < positioned.length; i++) {
++        final child = positioned[i];
++        final widget = _buildPositionedNode(child, tree, ctx, inherited, constraints);
++        if (widget != null) entries.add((_zIndexOf(child), i, widget));
++      }
++      entries.sort(_compareStackEntries);
++      return Stack(
++        clipBehavior: Clip.none,
++        children: [
++          if (flow != null) flow,
++          for (final entry in entries) entry.$3,
++        ],
++      );
++    },
 +  );
 +}
 +
@@ -117534,7 +117644,11 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +  if (geometry != null) {
 +    widget = _GeometryProbe(nodeId: node.id, collector: geometry, child: widget);
 +  }
-+  return _applyAccessibility(node, widget);
++  widget = _applyAccessibility(node, widget);
++  // CSS pointer-events:none: this subtree can neither be hit nor keep the
++  // underlying sibling from receiving the touch.
++  if (_styleOf(node)['pointerEvents'] == 'none') widget = IgnorePointer(child: widget);
++  return widget;
 +}
 +
 +Widget? _buildNodeCore(
@@ -117766,6 +117880,25 @@ index 0000000000000000000000000000000000000000..b86a29cbbe6960386dbaa67a7ca7dc7d
 +  _RenderContext ctx, {
 +  required bool stretchWidth,
 +}) {
++  final positionedChildren = <CordisNativeNode>[];
++  final flowChildren = <CordisNativeNode>[];
++  for (final child in children) {
++    if (_isPositionedNode(child)) {
++      positionedChildren.add(child);
++    } else {
++      flowChildren.add(child);
++    }
++  }
++  if (positionedChildren.isNotEmpty) {
++    final flow = _buildLayout(node, flowChildren, style, ownText, tree, ctx, stretchWidth: stretchWidth);
++    return _withPositionedChildren(
++      flow: flow,
++      positioned: positionedChildren,
++      tree: tree,
++      ctx: ctx,
++      inherited: ownText,
++    );
++  }
 +  final display = style['display'];
 +  final isFlex = display == 'flex' || display == 'inline-flex' || display == '-webkit-box' || display == '-webkit-flex' || display == '-ms-flexbox';
 +  if (!isFlex) {
@@ -166780,7 +166913,7 @@ index 0000000000000000000000000000000000000000..05ad4fcc9398a01861dcb8f514f295e4
 +  }
 +}
 diff --git a/app/lib/ui/plugins/seats/plugin_overlay_layer.dart b/app/lib/ui/plugins/seats/plugin_overlay_layer.dart
-index 91d86ab7c0a73eda15828ca75514b51a9f8937ee..d0bdcceda9f43fb803bfc5b2d522464d0324bb2d 100644
+index 91d86ab7c0a73eda15828ca75514b51a9f8937ee..8dfa8e822c3fd60eafb4c21554b7fb5fa1025379 100644
 --- a/app/lib/ui/plugins/seats/plugin_overlay_layer.dart
 +++ b/app/lib/ui/plugins/seats/plugin_overlay_layer.dart
 @@ -2,8 +2,10 @@
@@ -166794,7 +166927,21 @@ index 91d86ab7c0a73eda15828ca75514b51a9f8937ee..d0bdcceda9f43fb803bfc5b2d522464d
  
  /// Only explicitly enabled, budgeted entries get a platform view. Web-link
  /// fallbacks stay in plugin details; never paint a full-screen error card here.
-@@ -21,24 +23,39 @@ class PluginOverlayLayer extends ConsumerWidget {
+@@ -14,6 +16,13 @@ class PluginOverlayLayer extends ConsumerWidget {
+ 
+   static const request = SeatRequest(slot: Slots.shellOverlay, placement: SeatPlacement.overlay);
+ 
++  /// Bottom safe strip left to the native chrome (`_JumpToBottom`: 44px circle
++  /// + 12px bottom gap + 6px list overlap + breathing room). Web overlays
++  /// otherwise default to the same bottom-right corner and cover the button;
++  /// shortening their viewport also makes window.innerHeight match the real
++  /// usable area, so plugin placement/snap math stays in the clear zone.
++  static const double bottomSafe = 72;
++
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+     final id = sessionId;
+@@ -21,25 +30,43 @@ class PluginOverlayLayer extends ConsumerWidget {
        return const SizedBox.shrink();
      }
      final inventory = ref.watch(seatInventoryProvider);
@@ -166815,35 +166962,42 @@ index 91d86ab7c0a73eda15828ca75514b51a9f8937ee..d0bdcceda9f43fb803bfc5b2d522464d
 +        }
        }
      }
-     return Stack(
-       fit: StackFit.expand,
-       children: [
+-    return Stack(
+-      fit: StackFit.expand,
+-      children: [
 -        for (final MapEntry(key: spec, value: items) in islands.entries)
--          Positioned.fill(
++    return Padding(
++      padding: const EdgeInsets.only(bottom: bottomSafe),
++      child: Stack(
++        fit: StackFit.expand,
++        children: [
++          if (plan != null && renderer != null)
++            for (final MapEntry(key: spec, value: items) in islands.entries)
++              Positioned.fill(
++                key: ValueKey('plugin-overlay|${spec.key}'),
++                child: renderer(context, spec, items, (_) => const SizedBox.shrink()),
++              ),
++          Positioned.fill(
++            child: CordisStandardSlot(slot: Slots.shellOverlay, surface: Slots.shellOverlay),
++          ),
++          // Imperative `document.body` nodes: vanilla-DOM panels (e.g. the
++          // dsh-claude-move wizard) create elements and append them to the body
++          // instead of registering a slot. The JS document host publishes them on
++          // surface `doc.body`; this slot declares interest and renders the tree.
+           Positioned.fill(
 -            key: ValueKey('plugin-overlay|${spec.key}'),
 -            child: render(context, spec, items, (_) => const SizedBox.shrink()),
-+        if (plan != null && renderer != null)
-+          for (final MapEntry(key: spec, value: items) in islands.entries)
-+            Positioned.fill(
-+              key: ValueKey('plugin-overlay|${spec.key}'),
-+              child: renderer(context, spec, items, (_) => const SizedBox.shrink()),
++            child: CordisStandardSlot(
++              slot: CordisNativeEngine.documentBodySurface,
++              surface: CordisNativeEngine.documentBodySurface,
 +            ),
-+        Positioned.fill(
-+          child: CordisStandardSlot(slot: Slots.shellOverlay, surface: Slots.shellOverlay),
-+        ),
-+        // Imperative `document.body` nodes: vanilla-DOM panels (e.g. the
-+        // dsh-claude-move wizard) create elements and append them to the body
-+        // instead of registering a slot. The JS document host publishes them on
-+        // surface `doc.body`; this slot declares interest and renders the tree.
-+        Positioned.fill(
-+          child: CordisStandardSlot(
-+            slot: CordisNativeEngine.documentBodySurface,
-+            surface: CordisNativeEngine.documentBodySurface,
            ),
-+        ),
-       ],
+-      ],
++        ],
++      ),
      );
    }
+ }
 diff --git a/app/lib/ui/plugins/seats/plugin_settings_tiles.dart b/app/lib/ui/plugins/seats/plugin_settings_tiles.dart
 deleted file mode 100644
 index 6a9fbc450a0053ec599ff1386d1e8e7ac4f6cd82..0000000000000000000000000000000000000000

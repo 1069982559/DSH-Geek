@@ -2525,6 +2525,7 @@ tooling/whale-island/src/whale_and_props.js
 -app/lib/ui/companion/companion_tasks_page.dart
 -app/lib/ui/modes/mode_switch.dart
 -app/lib/ui/plugins/market_widgets.dart
+-app/lib/ui/plugins/seats/plugin_settings_tiles.dart
 -app/lib/ui/tavern/tavern_arrive.dart
 -app/lib/ui/tavern/tavern_audio_section.dart
 -app/lib/ui/tavern/tavern_backup.dart

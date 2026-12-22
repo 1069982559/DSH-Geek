@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f8440962072bf47
+index 0000000000000000000000000000000000000000..430d6d8ad33201fd6cf0910826a488f2f4cc9ad3
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,24983 @@
+@@ -0,0 +1,24987 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -10630,9 +10630,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react/cjs/react.production.js
++  // cordis-native-build/node_modules/react/cjs/react.production.js
 +  var require_react_production = __commonJS({
-+    "node_modules/react/cjs/react.production.js"(exports) {
++    "cordis-native-build/node_modules/react/cjs/react.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
@@ -11083,9 +11083,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react/index.js
++  // cordis-native-build/node_modules/react/index.js
 +  var require_react = __commonJS({
-+    "node_modules/react/index.js"(exports, module) {
++    "cordis-native-build/node_modules/react/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11096,9 +11096,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js
++  // cordis-native-build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js
 +  var require_use_sync_external_store_shim_production = __commonJS({
-+    "node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js"(exports) {
++    "cordis-native-build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var React5 = require_react();
@@ -11150,9 +11150,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/use-sync-external-store/shim/index.js
++  // cordis-native-build/node_modules/use-sync-external-store/shim/index.js
 +  var require_shim = __commonJS({
-+    "node_modules/use-sync-external-store/shim/index.js"(exports, module) {
++    "cordis-native-build/node_modules/use-sync-external-store/shim/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11163,9 +11163,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js
++  // cordis-native-build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js
 +  var require_with_selector_production = __commonJS({
-+    "node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js"(exports) {
++    "cordis-native-build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var React5 = require_react();
@@ -11233,9 +11233,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/use-sync-external-store/shim/with-selector.js
++  // cordis-native-build/node_modules/use-sync-external-store/shim/with-selector.js
 +  var require_with_selector = __commonJS({
-+    "node_modules/use-sync-external-store/shim/with-selector.js"(exports, module) {
++    "cordis-native-build/node_modules/use-sync-external-store/shim/with-selector.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11246,9 +11246,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react/cjs/react-jsx-runtime.production.js
++  // cordis-native-build/node_modules/react/cjs/react-jsx-runtime.production.js
 +  var require_react_jsx_runtime_production = __commonJS({
-+    "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
++    "cordis-native-build/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
@@ -11277,9 +11277,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react/jsx-runtime.js
++  // cordis-native-build/node_modules/react/jsx-runtime.js
 +  var require_jsx_runtime = __commonJS({
-+    "node_modules/react/jsx-runtime.js"(exports, module) {
++    "cordis-native-build/node_modules/react/jsx-runtime.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11290,9 +11290,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/scheduler/cjs/scheduler.production.js
++  // cordis-native-build/node_modules/scheduler/cjs/scheduler.production.js
 +  var require_scheduler_production = __commonJS({
-+    "node_modules/scheduler/cjs/scheduler.production.js"(exports) {
++    "cordis-native-build/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      function push(heap, node) {
@@ -11564,9 +11564,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/scheduler/index.js
++  // cordis-native-build/node_modules/scheduler/index.js
 +  var require_scheduler = __commonJS({
-+    "node_modules/scheduler/index.js"(exports, module) {
++    "cordis-native-build/node_modules/scheduler/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11577,9 +11577,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react-reconciler/cjs/react-reconciler.production.js
++  // cordis-native-build/node_modules/react-reconciler/cjs/react-reconciler.production.js
 +  var require_react_reconciler_production = __commonJS({
-+    "node_modules/react-reconciler/cjs/react-reconciler.production.js"(exports, module) {
++    "cordis-native-build/node_modules/react-reconciler/cjs/react-reconciler.production.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      module.exports = function($$$config) {
@@ -20651,9 +20651,9 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // node_modules/react-reconciler/index.js
++  // cordis-native-build/node_modules/react-reconciler/index.js
 +  var require_react_reconciler = __commonJS({
-+    "node_modules/react-reconciler/index.js"(exports, module) {
++    "cordis-native-build/node_modules/react-reconciler/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -20664,7 +20664,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  });
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/entry.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/entry.ts
 +  var entry_exports = {};
 +  __export(entry_exports, {
 +    NativeCordisRuntime: () => NativeCordisRuntime,
@@ -20672,11 +20672,11 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  });
 +  init_define_process_execArgv();
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/runtime.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/runtime.ts
 +  init_define_process_execArgv();
 +  var React4 = __toESM(require_react());
 +
-+  // node_modules/@deepseek-ai/cordis/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cordis/lib/index.js
 +  var lib_exports = {};
 +  __export(lib_exports, {
 +    Context: () => Context,
@@ -20708,7 +20708,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  });
 +  init_define_process_execArgv();
 +
-+  // node_modules/@deepseek-ai/cosmokit/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cosmokit/lib/index.js
 +  init_define_process_execArgv();
 +  function isNullable(value) {
 +    return value === null || value === void 0;
@@ -20935,7 +20935,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    Time2.template = template;
 +  })(Time || (Time = {}));
 +
-+  // node_modules/@deepseek-ai/cordis/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cordis/lib/index.js
 +  var DisposableList = class {
 +    sn = 0;
 +    map = /* @__PURE__ */ new Map();
@@ -22832,7 +22832,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
 +  init_define_process_execArgv();
 +
 +  // stub:node:module
@@ -22861,7 +22861,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  init_define_process_execArgv();
 +  var promises_default2 = { setTimeout: (ms) => new Promise((r) => setTimeout(r, ms)) };
 +
-+  // node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
 +  var ModuleLoader;
 +  (function(ModuleLoader2) {
 +    let _cachedLoader;
@@ -23865,7 +23865,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // node_modules/@deepseek-ai/cordis-plugin-timer/lib/index.js
++  // cordis-native-build/node_modules/@deepseek-ai/cordis-plugin-timer/lib/index.js
 +  init_define_process_execArgv();
 +  var TimerService = class extends Service {
 +    constructor(ctx) {
@@ -24021,16 +24021,16 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/registry.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/registry.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-ui-slots/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-slots/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-ui-slots/src/client/store.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-slots/src/client/store.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-ui-slots/src/client/renderer.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-slots/src/client/renderer.ts
 +  init_define_process_execArgv();
 +  function standardHookPropName(name) {
 +    return `use${name[0]?.toUpperCase() ?? ""}${name.slice(1)}`;
@@ -24040,7 +24040,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  var SlotOwnershipError = class extends Error {
 +  };
 +
-+  // rc4/packages/dsh-client-ui-slots/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-slots/src/client/index.ts
 +  var NO_ENTRIES = Object.freeze([]);
 +  function hocCell(entry) {
 +    return JSON.stringify([entry.options.key, entry.options.id]);
@@ -24606,12 +24606,12 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/errors.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/errors.ts
 +  init_define_process_execArgv();
 +  var SlotAssemblyError = class extends Error {
 +  };
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/registry.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/registry.ts
 +  var ROOT_INSTANCE_KEY = "root";
 +  function entryName(ctx) {
 +    let fiber = ctx.fiber;
@@ -25164,15 +25164,15 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    return binding.key;
 +  }
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/scoped-slots.tsx
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/scoped-slots.tsx
 +  init_define_process_execArgv();
 +  var import_react2 = __toESM(require_react(), 1);
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/bindings.tsx
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/bindings.tsx
 +  init_define_process_execArgv();
 +  var import_react = __toESM(require_react(), 1);
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/bind.ts
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/bind.ts
 +  init_define_process_execArgv();
 +  var import_with_selector = __toESM(require_with_selector(), 1);
 +  function bindSnapshotSelector(w) {
@@ -25183,7 +25183,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    };
 +  }
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/bindings.tsx
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/bindings.tsx
 +  var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 +  var HostContext = (0, import_react.createContext)(null);
 +  function useHost() {
@@ -25284,7 +25284,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ScopeBindingContext.Provider, { value: binding, children });
 +  }
 +
-+  // rc4/packages/dsh-client-ui-renderer/src/client/scoped-slots.tsx
++  // cordis-native-build/rc4/packages/dsh-client-ui-renderer/src/client/scoped-slots.tsx
 +  var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 +  var factoryRenderCache = /* @__PURE__ */ new WeakMap();
 +  function boundRenderFactorySlot(caller) {
@@ -26406,10 +26406,10 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    };
 +  }
 +
-+  // rc4/packages/dsh-cordis-client-runner/src/client/runtime.ts
++  // cordis-native-build/rc4/packages/dsh-cordis-client-runner/src/client/runtime.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-cordis-client-runner/src/client/evaluator.ts
++  // cordis-native-build/rc4/packages/dsh-cordis-client-runner/src/client/evaluator.ts
 +  init_define_process_execArgv();
 +  var React = __toESM(require_react(), 1);
 +  var TIMER_REDIRECT = "browser timer globals are unavailable in dynamic packages. Declare inject: ['timer'] on the returned plugin, query Client Service.listService for the exact API, and close over that plugin ctx. In React, create timers from an event handler or React.useEffect and return callback-form disposers from the effect cleanup.";
@@ -26554,7 +26554,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    return returned;
 +  }
 +
-+  // rc4/packages/dsh-cordis-client-runner/src/client/guard.ts
++  // cordis-native-build/rc4/packages/dsh-cordis-client-runner/src/client/guard.ts
 +  init_define_process_execArgv();
 +  var CTX_VERBS = /* @__PURE__ */ new Set([
 +    "effect",
@@ -26709,7 +26709,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    throw error;
 +  }
 +
-+  // rc4/packages/dsh-cordis-client-runner/src/client/runtime.ts
++  // cordis-native-build/rc4/packages/dsh-cordis-client-runner/src/client/runtime.ts
 +  function moduleIdOf(id) {
 +    return `dyn/${id}`;
 +  }
@@ -26976,7 +26976,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +${redirect}`);
 +  }
 +
-+  // rc4/packages/dsh-cordis-client-runner/src/client/orchestrator.ts
++  // cordis-native-build/rc4/packages/dsh-cordis-client-runner/src/client/orchestrator.ts
 +  init_define_process_execArgv();
 +  var CordisRunOrchestrator = class {
 +    /** @param env - Client loader and folded Host operations. */
@@ -27278,12 +27278,12 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    return left?.requestId === right.requestId && left.agentId === right.agentId && left.pluginId === right.pluginId && left.packageId === right.packageId && left.mode === right.mode && left.name === right.name && left.purpose === right.purpose && left.requiresApproval === right.requiresApproval;
 +  }
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/renderer.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/renderer.ts
 +  init_define_process_execArgv();
 +  var React2 = __toESM(require_react());
 +  var ReactReconcilerNS = __toESM(require_react_reconciler());
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/styles.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/styles.ts
 +  init_define_process_execArgv();
 +  function camelCase(prop) {
 +    if (!prop.startsWith("-")) {
@@ -27698,7 +27698,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  }
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/renderer.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/renderer.ts
 +  var createReconciler = ReactReconcilerNS.default ?? ReactReconcilerNS;
 +  var currentUpdatePriority = 0;
 +  var SUPPORTED_TAGS = /* @__PURE__ */ new Set([
@@ -28825,22 +28825,22 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    };
 +  }
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/standard.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/standard.ts
 +  init_define_process_execArgv();
 +  var React3 = __toESM(require_react());
 +  var ReactJsxRuntime = __toESM(require_jsx_runtime());
 +
-+  // rc4/packages/dsh-client-modules/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-modules/src/client/system.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/system.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-modules/src/chunks.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/chunks.ts
 +  init_define_process_execArgv();
 +  var CLIENT_CHUNK_FILE = /^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/;
 +
-+  // rc4/packages/dsh-client-modules/src/client/manifest.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/manifest.ts
 +  init_define_process_execArgv();
 +  var NO_ISOLATION = Object.freeze({ script: false, style: false });
 +  var ISOLATION_FLAGS = {
@@ -28987,10 +28987,10 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    return decodeRelease(wire.release) ?? void 0;
 +  }
 +
-+  // rc4/packages/dsh-client-modules/src/client/entries.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/entries.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-modules/src/client/isolated-realms.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/isolated-realms.ts
 +  init_define_process_execArgv();
 +  var ISOLATED_REALM_PROVIDER_ROWS = [
 +    "@deepseek-ai/dsh-client-script-realm",
@@ -29101,10 +29101,10 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/release-change.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/release-change.ts
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-modules/src/client/notify.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/notify.ts
 +  init_define_process_execArgv();
 +  function notifySubscribers(listeners, label) {
 +    for (const listener of [...listeners]) {
@@ -29116,7 +29116,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  }
 +
-+  // rc4/packages/dsh-client-modules/src/client/release-change.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/release-change.ts
 +  function sameRelease(left, right) {
 +    return left?.version === right?.version && left?.commit === right?.commit;
 +  }
@@ -29181,7 +29181,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/entry-lifecycle.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/entry-lifecycle.ts
 +  init_define_process_execArgv();
 +  async function tearDownEntryFiber(entry) {
 +    const fiber = entry.fiber;
@@ -29192,7 +29192,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    delete entry.fiber;
 +  }
 +
-+  // rc4/packages/dsh-client-modules/src/client/synced-config.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/synced-config.ts
 +  init_define_process_execArgv();
 +  var SyncedConfigReference = class {
 +    #value;
@@ -29324,7 +29324,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/entries.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/entries.ts
 +  function failureText(error) {
 +    return error instanceof Error && error.name === "Error" ? error.message : String(error);
 +  }
@@ -29606,7 +29606,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/main-realm.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/main-realm.ts
 +  init_define_process_execArgv();
 +  var loadPageBundle = (url) => new Promise((resolve, reject) => {
 +    const el = document.createElement("script");
@@ -29654,7 +29654,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/system.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/system.ts
 +  function atRevision(url, rev) {
 +    if (!/[?&]rev=[^&#]*/.test(url)) {
 +      throw new Error(`client-modules: bundle URL ${url} has no revision`);
@@ -30297,7 +30297,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // rc4/packages/dsh-client-modules/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-modules/src/client/index.ts
 +  function createClientModuleSystem(target, bootstrapModule, options) {
 +    return new ClientModuleSystem({
 +      manifest: parseBootManifest(options.boot),
@@ -30322,7 +30322,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    ctx.reflect.provide("config", config);
 +  }
 +
-+  // rc4/packages/dsh-client-store/src/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-store/src/index.ts
 +  var src_exports = {};
 +  __export(src_exports, {
 +    createSnapshotStore: () => createSnapshotStore,
@@ -30332,10 +30332,10 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  });
 +  init_define_process_execArgv();
 +
-+  // rc4/packages/dsh-client-store/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-store/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // node_modules/zustand/esm/vanilla.mjs
++  // cordis-native-build/node_modules/zustand/esm/vanilla.mjs
 +  init_define_process_execArgv();
 +  var createStoreImpl = (createState) => {
 +    let state;
@@ -30360,7 +30360,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  };
 +  var createStore = ((createState) => createState ? createStoreImpl(createState) : createStoreImpl);
 +
-+  // node_modules/zustand/esm/middleware.mjs
++  // cordis-native-build/node_modules/zustand/esm/middleware.mjs
 +  init_define_process_execArgv();
 +  var subscribeWithSelectorImpl = (fn) => (set2, get2, api) => {
 +    const origSubscribe = api.subscribe;
@@ -30387,7 +30387,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  };
 +  var subscribeWithSelector = subscribeWithSelectorImpl;
 +
-+  // node_modules/immer/dist/immer.mjs
++  // cordis-native-build/node_modules/immer/dist/immer.mjs
 +  init_define_process_execArgv();
 +  var NOTHING = /* @__PURE__ */ Symbol.for("immer-nothing");
 +  var DRAFTABLE = /* @__PURE__ */ Symbol.for("immer-draftable");
@@ -31465,7 +31465,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +  var immer = new Immer2();
 +  var produce = immer.produce;
 +
-+  // rc4/packages/dsh-client-store/src/client/index.ts
++  // cordis-native-build/rc4/packages/dsh-client-store/src/client/index.ts
 +  function notifySubscribers2(listeners, label, ...args) {
 +    for (const listener of [...listeners]) {
 +      try {
@@ -31609,7 +31609,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    };
 +  }
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/module-styles.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/module-styles.ts
 +  init_define_process_execArgv();
 +  var StandardModuleStyles = class {
 +    constructor(modules, styles, scopeId, onLog, onChanged) {
@@ -31768,7 +31768,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/standard.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/standard.ts
 +  var MODULES_ID = "@deepseek-ai/dsh-client-modules";
 +  var RUNTIME_MODULES = ["@deepseek-ai/dsh-client-ui-primitives"];
 +  function createSnapshotStore2(initial) {
@@ -32949,7 +32949,11 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +              }
 +            })
 +          } : owner;
-+          const content = entryKey === void 0 ? props.renderSlot(slot, surfaceOwner) : props.renderSlot(slot, surfaceOwner, { entryKey });
++          const occupant = typeof owner?.__cordisOccupant === "string" && owner.__cordisOccupant !== "" ? owner.__cordisOccupant : void 0;
++          const renderOpts = {};
++          if (entryKey !== void 0) renderOpts.entryKey = entryKey;
++          if (occupant !== void 0) renderOpts.only = occupant;
++          const content = Object.keys(renderOpts).length === 0 ? props.renderSlot(slot, surfaceOwner) : props.renderSlot(slot, surfaceOwner, renderOpts);
 +          return React3.createElement(ScopeBindingProvider, { binding: host.bindingFor(sessionId) }, content);
 +        };
 +        const { graph, manifest } = this.readGraph(rawGraph);
@@ -33357,7 +33361,7 @@ index 0000000000000000000000000000000000000000..a29fbe4d34c290b6161263035f844096
 +    }
 +  };
 +
-+  // ../handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/runtime.ts
++  // handover/dsh-geek-handover/dsh-geek-source/app/cordis_native/src/runtime.ts
 +  var MiniModuleSystem = class {
 +    version = "client";
 +    factories = /* @__PURE__ */ new Map();
@@ -72875,10 +72879,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc21d5f46bca43c927420dc99a1d81ace8b12808
+index 0000000000000000000000000000000000000000..b2ad43d88fe8210a59fb2106c12bd00940c54cf4
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1738 @@
+@@ -0,0 +1,1747 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -74303,9 +74307,18 @@ index 0000000000000000000000000000000000000000..bc21d5f46bca43c927420dc99a1d81ac
 +              }),
 +            }
 +          : owner
-+        const content = entryKey === undefined
++        // A surface may pin one native list-slot occupant through the
++        // reserved owner prop `__cordisOccupant` (Dart sends it for
++        // per-plugin pages); it travels to the official list filter `only`.
++        const occupant = typeof owner?.__cordisOccupant === 'string' && owner.__cordisOccupant !== ''
++          ? owner.__cordisOccupant
++          : undefined
++        const renderOpts: Record<string, unknown> = {}
++        if (entryKey !== undefined) renderOpts.entryKey = entryKey
++        if (occupant !== undefined) renderOpts.only = occupant
++        const content = Object.keys(renderOpts).length === 0
 +          ? props.renderSlot(slot, surfaceOwner)
-+          : props.renderSlot(slot, surfaceOwner, { entryKey })
++          : props.renderSlot(slot, surfaceOwner, renderOpts)
 +        return React.createElement(ScopeBindingProvider as any, { binding: host.bindingFor(sessionId) }, content)
 +      }
 +      slots.register({ name: 'root', children: NATIVE_SLOTS } as any, StandardShell as any)
@@ -76057,10 +76070,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..65468a67aa1be75fdb08d248c024f5d4986b0dd7
+index 0000000000000000000000000000000000000000..033e3e582e481dcbf389e6e9bc49bddc3119c326
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,1503 @@
+@@ -0,0 +1,1536 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -76384,6 +76397,9 @@ index 0000000000000000000000000000000000000000..65468a67aa1be75fdb08d248c024f5d4
 +            React.createElement('span', { id: 'value' }, value),
 +            React.createElement('button', { type: 'button', onClick: function () { setCount(function (n) { return n + 1 }) } }, 'count:' + count))
 +        })
++        ctx.slots.register({ name: 'settings.section', id: 'second', order: 9 }, function Second() {
++          return React.createElement('div', null, 'second-section')
++        })
 +      },
 +    }
 +  },
@@ -76516,6 +76532,36 @@ index 0000000000000000000000000000000000000000..65468a67aa1be75fdb08d248c024f5d4
 +  assert.ok(remountedOps, 'surface mounted after reload commits ops')
 +  assert.equal(remountedOps.generation, reloaded.generation)
 +  assert.equal(remountedOps.engineEpoch, 5)
++
++  // Per-occupant page: the reserved owner prop pins one list occupant through
++  // the official renderSlot `only` filter.
++  const mountFiltered = async (surface, id) => {
++    const before = surfaceMessages.length
++    await surfaceRuntime.handleMessage({
++      type: 'slotMount',
++      surface,
++      slot: 'settings.section',
++      owner: { __cordisOccupant: id },
++    })
++    let ops
++    for (let i = 0; i < 400; i++) {
++      ops = surfaceMessages.slice(before).find((m) => m.type === 'slotOps' && m.surface === surface)
++      if (ops !== undefined) break
++      await new Promise((r) => setTimeout(r, 5))
++    }
++    assert.ok(ops, `filtered surface ${surface} commits ops`)
++    nodes.clear()
++    nodes.set(1, { id: 1, tag: '#root', text: '', props: {}, children: [] })
++    for (const m of surfaceMessages) if (m.type === 'slotOps' && m.surface === surface) applyOps(m.ops)
++    return textOf(1)
++  }
++  const secondText = await mountFiltered('settings.section:second', 'second')
++  assert.ok(secondText.includes('second-section'), 'only:second renders the second occupant')
++  assert.ok(!secondText.includes('count:'), 'only:second hides the first occupant')
++  await surfaceRuntime.handleMessage({ type: 'slotRelease', surface: 'settings.section:second' })
++  const surfaceText = await mountFiltered('settings.section:surface', 'surface')
++  assert.ok(surfaceText.includes('count:'), 'only:surface renders the first occupant')
++  assert.ok(!surfaceText.includes('second-section'), 'only:surface hides the second occupant')
 +  await surfaceRuntime.dispose()
 +}
 +
@@ -165898,10 +165944,10 @@ index 0000000000000000000000000000000000000000..8a049f1ae8711d9fca6766fca9292fc8
 +}
 diff --git a/app/lib/ui/plugins/seats/cordis_standard_slot.dart b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e918af9adfc
+index 0000000000000000000000000000000000000000..05ad4fcc9398a01861dcb8f514f295e4d03a10f8
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
-@@ -0,0 +1,534 @@
+@@ -0,0 +1,558 @@
 +// Native surfaces for the standard client slots (docs/cordis-native-rendering.md
 +// §3.3-§3.4): one official slot is rendered by the isolated Cordis runtime and
 +// committed as HostOps into the shared Flutter node renderer.
@@ -165941,6 +165987,7 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +    this.owner = const {},
 +    this.sessionId,
 +    this.entryKey,
++    this.occupantId,
 +    this.pending,
 +  });
 +
@@ -165949,7 +165996,13 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +  final Map<String, Object?> owner;
 +  final String? sessionId;
 +  final String? entryKey;
++  /// For a list slot, render only the occupant with this id via the official
++  /// `renderSlot(..., { only })` filter. Null renders every occupant.
++  final String? occupantId;
 +  final Widget? pending;
++
++  /// Owner prop that the standard runtime host reads to set `only`.
++  static const occupantOwnerKey = '__cordisOccupant';
 +
 +  @override
 +  ConsumerState<CordisStandardSlot> createState() => _CordisStandardSlotState();
@@ -165984,7 +166037,8 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +      });
 +    } else if (oldWidget.owner != widget.owner ||
 +        oldWidget.sessionId != widget.sessionId ||
-+        oldWidget.entryKey != widget.entryKey) {
++        oldWidget.entryKey != widget.entryKey ||
++        oldWidget.occupantId != widget.occupantId) {
 +      WidgetsBinding.instance.addPostFrameCallback((_) {
 +        if (mounted) _ensure();
 +      });
@@ -166010,7 +166064,9 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +    }
 +    final occupants = state.occupantsOf(widget.slot).where((o) => o.active).toList();
 +    final hasKey = widget.entryKey == null || occupants.any((o) => o.key == widget.entryKey);
-+    if (occupants.isEmpty || !hasKey) return;
++    final occupantId = widget.occupantId;
++    final hasOccupant = occupantId == null || occupants.any((o) => o.id == occupantId);
++    if (occupants.isEmpty || !hasKey || !hasOccupant) return;
 +    if (!_engine.ready && !_engine.starting && !_engine.unavailable) {
 +      unawaited(_engine.ensureStarted());
 +      return;
@@ -166018,7 +166074,9 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +    _engine.requestStandardSurface(
 +      surface: widget.surface,
 +      slot: widget.slot,
-+      owner: widget.owner,
++      owner: occupantId == null
++          ? widget.owner
++          : {...widget.owner, CordisStandardSlot.occupantOwnerKey: occupantId},
 +      sessionId: widget.sessionId,
 +      entryKey: widget.entryKey,
 +    );
@@ -166045,10 +166103,14 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +      listenable: _engine,
 +      builder: (context, _) {
 +        final state = _engine.standardClientState;
++        final occupantId = widget.occupantId;
 +        final active = state.active &&
 +            (widget.slot == CordisNativeEngine.documentBodySurface && widget.surface == widget.slot ||
 +                state.occupantsOf(widget.slot).any(
-+                  (o) => o.active && (widget.entryKey == null || o.key == widget.entryKey),
++                  (o) =>
++                      o.active &&
++                      (widget.entryKey == null || o.key == widget.entryKey) &&
++                      (occupantId == null || o.id == occupantId),
 +                ));
 +        if (!active) {
 +          if ((selection?.packages.isNotEmpty ?? false) &&
@@ -166173,21 +166235,24 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +            .occupantsOf(Slots.settingsSection)
 +            .where((o) => o.active)
 +            .toList();
-+        if (occupants.isNotEmpty) {
-+          final labels = [
-+            for (final o in occupants)
-+              if ((o.label ?? o.id ?? o.module ?? '').trim().isNotEmpty) (o.label ?? o.id ?? o.module!).trim(),
-+          ];
-+          final title = labels.join(' · ');
++        for (final o in occupants) {
++          final occupantId = o.id;
++          final title = (o.label ?? o.id ?? o.module ?? '').trim();
++          if (occupantId == null || occupantId.isEmpty || title.isEmpty) continue;
 +          tiles.add(
 +            SettingsTile(
++              key: ValueKey('cordis-standard-settings|$occupantId'),
 +              icon: AppIcons.plugin,
 +              tint: tint,
-+              title: title.isEmpty ? (occupants.first.id ?? occupants.first.module ?? '') : title,
++              title: title,
 +              chevron: true,
 +              onTap: () => Navigator.of(context).push(
 +                MaterialPageRoute<void>(
-+                  builder: (_) => CordisStandardSlotPage(title: title, slot: Slots.settingsSection),
++                  builder: (_) => CordisStandardSlotPage(
++                    title: title,
++                    slot: Slots.settingsSection,
++                    occupantId: occupantId,
++                  ),
 +                ),
 +              ),
 +            ),
@@ -166312,6 +166377,7 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +    required this.title,
 +    required this.slot,
 +    this.entryKey,
++    this.occupantId,
 +    this.owner = const {},
 +    this.sessionId,
 +  });
@@ -166319,6 +166385,7 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +  final String title;
 +  final String slot;
 +  final String? entryKey;
++  final String? occupantId;
 +  final Map<String, Object?> owner;
 +  final String? sessionId;
 +
@@ -166331,9 +166398,12 @@ index 0000000000000000000000000000000000000000..6047c3d2b1130a0935aac908d7062e91
 +          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
 +          child: CordisStandardSlot(
 +            slot: slot,
-+            surface: entryKey == null ? slot : '$slot:$entryKey',
++            surface: entryKey == null && occupantId == null
++                ? slot
++                : '$slot:${entryKey ?? occupantId}',
 +            owner: owner,
 +            entryKey: entryKey,
++            occupantId: occupantId,
 +            sessionId: sessionId,
 +          ),
 +        ),
@@ -166501,6 +166571,106 @@ index 91d86ab7c0a73eda15828ca75514b51a9f8937ee..d0bdcceda9f43fb803bfc5b2d522464d
        ],
      );
    }
+diff --git a/app/lib/ui/plugins/seats/plugin_settings_tiles.dart b/app/lib/ui/plugins/seats/plugin_settings_tiles.dart
+deleted file mode 100644
+index 6a9fbc450a0053ec599ff1386d1e8e7ac4f6cd82..0000000000000000000000000000000000000000
+--- a/app/lib/ui/plugins/seats/plugin_settings_tiles.dart
++++ /dev/null
+@@ -1,94 +0,0 @@
+-// 设置 › 引擎与扩展, under 「插件」: a row per settings section and general
+-// settings item the host's plugins add to DSH Web (`settings.section`,
+-// `settings.general.item`; docs/design/plugin-seams.md §3). Nothing without
+-// them, so the hub is unchanged.
+-
+-import 'dart:async';
+-
+-import 'package:flutter/material.dart';
+-import 'package:flutter_riverpod/flutter_riverpod.dart';
+-
+-import '../../../l10n/l10n.dart';
+-import '../../../plugins/seams/seams.dart';
+-import '../../../state/plugins_state.dart';
+-import '../../engine_settings/engine_settings_page.dart' show openSettingsPage, namespaceTitle;
+-import '../../engine_settings/schema_form.dart' show SchemaUnsupportedField;
+-import '../../settings/settings_widgets.dart';
+-import '../../theme/app_icons.dart';
+-import 'plugin_seat_page.dart';
+-import 'seat_links.dart';
+-
+-/// The slots the hub seats, in order.
+-const pluginSettingsSlots = [Slots.settingsSection, Slots.generalItem];
+-
+-/// The rows, for the 「插件」 group's card; watches the seats' plans. [tint]
+-/// is the group's hue.
+-List<Widget> pluginSettingsTiles(WidgetRef ref, {int tint = 0}) => [
+-  for (final slot in pluginSettingsSlots)
+-    for (final (seat, item) in _items(ref, slot))
+-      PluginSettingsTile(
+-        key: ValueKey([slot, item.occupant.package, item.occupant.cell, ?item.configNamespace].join('|')),
+-        seat: seat,
+-        item: item,
+-        tint: tint,
+-      ),
+-];
+-
+-Iterable<(SeatContext, SeatItem)> _items(WidgetRef ref, String slot) {
+-  final plan = ref.watch(seatPlanProvider(SeatRequest(slot: slot, placement: SeatPlacement.row)));
+-  return [for (final item in plan.visible) (plan.seat, item)];
+-}
+-
+-/// One plugin section as a hub row: its settings form, its island page, or
+-/// 「网页版」 when it only opens there.
+-class PluginSettingsTile extends ConsumerWidget {
+-  const PluginSettingsTile({super.key, required this.seat, required this.item, this.tint = 0});
+-
+-  final SeatContext seat;
+-  final SeatItem item;
+-  final int tint;
+-
+-  @override
+-  Widget build(BuildContext context, WidgetRef ref) {
+-    final l10n = context.l10n;
+-    final o = item.occupant;
+-    final bundle = seatBundleOf(ref.watch(installedPluginsProvider.select((s) => s.value)), o.package);
+-    if (item.configNamespace case final ns?) {
+-      final title =
+-          bundle?.rows.where((row) => row.rowId == ns).firstOrNull?.meta?.title?.resolve() ?? namespaceTitle(ns);
+-      return SchemaUnsupportedField(title: title, ns: ns);
+-    }
+-    final title = seatEntryTitle(o, inventory: ref.watch(seatInventoryProvider), bundle: bundle);
+-    final bool web;
+-    final void Function(BuildContext context) open;
+-    if (item.mode == SeatMode.native) {
+-      // One settings namespace opens the same page the plugin's detail does.
+-      final info = ref.watch(seatInventoryProvider)?.infoOf(o.package);
+-      final namespaces = item.adapter is SchemaConfigAdapter && info != null
+-          ? SchemaConfigAdapter.namespacesFor(o, info)
+-          : const <String>[];
+-      web = false;
+-      open = namespaces.length == 1
+-          ? (context) => unawaited(openSettingsPage(context, namespaces.single, title: title))
+-          : (context) => unawaited(
+-              Navigator.of(context).push(
+-                PluginSeatPage.route(
+-                  title: title,
+-                  request: SeatRequest(slot: o.slot, placement: SeatPlacement.page, package: o.package, cell: o.cell),
+-                ),
+-              ),
+-            );
+-    } else {
+-      final entry = seatRowEntry(ref, seat, item, title: title);
+-      web = entry.web;
+-      open = entry.open;
+-    }
+-    return SettingsTile(
+-      icon: AppIcons.plugin,
+-      tint: tint,
+-      title: title,
+-      value: web ? Text(l10n.commonWeb) : null,
+-      onTap: () => open(context),
+-    );
+-  }
+-}
 diff --git a/app/lib/ui/providers/new_chat_defaults_card.dart b/app/lib/ui/providers/new_chat_defaults_card.dart
 index 63ba6b47ebfee1239dda5677d7a2fc8f6c7ac09b..c23882e1613798de57c5a4c87b18b90df1717679 100644
 --- a/app/lib/ui/providers/new_chat_defaults_card.dart
@@ -168141,7 +168311,7 @@ index 9f45ae8852f284edbfed623c31f637f0ae66281b..6dc618253f418adfef1863cb72c5723a
      ios: ref.watch(operatingSystemProvider) == 'ios',
    ),
 diff --git a/app/lib/ui/settings/settings_screen.dart b/app/lib/ui/settings/settings_screen.dart
-index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf613360162494 100644
+index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..946f8bc38e0e193be025c79a19bd3a3c44cf5b07 100644
 --- a/app/lib/ui/settings/settings_screen.dart
 +++ b/app/lib/ui/settings/settings_screen.dart
 @@ -1,6 +1,7 @@
@@ -168162,7 +168332,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
  import '../../state/plugins_state.dart';
  import '../../state/sessions_state.dart';
  import '../../state/settings_state.dart';
-@@ -36,14 +40,13 @@ import '../engine_settings/web_search_page.dart';
+@@ -36,14 +40,12 @@ import '../engine_settings/web_search_page.dart';
  import 'media_settings_page.dart';
  import 'stargazer_plaque.dart' show StargazerHubPill, WhaleIslandSettingsBanner;
  import '../features/feature_catalog.dart' show communityPage;
@@ -168173,12 +168343,12 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
  import '../phone/phone_control_screen.dart';
  import '../phone/system_actions_page.dart';
  import '../plugins/plugins_screen.dart';
- import '../plugins/seats/plugin_settings_tiles.dart';
+-import '../plugins/seats/plugin_settings_tiles.dart';
 +import '../plugins/seats/cordis_standard_slot.dart' show CordisStandardSettingsTile;
  import '../plugins/seats/seat_probe.dart';
  import '../providers/providers_page.dart';
  import '../remote/host_status.dart';
-@@ -106,12 +109,12 @@ class SettingsScreen extends ConsumerWidget {
+@@ -106,12 +108,12 @@ class SettingsScreen extends ConsumerWidget {
          value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
  
      // AI.
@@ -168193,7 +168363,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
      final phoneValue = phone == null || !phone.loaded || !phone.status.ready
          ? null
          : !phone.status.enabled
-@@ -146,7 +149,7 @@ class SettingsScreen extends ConsumerWidget {
+@@ -146,7 +148,7 @@ class SettingsScreen extends ConsumerWidget {
            ),
          ),
          const SettingsOverview(),
@@ -168202,7 +168372,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
          SettingsSection(
            title: l10n.hubGroupAi,
            children: [
-@@ -156,13 +159,14 @@ class SettingsScreen extends ConsumerWidget {
+@@ -156,13 +158,14 @@ class SettingsScreen extends ConsumerWidget {
                spot: SettingsIndex.entry(SettingsPageId.models),
                onTap: () => _push(context, const ProvidersPage()),
              ),
@@ -168224,7 +168394,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
              SettingsTile(
                icon: AppIcons.profile,
                tint: SettingsHues.ai,
-@@ -175,7 +179,7 @@ class SettingsScreen extends ConsumerWidget {
+@@ -175,7 +178,7 @@ class SettingsScreen extends ConsumerWidget {
          SettingsSection(
            title: l10n.hubGroupCapabilities,
            children: [
@@ -168233,7 +168403,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
                SettingsTile(
                  icon: AppIcons.phoneControl,
                  tint: SettingsHues.abilities,
-@@ -183,7 +187,7 @@ class SettingsScreen extends ConsumerWidget {
+@@ -183,7 +186,7 @@ class SettingsScreen extends ConsumerWidget {
                  value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
                  onTap: () => _push(context, const PhoneControlScreen()),
                )
@@ -168242,7 +168412,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
                SettingsTile(
                  icon: AppIcons.phoneControl,
                  tint: SettingsHues.abilities,
-@@ -200,12 +204,13 @@ class SettingsScreen extends ConsumerWidget {
+@@ -200,12 +203,13 @@ class SettingsScreen extends ConsumerWidget {
                value: text(newApi == null ? null : (newApi ? l10n.engineSearchNewApiBadge : l10n.commonDefault)),
                onTap: () => _push(context, const WebSearchSettingsPage()),
              ),
@@ -168262,15 +168432,16 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
              if (ref.watch(operatingSystemProvider) == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
              SettingsTile(
                icon: AppIcons.plugin,
-@@ -221,6 +226,7 @@ class SettingsScreen extends ConsumerWidget {
+@@ -220,7 +224,7 @@ class SettingsScreen extends ConsumerWidget {
+               onTap: () => _push(context, const PluginsScreen()),
              ),
              // The plugins' own settings sections, when the host has any.
-             ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
+-            ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
 +            const CordisStandardSettingsTile(tint: SettingsHues.abilities),
            ],
          ),
          SettingsSection(
-@@ -242,7 +248,7 @@ class SettingsScreen extends ConsumerWidget {
+@@ -242,7 +246,7 @@ class SettingsScreen extends ConsumerWidget {
                value: settings.foldCompletedTurns,
                onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
              ),
@@ -168279,7 +168450,7 @@ index fabecec72c9f4c128ea03ff72d87d0e50c2498bd..4e97ceeb4538aebd30a57a96a6cf6133
            ],
          ),
          SettingsSection(
-@@ -293,6 +299,24 @@ class SettingsScreen extends ConsumerWidget {
+@@ -293,6 +297,24 @@ class SettingsScreen extends ConsumerWidget {
                value: StatusChip(tone: engine.tone, label: engine.label),
                onTap: () => _push(context, const EngineScreen()),
              ),
@@ -275201,10 +275372,10 @@ index 0000000000000000000000000000000000000000..59d84a79e4b2465af4cc094560508cf5
 +}
 diff --git a/app/test/plugins/native/cordis_standard_slot_test.dart b/app/test/plugins/native/cordis_standard_slot_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..47979ffb3cc1427339d121efe16ca68917a38f7f
+index 0000000000000000000000000000000000000000..63aee80935a738fa87a291f7af07346842b0f632
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_standard_slot_test.dart
-@@ -0,0 +1,557 @@
+@@ -0,0 +1,608 @@
 +import 'dart:convert';
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
@@ -275642,6 +275813,57 @@ index 0000000000000000000000000000000000000000..47979ffb3cc1427339d121efe16ca689
 +    await tester.pump();
 +    expect(find.text('大肥鱼'), findsOneWidget);
 +    expect(find.text('界面没能加载'), findsNothing);
++  });
++
++  testWidgets('each settings.section occupant gets its own row and opens only its own surface', (tester) async {
++    const fruit = 'dsh-persona-dafeiyu';
++    const argo = 'dsh-argo';
++    final selection = (packages: const <String>[fruit, argo], release: '0.3.0-rc.4', rev: 'g-standard', locale: 'zh');
++    final overrides = <Override>[
++      cordisNativeEngineProvider.overrideWithValue(engine),
++      cordisStandardSelectionProvider.overrideWith((ref) => selection),
++    ];
++    await tester.runAsync(loadGoldenFonts);
++    usePhoneSurface(tester);
++    platform.emit({
++      'type': 'clientState',
++      'status': 'active',
++      'ok': true,
++      'generation': 5,
++      'entries': [
++        {'id': fruit, 'state': 'active'},
++        {'id': argo, 'state': 'active'},
++      ],
++      'slots': [
++        {
++          'slot': 'settings.section',
++          'kind': 'list',
++          'scope': 'root',
++          'occupants': [
++            {'id': 'dafeiyu', 'order': 1, 'active': true, 'label': '大肥鱼', 'module': fruit},
++            {'id': 'argo', 'order': 2, 'active': true, 'label': 'Argo', 'module': argo},
++          ],
++        },
++      ],
++    });
++    await tester.pumpWidget(
++      goldenApp(
++        home: const Scaffold(body: CordisStandardSettingsTile()),
++        brightness: Brightness.light,
++        overrides: overrides,
++      ),
++    );
++    await tester.pump();
++    expect(find.text('大肥鱼'), findsOneWidget);
++    expect(find.text('Argo'), findsOneWidget);
++    expect(find.text('大肥鱼 · Argo'), findsNothing);
++
++    await tester.tap(find.text('Argo'));
++    await tester.pumpAndSettle();
++    final mount = platform.ofType('slotMount').single;
++    expect(mount['surface'], 'settings.section:argo');
++    expect(mount['slot'], 'settings.section');
++    expect((mount['owner'] as Map)['__cordisOccupant'], 'argo');
 +  });
 +
 +  testWidgets('keeps an active package native when its sibling fails', (tester) async {

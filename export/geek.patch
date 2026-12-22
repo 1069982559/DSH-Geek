@@ -10574,10 +10574,10 @@ index 0000000000000000000000000000000000000000..6db71c2c886b5a6b8d79aa6387659fe6
 +})();
 diff --git a/app/assets/cordis/cordis-native.js b/app/assets/cordis/cordis-native.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1ccae78dc830
+index 0000000000000000000000000000000000000000..38606a03d5c01f54f73f60324ad24bfe4420f7c4
 --- /dev/null
 +++ b/app/assets/cordis/cordis-native.js
-@@ -0,0 +1,23383 @@
+@@ -0,0 +1,23972 @@
 +var __DSHNative = (() => {
 +  var __create = Object.create;
 +  var __defProp = Object.defineProperty;
@@ -10621,9 +10621,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react.production.js
 +  var require_react_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react.production.js"(exports) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
@@ -11074,9 +11074,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react/index.js
 +  var require_react = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react/index.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11087,9 +11087,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js
 +  var require_use_sync_external_store_shim_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js"(exports) {
++    "../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var React5 = require_react();
@@ -11141,9 +11141,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/index.js
 +  var require_shim = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/index.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11154,9 +11154,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js
 +  var require_with_selector_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js"(exports) {
++    "../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var React5 = require_react();
@@ -11224,9 +11224,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/with-selector.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/with-selector.js
 +  var require_with_selector = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/with-selector.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/use-sync-external-store/shim/with-selector.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11237,9 +11237,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react-jsx-runtime.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react-jsx-runtime.production.js
 +  var require_react_jsx_runtime_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
@@ -11268,9 +11268,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react/jsx-runtime.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react/jsx-runtime.js
 +  var require_jsx_runtime = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react/jsx-runtime.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react/jsx-runtime.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11281,9 +11281,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/scheduler/cjs/scheduler.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/scheduler/cjs/scheduler.production.js
 +  var require_scheduler_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
++    "../../../usr/tmp/opencode/r4build/node_modules/scheduler/cjs/scheduler.production.js"(exports) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      function push(heap, node) {
@@ -11555,9 +11555,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/scheduler/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/scheduler/index.js
 +  var require_scheduler = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/scheduler/index.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/scheduler/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -11568,9 +11568,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/cjs/react-reconciler.production.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/cjs/react-reconciler.production.js
 +  var require_react_reconciler_production = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/cjs/react-reconciler.production.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/cjs/react-reconciler.production.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      module.exports = function($$$config) {
@@ -20642,9 +20642,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/index.js
 +  var require_react_reconciler = __commonJS({
-+    "../../../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/index.js"(exports, module) {
++    "../../../usr/tmp/opencode/r4build/node_modules/react-reconciler/index.js"(exports, module) {
 +      "use strict";
 +      init_define_process_execArgv();
 +      if (true) {
@@ -20655,7 +20655,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  });
 +
-+  // src/entry.ts
++  // app/cordis_native/src/entry.ts
 +  var entry_exports = {};
 +  __export(entry_exports, {
 +    NativeCordisRuntime: () => NativeCordisRuntime,
@@ -20663,11 +20663,11 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  });
 +  init_define_process_execArgv();
 +
-+  // src/runtime.ts
++  // app/cordis_native/src/runtime.ts
 +  init_define_process_execArgv();
 +  var React4 = __toESM(require_react());
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis/lib/index.js
 +  var lib_exports = {};
 +  __export(lib_exports, {
 +    Context: () => Context,
@@ -20699,7 +20699,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  });
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cosmokit/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cosmokit/lib/index.js
 +  init_define_process_execArgv();
 +  function isNullable(value) {
 +    return value === null || value === void 0;
@@ -20926,7 +20926,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    Time2.template = template;
 +  })(Time || (Time = {}));
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis/lib/index.js
 +  var DisposableList = class {
 +    sn = 0;
 +    map = /* @__PURE__ */ new Map();
@@ -22823,7 +22823,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
 +  init_define_process_execArgv();
 +
 +  // stub:node:module
@@ -22852,7 +22852,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  init_define_process_execArgv();
 +  var promises_default2 = { setTimeout: (ms) => new Promise((r) => setTimeout(r, ms)) };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
 +  var ModuleLoader;
 +  (function(ModuleLoader2) {
 +    let _cachedLoader;
@@ -23856,7 +23856,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-timer/lib/index.js
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/cordis-plugin-timer/lib/index.js
 +  init_define_process_execArgv();
 +  var TimerService = class extends Service {
 +    constructor(ctx) {
@@ -24012,16 +24012,16 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/store.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/store.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/renderer.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/renderer.ts
 +  init_define_process_execArgv();
 +  function standardHookPropName(name) {
 +    return `use${name[0]?.toUpperCase() ?? ""}${name.slice(1)}`;
@@ -24031,7 +24031,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  var SlotOwnershipError = class extends Error {
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/ui-slots/src/client/index.ts
 +  var NO_ENTRIES = Object.freeze([]);
 +  function hocCell(entry) {
 +    return JSON.stringify([entry.options.key, entry.options.id]);
@@ -24597,12 +24597,12 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/errors.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/errors.ts
 +  init_define_process_execArgv();
 +  var SlotAssemblyError = class extends Error {
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/registry.ts
 +  var ROOT_INSTANCE_KEY = "root";
 +  function entryName(ctx) {
 +    let fiber = ctx.fiber;
@@ -25155,15 +25155,15 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    return binding.key;
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx
 +  init_define_process_execArgv();
 +  var import_react2 = __toESM(require_react(), 1);
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx
 +  init_define_process_execArgv();
 +  var import_react = __toESM(require_react(), 1);
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts
 +  init_define_process_execArgv();
 +  var import_with_selector = __toESM(require_with_selector(), 1);
 +  function bindSnapshotSelector(w) {
@@ -25174,7 +25174,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    };
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/bindings.tsx
 +  var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 +  var HostContext = (0, import_react.createContext)(null);
 +  function useHost() {
@@ -25275,7 +25275,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ScopeBindingContext.Provider, { value: binding, children });
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-client-ui-renderer/src/client/scoped-slots.tsx
 +  var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 +  var factoryRenderCache = /* @__PURE__ */ new WeakMap();
 +  function boundRenderFactorySlot(caller) {
@@ -26397,10 +26397,10 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    };
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/runtime.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/runtime.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/evaluator.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/evaluator.ts
 +  init_define_process_execArgv();
 +  var React = __toESM(require_react(), 1);
 +  var TIMER_REDIRECT = "browser timer globals are unavailable in dynamic packages. Declare inject: ['timer'] on the returned plugin, query Client Service.listService for the exact API, and close over that plugin ctx. In React, create timers from an event handler or React.useEffect and return callback-form disposers from the effect cleanup.";
@@ -26544,7 +26544,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    return returned;
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/guard.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/guard.ts
 +  init_define_process_execArgv();
 +  var CTX_VERBS = /* @__PURE__ */ new Set([
 +    "effect",
@@ -26699,7 +26699,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    throw error;
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/runtime.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/runtime.ts
 +  function moduleIdOf(id) {
 +    return `dyn/${id}`;
 +  }
@@ -26965,7 +26965,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +${redirect}`);
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/orchestrator.ts
++  // ../../../usr/tmp/opencode/r4build/node_modules/@deepseek-ai/dsh-cordis-client-runner/src/client/orchestrator.ts
 +  init_define_process_execArgv();
 +  var CordisRunOrchestrator = class {
 +    /** @param env - Client loader and folded Host operations. */
@@ -27266,12 +27266,12 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    return left?.requestId === right.requestId && left.agentId === right.agentId && left.pluginId === right.pluginId && left.packageId === right.packageId && left.mode === right.mode && left.name === right.name && left.purpose === right.purpose && left.requiresApproval === right.requiresApproval;
 +  }
 +
-+  // src/renderer.ts
++  // app/cordis_native/src/renderer.ts
 +  init_define_process_execArgv();
 +  var React2 = __toESM(require_react());
 +  var ReactReconcilerNS = __toESM(require_react_reconciler());
 +
-+  // src/styles.ts
++  // app/cordis_native/src/styles.ts
 +  init_define_process_execArgv();
 +  function camelCase(prop) {
 +    if (!prop.startsWith("-")) {
@@ -27686,7 +27686,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  }
 +
-+  // src/renderer.ts
++  // app/cordis_native/src/renderer.ts
 +  var createReconciler = ReactReconcilerNS.default ?? ReactReconcilerNS;
 +  var currentUpdatePriority = 0;
 +  var SUPPORTED_TAGS = /* @__PURE__ */ new Set([
@@ -27880,6 +27880,8 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  var NUMBER_PROPS = /* @__PURE__ */ new Set(["maxLength", "minLength", "size", "tabIndex", "rows", "cols", "width", "height", "min", "max", "step"]);
 +  var EVENT_PROPS = /* @__PURE__ */ new Set([
 +    "click",
++    "dblclick",
++    "contextmenu",
 +    "change",
 +    "input",
 +    "submit",
@@ -27889,9 +27891,22 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    "focus",
 +    "blur",
 +    "mousedown",
++    "mousemove",
 +    "mouseup",
 +    "mouseenter",
 +    "mouseleave",
++    "mouseover",
++    "mouseout",
++    "pointerdown",
++    "pointermove",
++    "pointerup",
++    "pointercancel",
++    "pointerenter",
++    "pointerleave",
++    "pointerover",
++    "pointerout",
++    "gotpointercapture",
++    "lostpointercapture",
 +    "compositionstart",
 +    "compositionupdate",
 +    "compositionend"
@@ -27975,7 +27990,106 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    if (Object.keys(style).length > 0) props.style = style;
 +    else if (raw.style !== void 0) {
 +    }
++    const events = Object.keys(handlers);
++    if (events.length > 0) props.__events = events;
 +    return { props, handlers };
++  }
++  function splitSelectorList(selector) {
++    const out = [];
++    let start = 0;
++    let quote = null;
++    let bracket = 0;
++    for (let i = 0; i < selector.length; i++) {
++      const ch = selector[i];
++      if (quote !== null) {
++        if (ch === quote && selector[i - 1] !== "\\") quote = null;
++        continue;
++      }
++      if (ch === '"' || ch === "'") {
++        quote = ch;
++        continue;
++      }
++      if (ch === "[") bracket += 1;
++      else if (ch === "]") bracket = Math.max(0, bracket - 1);
++      else if (ch === "," && bracket === 0) {
++        out.push(selector.slice(start, i));
++        start = i + 1;
++      }
++    }
++    out.push(selector.slice(start));
++    return out;
++  }
++  function elementClassList(node) {
++    const value = node.rawProps?.className ?? node.props.className;
++    return typeof value === "string" ? value.split(/\s+/).filter(Boolean) : [];
++  }
++  function elementAttr(node, name) {
++    const key = name.trim().toLowerCase();
++    if (key === "class") {
++      const value = node.rawProps?.className ?? node.props.className;
++      return typeof value === "string" ? value : null;
++    }
++    if (key === "id") {
++      const value = node.rawProps?.id ?? node.props.id;
++      return value === void 0 || value === null ? null : String(value);
++    }
++    if (key === "value") {
++      const value = node.props.value;
++      return value === void 0 || value === null ? null : String(value);
++    }
++    if (key === "checked") return node.props.checked === true ? "checked" : null;
++    if (node.props[name] !== void 0) return String(node.props[name]);
++    const camel = key.replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase());
++    if (node.props[camel] !== void 0) return String(node.props[camel]);
++    if (node.rawProps?.[name] !== void 0) return String(node.rawProps[name]);
++    if (node.rawProps?.[camel] !== void 0) return String(node.rawProps[camel]);
++    return null;
++  }
++  function matchesCompoundSelector(node, raw) {
++    let rest = raw.trim();
++    if (rest === "" || rest === "*") return true;
++    const tag = /^[a-zA-Z][\w-]*/.exec(rest);
++    if (tag !== null) {
++      if (node.type.toLowerCase() !== tag[0].toLowerCase()) return false;
++      rest = rest.slice(tag[0].length);
++    }
++    let matchedAny = tag !== null;
++    while (rest.length > 0) {
++      if (rest.startsWith("#")) {
++        const match = /^#([\w-]+)/.exec(rest);
++        if (match === null) return false;
++        if (elementAttr(node, "id") !== match[1]) return false;
++        rest = rest.slice(match[0].length);
++      } else if (rest.startsWith(".")) {
++        const match = /^\.([\w-]+)/.exec(rest);
++        if (match === null) return false;
++        if (!elementClassList(node).includes(match[1])) return false;
++        rest = rest.slice(match[0].length);
++      } else if (rest.startsWith("[")) {
++        const end = rest.indexOf("]");
++        if (end === -1) return false;
++        const inner = rest.slice(1, end).trim();
++        rest = rest.slice(end + 1);
++        const eq = inner.indexOf("=");
++        if (eq === -1) {
++          if (elementAttr(node, inner) === null) return false;
++        } else {
++          const name = inner.slice(0, eq).trim();
++          let value = inner.slice(eq + 1).trim();
++          if (value.startsWith('"') && value.endsWith('"') || value.startsWith("'") && value.endsWith("'")) {
++            value = value.slice(1, -1);
++          }
++          if (elementAttr(node, name) !== value) return false;
++        }
++      } else {
++        return false;
++      }
++      matchedAny = true;
++    }
++    return matchedAny;
++  }
++  function matchesSelectorList(node, selector) {
++    return splitSelectorList(String(selector)).some((part) => matchesCompoundSelector(node, part));
 +  }
 +  var NativeHostTree = class {
 +    constructor(hooks, styles, styleScope, rootId = 1) {
@@ -28102,7 +28216,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +        rawProps: { ...rawProps },
 +        handlers,
 +        parent: null,
-+        children: []
++        children: [],
++        domListeners: {},
++        capturedPointers: /* @__PURE__ */ new Set()
 +      };
 +      this.attachDomMethods(node);
 +      this.nodes.set(id, node);
@@ -28112,9 +28228,19 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +    attachDomMethods(node) {
 +      const target = node;
-+      target.addEventListener = () => {
++      target.addEventListener = (type, fn, options) => {
++        if (typeof fn !== "function") return;
++        const capture = typeof options === "boolean" ? options : options?.capture === true;
++        const list = node.domListeners[type] ?? (node.domListeners[type] = []);
++        if (!list.some((item) => item.fn === fn && item.capture === capture)) list.push({ fn, capture });
 +      };
-+      target.removeEventListener = () => {
++      target.removeEventListener = (type, fn, options) => {
++        const list = node.domListeners[type];
++        if (list === void 0) return;
++        const capture = typeof options === "boolean" ? options : options?.capture === true;
++        const index = list.findIndex((item) => item.fn === fn && item.capture === capture);
++        if (index !== -1) list.splice(index, 1);
++        if (list.length === 0) delete node.domListeners[type];
 +      };
 +      target.focus = () => {
 +      };
@@ -28125,22 +28251,189 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      target.scrollIntoView = () => {
 +      };
 +      target.setAttribute = (name, value) => {
-+        if (name === "id" || name === "title" || name === "href" || name === "src" || name === "alt" || name === "name" || name === "type") {
-+          node.props[name] = String(value);
++        const key = String(name);
++        if (key === "class") {
++          node.rawProps.className = String(value);
++          node.props.className = String(value);
++          return;
 +        }
++        if (key === "id") {
++          node.rawProps.id = String(value);
++          node.props.id = String(value);
++          return;
++        }
++        if (key === "style") return;
++        if (key === "title" || key === "href" || key === "src" || key === "alt" || key === "name" || key === "type" || key.startsWith("data-") || key.startsWith("aria-")) {
++          node.rawProps[key] = String(value);
++          node.props[key] = String(value);
++          return;
++        }
++        const camel = key.replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase());
++        node.rawProps[camel] = String(value);
++        node.props[camel] = String(value);
 +      };
 +      target.removeAttribute = (name) => {
-+        delete node.props[name];
++        const key = String(name);
++        if (key === "class") {
++          delete node.rawProps.className;
++          delete node.props.className;
++          return;
++        }
++        delete node.rawProps[key];
++        delete node.props[key];
++        const camel = key.replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase());
++        delete node.rawProps[camel];
++        delete node.props[camel];
 +      };
-+      target.getAttribute = (name) => node.props[name] === void 0 ? null : String(node.props[name]);
-+      target.contains = () => false;
-+      target.getBoundingClientRect = () => ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON: () => ({}) });
-+      target.style = {};
-+      target.dataset = {};
++      target.getAttribute = (name) => elementAttr(node, name);
++      target.contains = (other) => {
++        let current2 = other;
++        while (current2 !== null && current2 !== void 0) {
++          if (current2 === node) return true;
++          current2 = current2.parent ?? null;
++        }
++        return false;
++      };
++      target.closest = (selector) => {
++        let current2 = node;
++        while (current2 !== null && current2 !== void 0 && current2.kind === "element") {
++          if (matchesSelectorList(current2, selector)) return current2;
++          current2 = current2.parent;
++        }
++        return null;
++      };
++      target.matches = (selector) => matchesSelectorList(node, selector);
++      const descendants = () => {
++        const out = [];
++        const visit = (current2) => {
++          for (const child of current2.children) {
++            if (child.kind !== "element") continue;
++            out.push(child);
++            visit(child);
++          }
++        };
++        visit(node);
++        return out;
++      };
++      target.querySelectorAll = (selector) => descendants().filter((child) => matchesSelectorList(child, selector));
++      target.querySelector = (selector) => target.querySelectorAll(selector)[0] ?? null;
++      target.setPointerCapture = (pointerId) => {
++        node.capturedPointers.add(Number(pointerId));
++      };
++      target.releasePointerCapture = (pointerId) => {
++        node.capturedPointers.delete(Number(pointerId));
++      };
++      target.hasPointerCapture = (pointerId) => node.capturedPointers.has(Number(pointerId));
++      target.getBoundingClientRect = () => {
++        const rect = node.rect;
++        const x = rect?.x ?? 0;
++        const y = rect?.y ?? 0;
++        const width2 = rect?.width ?? 0;
++        const height2 = rect?.height ?? 0;
++        const out = {
++          x,
++          y,
++          width: width2,
++          height: height2,
++          top: y,
++          left: x,
++          right: x + width2,
++          bottom: y + height2,
++          toJSON() {
++            return { x, y, width: width2, height: height2, top: y, left: x, right: x + width2, bottom: y + height2 };
++          }
++        };
++        return out;
++      };
 +      target.scrollTop = 0;
 +      target.scrollLeft = 0;
-+      target.clientWidth = 0;
-+      target.clientHeight = 0;
++      const width = () => Math.round(node.rect?.width ?? 0);
++      const height = () => Math.round(node.rect?.height ?? 0);
++      Object.defineProperties(target, {
++        tagName: { get: () => node.type.toUpperCase(), configurable: true },
++        nodeName: { get: () => node.type.toUpperCase(), configurable: true },
++        ownerDocument: { get: () => globalThis.document ?? null, configurable: true },
++        parentElement: { get: () => node.parent !== null && node.parent.kind === "element" ? node.parent : null, configurable: true },
++        parentNode: { get: () => node.parent ?? null, configurable: true },
++        firstElementChild: { get: () => node.children.find((child) => child.kind === "element") ?? null, configurable: true },
++        lastElementChild: { get: () => [...node.children].reverse().find((child) => child.kind === "element") ?? null, configurable: true },
++        nextElementSibling: {
++          get: () => {
++            const parent = node.parent;
++            if (parent === null || parent.kind !== "element") return null;
++            const siblings = parent.children.filter((child) => child.kind === "element");
++            return siblings[siblings.indexOf(node) + 1] ?? null;
++          },
++          configurable: true
++        },
++        previousElementSibling: {
++          get: () => {
++            const parent = node.parent;
++            if (parent === null || parent.kind !== "element") return null;
++            const siblings = parent.children.filter((child) => child.kind === "element");
++            const index = siblings.indexOf(node);
++            return index > 0 ? siblings[index - 1] ?? null : null;
++          },
++          configurable: true
++        },
++        className: {
++          get: () => String(node.rawProps?.className ?? node.props.className ?? ""),
++          set: (value) => {
++            node.rawProps.className = String(value);
++            node.props.className = String(value);
++          },
++          configurable: true
++        },
++        value: {
++          get: () => node.props.value ?? "",
++          set: (value) => {
++            node.props.value = value;
++          },
++          configurable: true
++        },
++        checked: {
++          get: () => node.props.checked === true,
++          set: (value) => {
++            node.props.checked = value === true;
++          },
++          configurable: true
++        },
++        clientWidth: { get: width, configurable: true },
++        clientHeight: { get: height, configurable: true },
++        offsetWidth: { get: width, configurable: true },
++        offsetHeight: { get: height, configurable: true },
++        scrollWidth: { get: width, configurable: true },
++        scrollHeight: { get: height, configurable: true },
++        style: { get: () => node.props.style ?? {}, configurable: true },
++        dataset: {
++          get: () => {
++            const data = {};
++            for (const [key, value] of Object.entries(node.props)) {
++              if (key.startsWith("data-") && typeof value === "string") {
++                data[key.slice(5).replace(/-([a-z])/g, (_m, ch) => ch.toUpperCase())] = value;
++              }
++            }
++            return data;
++          },
++          configurable: true
++        }
++      });
++    }
++    /** Store viewport-relative Flutter layout rectangles from a geometry frame. */
++    setGeometry(entries) {
++      if (!Array.isArray(entries)) return;
++      for (const entry of entries) {
++        if (!Array.isArray(entry) || entry.length < 5) continue;
++        const id = Number(entry[0]);
++        const x = Number(entry[1]);
++        const y = Number(entry[2]);
++        const width = Number(entry[3]);
++        const height = Number(entry[4]);
++        if (![id, x, y, width, height].every(Number.isFinite)) continue;
++        const node = this.nodes.get(id);
++        if (node === void 0 || node.kind !== "element") continue;
++        node.rect = { x, y, width: Math.max(0, width), height: Math.max(0, height) };
++      }
 +    }
 +    createText(text) {
 +      const id = this.allocate();
@@ -28237,58 +28530,138 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      if (ops.length > 0) this.hooks.onCommit(ops, this.revision);
 +    }
 +  };
-+  function dispatchHostEvent(hostTree, nodeId, event, payload) {
-+    const node = hostTree.node(nodeId);
-+    if (node === void 0 || node.kind !== "element") return;
-+    const target = {
-+      value: typeof payload?.value === "string" ? payload.value : node.props.value ?? "",
-+      checked: typeof payload?.checked === "boolean" ? payload.checked : node.props.checked ?? false,
-+      id: node.props.id ?? "",
-+      name: node.props.name ?? "",
-+      ...payload ?? {}
-+    };
-+    let propagationStopped = false;
-+    let defaultPrevented = false;
-+    const syntheticFor = (current3) => ({
-+      type: event,
++  function createSyntheticEvent(type, target, payload, path, state) {
++    const performanceNow = globalThis.performance?.now;
++    const timestamp = typeof performanceNow === "function" ? performanceNow.call(globalThis.performance) : Date.now();
++    return {
++      ...payload ?? {},
++      type,
 +      target,
-+      currentTarget: current3,
++      currentTarget: target,
++      bubbles: true,
++      cancelable: true,
++      timeStamp: timestamp,
++      isTrusted: true,
 +      defaultPrevented: false,
++      cancelBubble: false,
++      nativeEvent: payload ?? {},
 +      preventDefault() {
 +        this.defaultPrevented = true;
 +      },
 +      stopPropagation() {
-+        propagationStopped = true;
++        state.stopped = true;
++        this.cancelBubble = true;
++      },
++      stopImmediatePropagation() {
++        state.stopped = true;
++        state.immediate = true;
++        this.cancelBubble = true;
 +      },
 +      persist() {
 +      },
-+      nativeEvent: payload ?? {}
-+    });
-+    let current2 = node;
-+    while (current2 !== void 0 && current2 !== null && current2.kind === "element") {
-+      const handler = current2.handlers[event];
-+      if (handler !== void 0) {
-+        const synthetic = syntheticFor(current2);
-+        handler(synthetic);
-+        if (synthetic.defaultPrevented) defaultPrevented = true;
-+        if (propagationStopped) break;
++      composedPath: () => [...path],
++      getModifierState: () => false
++    };
++  }
++  function dispatchOneEvent(hostTree, node, event, payload, options) {
++    void hostTree;
++    const patches = [];
++    if (payload !== null && payload !== void 0 && typeof payload === "object") {
++      for (const key of ["value", "checked"]) {
++        if (!Object.prototype.hasOwnProperty.call(payload, key)) continue;
++        patches.push({ key, previous: node.props[key], owned: Object.prototype.hasOwnProperty.call(node.props, key) });
++        node.props[key] = payload[key];
 +      }
-+      current2 = current2.parent;
 +    }
-+    if (event === "click" && node.type === "button" && !propagationStopped && !defaultPrevented) {
-+      const buttonType = String(node.rawProps?.type ?? "submit").toLowerCase();
-+      if (buttonType === "submit") {
-+        let parent = node.parent;
-+        while (parent !== void 0 && parent !== null && parent.kind === "element") {
-+          if (parent.type === "form") {
-+            const handler = parent.handlers["submit"];
-+            if (handler !== void 0) handler(syntheticFor(parent));
-+            break;
-+          }
-+          parent = parent.parent;
++    const path = [];
++    let cursor = node;
++    while (cursor !== null && cursor.kind === "element") {
++      path.push(cursor);
++      cursor = cursor.parent;
++    }
++    const state = { stopped: false, immediate: false };
++    const synthetic = createSyntheticEvent(event, node, payload, path, state);
++    const runDomListeners = (element, phase) => {
++      const list = element.domListeners[event];
++      if (list === void 0) return;
++      for (const listener of [...list]) {
++        if (listener.capture !== (phase === "capture")) continue;
++        synthetic.currentTarget = element;
++        listener.fn.call(element, synthetic);
++        if (state.immediate) break;
++      }
++    };
++    try {
++      if (options?.documentListeners !== void 0 && !state.stopped) {
++        synthetic.currentTarget = globalThis.document ?? null;
++        options.documentListeners(event, "capture", synthetic);
++      }
++      if (!state.stopped) {
++        for (let i = path.length - 1; i >= 0 && !state.stopped; i--) {
++          runDomListeners(path[i], "capture");
 +        }
 +      }
++      if (!state.stopped) {
++        for (let i = 0; i < path.length && !state.stopped; i++) {
++          const element = path[i];
++          synthetic.currentTarget = element;
++          const handler = element.handlers[event];
++          if (handler !== void 0) {
++            handler(synthetic);
++            if (state.immediate || state.stopped) break;
++          }
++          runDomListeners(element, "bubble");
++          if (state.immediate || state.stopped) break;
++        }
++      }
++      if (!state.stopped && options?.documentListeners !== void 0) {
++        synthetic.currentTarget = globalThis.document ?? null;
++        options.documentListeners(event, "bubble", synthetic);
++      }
++      if (event === "click" && node.type === "button" && !state.stopped && synthetic.defaultPrevented !== true) {
++        const buttonType = String(node.rawProps?.type ?? "submit").toLowerCase();
++        if (buttonType === "submit") {
++          let parent = node.parent;
++          while (parent !== null && parent !== void 0 && parent.kind === "element") {
++            if (parent.type === "form") {
++              const handler = parent.handlers["submit"];
++              if (handler !== void 0) {
++                const submitState = { stopped: false, immediate: false };
++                const submitEvent = createSyntheticEvent("submit", parent, payload, [parent], submitState);
++                submitEvent.target = parent;
++                handler(submitEvent);
++              }
++              break;
++            }
++            parent = parent.parent;
++          }
++        }
++      }
++    } finally {
++      for (const patch of patches) {
++        if (patch.owned) node.props[patch.key] = patch.previous;
++        else delete node.props[patch.key];
++      }
 +    }
++    return { target: node, defaultPrevented: synthetic.defaultPrevented === true, propagationStopped: state.stopped };
++  }
++  function dispatchHostEvent(hostTree, nodeId, event, payload, options) {
++    const node = hostTree.node(nodeId);
++    if (node === void 0 || node.kind !== "element") {
++      return { target: void 0, defaultPrevented: false, propagationStopped: false };
++    }
++    if (event === "pointerdown" || event === "pointermove" || event === "pointerup") {
++      const compat = event === "pointerdown" ? "mousedown" : event === "pointerup" ? "mouseup" : "mousemove";
++      const primary = dispatchOneEvent(hostTree, node, event, payload, options);
++      if (primary.defaultPrevented) return primary;
++      const mouse = dispatchOneEvent(hostTree, node, compat, payload, options);
++      return {
++        target: node,
++        defaultPrevented: mouse.defaultPrevented,
++        propagationStopped: primary.propagationStopped
++      };
++    }
++    return dispatchOneEvent(hostTree, node, event, payload, options);
 +  }
 +  function createReactNativeRoot(container, hooks, styles, styleScope = () => null) {
 +    const host = new NativeHostTree(hooks, styles, styleScope, container.id);
@@ -28428,22 +28801,22 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    };
 +  }
 +
-+  // src/standard.ts
++  // app/cordis_native/src/standard.ts
 +  init_define_process_execArgv();
 +  var React3 = __toESM(require_react());
 +  var ReactJsxRuntime = __toESM(require_jsx_runtime());
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/system.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/system.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/chunks.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/chunks.ts
 +  init_define_process_execArgv();
 +  var CLIENT_CHUNK_FILE = /^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/;
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/manifest.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/manifest.ts
 +  init_define_process_execArgv();
 +  var NO_ISOLATION = Object.freeze({ script: false, style: false });
 +  var ISOLATION_FLAGS = {
@@ -28590,10 +28963,10 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    return decodeRelease(wire.release) ?? void 0;
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entries.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entries.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/isolated-realms.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/isolated-realms.ts
 +  init_define_process_execArgv();
 +  var ISOLATED_REALM_PROVIDER_ROWS = [
 +    "@deepseek-ai/dsh-client-script-realm",
@@ -28702,10 +29075,10 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/release-change.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/release-change.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/notify.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/notify.ts
 +  init_define_process_execArgv();
 +  function notifySubscribers(listeners, label) {
 +    for (const listener of [...listeners]) {
@@ -28717,7 +29090,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/release-change.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/release-change.ts
 +  function sameRelease(left, right) {
 +    return left?.version === right?.version && left?.commit === right?.commit;
 +  }
@@ -28781,7 +29154,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entry-lifecycle.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entry-lifecycle.ts
 +  init_define_process_execArgv();
 +  async function tearDownEntryFiber(entry) {
 +    const fiber = entry.fiber;
@@ -28792,7 +29165,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    delete entry.fiber;
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/synced-config.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/synced-config.ts
 +  init_define_process_execArgv();
 +  var SyncedConfigReference = class {
 +    #value;
@@ -28924,7 +29297,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entries.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/entries.ts
 +  function failureText(error) {
 +    return error instanceof Error && error.name === "Error" ? error.message : String(error);
 +  }
@@ -29204,7 +29577,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/main-realm.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/main-realm.ts
 +  init_define_process_execArgv();
 +  var loadPageBundle = (url) => new Promise((resolve, reject) => {
 +    const el = document.createElement("script");
@@ -29251,7 +29624,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/system.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/system.ts
 +  function atRevision(url, rev) {
 +    if (!/[?&]rev=[^&#]*/.test(url)) {
 +      throw new Error(`client-modules: bundle URL ${url} has no revision`);
@@ -29894,7 +30267,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/modules/src/client/index.ts
 +  function createClientModuleSystem(target, bootstrapModule, options) {
 +    return new ClientModuleSystem({
 +      manifest: parseBootManifest(options.boot),
@@ -29919,7 +30292,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    ctx.reflect.provide("config", config);
 +  }
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/store/src/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/store/src/index.ts
 +  var src_exports = {};
 +  __export(src_exports, {
 +    createSnapshotStore: () => createSnapshotStore,
@@ -29929,10 +30302,10 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  });
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/store/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/store/src/client/index.ts
 +  init_define_process_execArgv();
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/zustand/esm/vanilla.mjs
++  // ../../../usr/tmp/opencode/r4build/node_modules/zustand/esm/vanilla.mjs
 +  init_define_process_execArgv();
 +  var import_meta = {};
 +  var createStoreImpl = (createState) => {
@@ -29966,7 +30339,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  };
 +  var createStore = (createState) => createState ? createStoreImpl(createState) : createStoreImpl;
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/zustand/esm/middleware.mjs
++  // ../../../usr/tmp/opencode/r4build/node_modules/zustand/esm/middleware.mjs
 +  init_define_process_execArgv();
 +  var subscribeWithSelectorImpl = (fn) => (set2, get, api) => {
 +    const origSubscribe = api.subscribe;
@@ -29993,7 +30366,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  };
 +  var subscribeWithSelector = subscribeWithSelectorImpl;
 +
-+  // ../../../../../usr/tmp/opencode/r4build/node_modules/immer/dist/immer.mjs
++  // ../../../usr/tmp/opencode/r4build/node_modules/immer/dist/immer.mjs
 +  init_define_process_execArgv();
 +  var NOTHING = /* @__PURE__ */ Symbol.for("immer-nothing");
 +  var DRAFTABLE = /* @__PURE__ */ Symbol.for("immer-draftable");
@@ -30632,7 +31005,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +  var createDraft = immer.createDraft.bind(immer);
 +  var finishDraft = immer.finishDraft.bind(immer);
 +
-+  // ../../../../../usr/tmp/opencode/rc4src/packages/client/store/src/client/index.ts
++  // ../../../usr/tmp/opencode/rc4src/packages/client/store/src/client/index.ts
 +  function notifySubscribers2(listeners, label, ...args) {
 +    for (const listener of [...listeners]) {
 +      try {
@@ -30776,7 +31149,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    };
 +  }
 +
-+  // src/module-styles.ts
++  // app/cordis_native/src/module-styles.ts
 +  init_define_process_execArgv();
 +  var StandardModuleStyles = class {
 +    constructor(modules, styles, scopeId, onLog, onChanged) {
@@ -30930,7 +31303,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // src/standard.ts
++  // app/cordis_native/src/standard.ts
 +  var MODULES_ID = "@deepseek-ai/dsh-client-modules";
 +  var RUNTIME_MODULES = ["@deepseek-ai/dsh-client-ui-primitives"];
 +  function createSnapshotStore2(initial) {
@@ -31479,14 +31852,38 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      get: (id) => tabTypes.get(id),
 +      has: (id) => tabTypes.has(id)
 +    };
++    const sidebarRightMounted = {
++      getSnapshot: () => void 0,
++      subscribe: (_listener) => () => {
++      }
++    };
 +    const sidebarRight = {
++      mounted: sidebarRightMounted,
 +      openResource: (_address, _options) => {
 +      },
 +      openTab: (_kind, _options) => {
 +      },
-+      openContent: (_options) => {
++      openContent: (_content, _options) => {
 +      },
 +      close: (_tabId) => {
++      },
++      hide: (_tabId) => {
++      },
++      active: () => void 0,
++      isExpanded: () => false,
++      toggleExpanded: () => {
++      },
++      isFullscreen: () => false,
++      enterFullscreen: () => {
++      },
++      exitFullscreen: () => {
++      },
++      focus: (_tabId) => {
++      },
++      split: (_paneId) => void 0,
++      float: (_tabId, _rect) => {
++      },
++      dock: (_paneId) => {
 +      }
 +    };
 +    const uiWorkspace = {
@@ -31857,6 +32254,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +    generation = 0;
 +    disposed = false;
++    bundleIds = /* @__PURE__ */ new Map();
 +    ctx;
 +    loader;
 +    slots;
@@ -32004,10 +32402,38 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      }
 +      const global = globalThis;
 +      global.window = globalThis;
-+      global.__ModuleLoader__ = this.registrationTarget;
++      const target = this.registrationTarget;
++      const expectedId = this.bundleIds.get(normalized);
++      const captured = [];
++      global.__ModuleLoader__ = expectedId === void 0 ? target : {
++        get mode() {
++          return target.mode;
++        },
++        set mode(value) {
++          target.mode = value;
++        },
++        get pendingQueue() {
++          return target.pendingQueue;
++        },
++        load(registration) {
++          captured.push(registration);
++        },
++        create() {
++          return target.create();
++        }
++      };
 +      global.__cordisNativeImport = (specifier) => this.importDynamicModule(specifier);
 +      const source = /(^|[^.\w$])import\s*\(/.test(text) ? text.replace(/(^|[^.\w$])import\s*\(/g, (_m, prefix) => `${prefix}__cordisNativeImport(`) : text;
-+      (0, eval)(source);
++      try {
++        ;
++        (0, eval)(source);
++      } finally {
++        global.__ModuleLoader__ = target;
++      }
++      if (captured.length > 0) {
++        const registrations = expectedId !== void 0 && captured.length === 1 && captured[0].id !== expectedId ? [{ ...captured[0], id: expectedId }] : captured;
++        for (const registration of registrations) target.load(registration);
++      }
 +    }
 +    registrationTarget = {
 +      mode: "queue",
@@ -32080,6 +32506,15 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +          );
 +        }
 +        const selected = projectManifest(manifest, available);
++        this.bundleIds.clear();
++        for (const row of selected.modules) {
++          for (const url of [row.initialUrl, row.url]) {
++            try {
++              this.bundleIds.set(normalizeBundleUrl(url), row.id);
++            } catch {
++            }
++          }
++        }
 +        const wire = projectedWire(selected);
 +        const modules = createClientModuleSystem(
 +          this.registrationTarget,
@@ -32360,13 +32795,38 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    dispatchSurfaceEvent(surface, nodeId, event, payload) {
 +      const entry = this.surfaceRoots.get(surface);
 +      if (entry === void 0 || this.disposed) return false;
-+      dispatchHostEvent(entry.root.hostTree, nodeId, event, payload);
++      dispatchHostEvent(entry.root.hostTree, nodeId, event, payload, {
++        documentListeners: (type, phase, synthetic) => this.hooks.onDocumentEvent?.(type, phase, synthetic)
++      });
 +      try {
 +        this.updateSurface(surface, entry.slot, entry.owner, entry.sessionId, entry.entryKey);
 +      } catch (error) {
 +        this.hooks.onSlotError?.(surface, error);
 +      }
 +      return true;
++    }
++    /** Apply one measured layout frame for a mounted surface; true when any rect changed. */
++    setSurfaceGeometry(surface, rects) {
++      const entry = this.surfaceRoots.get(surface);
++      if (entry === void 0 || this.disposed) return false;
++      const hostTree = entry.root.hostTree;
++      const previous = (id) => {
++        const node = hostTree.node(id);
++        return node !== void 0 && node.kind === "element" ? node.rect : void 0;
++      };
++      let changed = false;
++      if (Array.isArray(rects)) {
++        for (const rect of rects) {
++          if (!Array.isArray(rect) || rect.length < 5) continue;
++          const before = previous(Number(rect[0]));
++          if (before === void 0 || before.x !== Number(rect[1]) || before.y !== Number(rect[2]) || before.width !== Number(rect[3]) || before.height !== Number(rect[4])) {
++            changed = true;
++            break;
++          }
++        }
++      }
++      hostTree.setGeometry(rects);
++      return changed;
 +    }
 +    unmountSurface(surface) {
 +      const entry = this.surfaceRoots.get(surface);
@@ -32429,7 +32889,7 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    }
 +  };
 +
-+  // src/runtime.ts
++  // app/cordis_native/src/runtime.ts
 +  var MiniModuleSystem = class {
 +    version = "client";
 +    factories = /* @__PURE__ */ new Map();
@@ -32519,6 +32979,8 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +    nextFetchId = 1;
 +    standardEngineEpoch = 0;
 +    pendingFetches = /* @__PURE__ */ new Map();
++    documentListeners = /* @__PURE__ */ new Map();
++    resizeObservers = /* @__PURE__ */ new Set();
 +    applyStandardViewport(width, height) {
 +      if (!(width > 0) || !(height > 0)) return;
 +      const g = globalThis;
@@ -32550,6 +33012,31 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      try {
 +        this.standard?.refreshSurfaces();
 +      } catch {
++      }
++      this.notifyResizeObservers();
++    }
++    dispatchDocumentListeners(type, phase, event) {
++      const list = this.documentListeners.get(type);
++      if (list === void 0) return;
++      const capture = phase === "capture";
++      const documentObject = globalThis.document ?? null;
++      for (const listener of [...list]) {
++        if (listener.capture !== capture) continue;
++        event.currentTarget = documentObject;
++        try {
++          listener.fn.call(documentObject, event);
++        } catch (error) {
++          this.callbacks.onLog?.("error", ["document listener failed", error]);
++        }
++      }
++    }
++    notifyResizeObservers() {
++      for (const observer of [...this.resizeObservers]) {
++        try {
++          observer.notify();
++        } catch (error) {
++          this.callbacks.onLog?.("error", ["resize observer failed", error]);
++        }
 +      }
 +    }
 +    post(message) {
@@ -32723,6 +33210,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +        onInputAction: (sessionId, action, args) => {
 +          if (generation !== this.standardGeneration || this.standard !== host) return;
 +          this.post({ type: "inputAction", sessionId, action, args, engineEpoch });
++        },
++        onDocumentEvent: (type, phase, event) => {
++          this.dispatchDocumentListeners(type, phase, event);
 +        }
 +      });
 +      this.standard = host;
@@ -32851,13 +33341,6 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      }
 +      const runtime = this;
 +      globalThis.fetch = (input, init) => runtime.hostFetch(input, init);
-+      if (typeof globalThis.addEventListener !== "function") {
-+        ;
-+        globalThis.addEventListener = () => {
-+        };
-+        globalThis.removeEventListener = () => {
-+        };
-+      }
 +      const styleIds = /* @__PURE__ */ new Map();
 +      const styleNodes = /* @__PURE__ */ new Set();
 +      const styleStores = /* @__PURE__ */ new WeakMap();
@@ -33252,7 +33735,82 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +          position: "static"
 +        });
 +      }
-+      for (const name of ["ResizeObserver", "IntersectionObserver", "MutationObserver"]) {
++      class NativeResizeObserver {
++        constructor(callback) {
++          this.callback = callback;
++        }
++        targets = /* @__PURE__ */ new Set();
++        sizes = /* @__PURE__ */ new WeakMap();
++        records = [];
++        entry(target) {
++          if (target === null || typeof target !== "object") return null;
++          const rect = typeof target.getBoundingClientRect === "function" ? target.getBoundingClientRect() : { x: 0, y: 0, width: Number(target.clientWidth) || 0, height: Number(target.clientHeight) || 0 };
++          const width = Number(rect?.width) || 0;
++          const height = Number(rect?.height) || 0;
++          return {
++            target,
++            contentRect: { x: rect?.x ?? 0, y: rect?.y ?? 0, width, height, top: rect?.top ?? rect?.y ?? 0, left: rect?.left ?? rect?.x ?? 0, right: rect?.right ?? (rect?.x ?? 0) + width, bottom: rect?.bottom ?? (rect?.y ?? 0) + height },
++            borderBoxSize: [{ inlineSize: width, blockSize: height }],
++            contentBoxSize: [{ inlineSize: width, blockSize: height }],
++            devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }]
++          };
++        }
++        sizeOf(target) {
++          const rect = typeof target?.getBoundingClientRect === "function" ? target.getBoundingClientRect() : null;
++          return { width: Number(rect?.width) || 0, height: Number(rect?.height) || 0 };
++        }
++        observe(target) {
++          if (target === null || typeof target !== "object" || this.targets.has(target)) return;
++          this.targets.add(target);
++          this.sizes.set(target, { width: 0, height: 0 });
++          runtime.resizeObservers.add(this);
++          const entry = this.entry(target);
++          if (entry !== null) this.records.push(entry);
++          setTimeout(() => {
++            if (!this.targets.has(target)) return;
++            const pending = this.records.splice(0);
++            if (pending.length > 0) this.deliver(pending);
++          }, 0);
++        }
++        unobserve(target) {
++          this.targets.delete(target);
++          if (this.targets.size === 0) runtime.resizeObservers.delete(this);
++        }
++        disconnect() {
++          this.targets.clear();
++          runtime.resizeObservers.delete(this);
++        }
++        takeRecords() {
++          return this.records.splice(0);
++        }
++        deliver(entries) {
++          if (entries.length === 0) return;
++          try {
++            this.callback(entries, this);
++          } catch (error) {
++            runtime.callbacks.onLog?.("error", ["resize observer callback failed", error]);
++          }
++        }
++        notify() {
++          if (this.targets.size === 0) return;
++          const entries = [];
++          for (const target of [...this.targets]) {
++            const previous = this.sizes.get(target) ?? { width: 0, height: 0 };
++            const size = this.sizeOf(target);
++            if (size.width === previous.width && size.height === previous.height) continue;
++            this.sizes.set(target, size);
++            const entry = this.entry(target);
++            if (entry !== null) entries.push(entry);
++          }
++          if (entries.length > 0) this.deliver(entries);
++        }
++      }
++      try {
++        Object.defineProperty(g, "ResizeObserver", { value: NativeResizeObserver, configurable: true, writable: true });
++      } catch {
++        g.ResizeObserver = NativeResizeObserver;
++      }
++      for (const name of ["IntersectionObserver", "MutationObserver"]) {
 +        if (typeof g[name] !== "function") {
 +          g[name] = class {
 +            observe() {
@@ -33316,15 +33874,30 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +          }
 +        };
 +      }
-+      ;
++      const addDocumentListener = (type, fn, options) => {
++        if (typeof fn !== "function") return;
++        const capture = typeof options === "boolean" ? options : options?.capture === true;
++        const list = this.documentListeners.get(type) ?? [];
++        if (!list.some((item) => item.fn === fn && item.capture === capture)) list.push({ fn, capture });
++        this.documentListeners.set(type, list);
++      };
++      const removeDocumentListener = (type, fn, options) => {
++        const list = this.documentListeners.get(type);
++        if (list === void 0) return;
++        const capture = typeof options === "boolean" ? options : options?.capture === true;
++        const index = list.findIndex((item) => item.fn === fn && item.capture === capture);
++        if (index !== -1) list.splice(index, 1);
++        if (list.length === 0) this.documentListeners.delete(type);
++      };
++      const globalObject = globalThis;
++      globalObject.addEventListener = addDocumentListener;
++      globalObject.removeEventListener = removeDocumentListener;
 +      globalThis.document = {
 +        activeElement: null,
 +        hidden: false,
 +        documentElement: { lang: "zh" },
-+        addEventListener: () => {
-+        },
-+        removeEventListener: () => {
-+        },
++        addEventListener: addDocumentListener,
++        removeEventListener: removeDocumentListener,
 +        body: {
 +          appendChild: (node) => node,
 +          removeChild: (node) => node,
@@ -33608,7 +34181,9 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +      const selected = key === null ? this.roots.values().next().value : this.roots.get(key);
 +      if (selected === void 0) return;
 +      this.target = selected.target;
-+      dispatchHostEvent(selected.reactRoot.hostTree, nodeId, event, payload);
++      dispatchHostEvent(selected.reactRoot.hostTree, nodeId, event, payload, {
++        documentListeners: (type, phase, synthetic) => this.dispatchDocumentListeners(type, phase, synthetic)
++      });
 +      if (this.mounted) this.syncRender();
 +    }
 +    /** Process one transport message from the host (Dart/Android). */
@@ -33762,6 +34337,20 @@ index 0000000000000000000000000000000000000000..c5dd27cb56ad144059fc9028679f1cca
 +                String(message.event),
 +                message.payload !== null && typeof message.payload === "object" ? message.payload : {}
 +              );
++            } catch (error) {
++              this.reportSlotError(surface, error);
++            }
++            break;
++          }
++          case "slotGeometry": {
++            const surface = typeof message.surface === "string" ? message.surface : "";
++            if (surface === "" || this.standard === null) break;
++            try {
++              const changed = this.standard.setSurfaceGeometry(
++                surface,
++                Array.isArray(message.rects) ? message.rects : []
++              );
++              if (changed) this.notifyResizeObservers();
 +            } catch (error) {
 +              this.reportSlotError(surface, error);
 +            }
@@ -68026,10 +68615,10 @@ index 0000000000000000000000000000000000000000..93e8275968c3f9efe812d220a7163c33
 +}
 diff --git a/app/cordis_native/src/renderer.ts b/app/cordis_native/src/renderer.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4aed523bb77
+index 0000000000000000000000000000000000000000..2c80e4e5ed457dc679bec7c7c1d052f8c997a416
 --- /dev/null
 +++ b/app/cordis_native/src/renderer.ts
-@@ -0,0 +1,650 @@
+@@ -0,0 +1,1027 @@
 +import * as React from 'react'
 +import * as ReactReconcilerNS from 'react-reconciler'
 +import { StyleScopes, checkLayoutStyle, type StyleMap } from './styles.ts'
@@ -68048,6 +68637,9 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +  handlers: Record<string, (event: any) => void>
 +  parent: ElementNode | HostRoot | null
 +  children: NativeNode[]
++  rect?: { x: number; y: number; width: number; height: number }
++  domListeners: Record<string, { fn: (event: any) => void; capture: boolean }[]>
++  capturedPointers: Set<number>
 +}
 +
 +export interface TextNode {
@@ -68115,8 +68707,12 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +const NUMBER_PROPS = new Set(['maxLength', 'minLength', 'size', 'tabIndex', 'rows', 'cols', 'width', 'height', 'min', 'max', 'step'])
 +
 +const EVENT_PROPS = new Set([
-+  'click', 'change', 'input', 'submit', 'keydown', 'keyup', 'keypress', 'focus', 'blur',
-+  'mousedown', 'mouseup', 'mouseenter', 'mouseleave',
++  'click', 'dblclick', 'contextmenu',
++  'change', 'input', 'submit', 'keydown', 'keyup', 'keypress', 'focus', 'blur',
++  'mousedown', 'mousemove', 'mouseup', 'mouseenter', 'mouseleave', 'mouseover', 'mouseout',
++  'pointerdown', 'pointermove', 'pointerup', 'pointercancel',
++  'pointerenter', 'pointerleave', 'pointerover', 'pointerout',
++  'gotpointercapture', 'lostpointercapture',
 +  'compositionstart', 'compositionupdate', 'compositionend',
 +])
 +
@@ -68217,12 +68813,126 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +  else if (raw.style !== undefined) {
 +    // A style prop that sanitized to nothing: omit it.
 +  }
++  const events = Object.keys(handlers)
++  if (events.length > 0) props.__events = events
 +  return { props, handlers }
 +}
 +
 +export interface RendererHooks {
 +  onCommit(ops: HostOp[], revision: number): void
 +  onError?(error: unknown): void
++}
++
++export interface BoundingRect {
++  x: number
++  y: number
++  width: number
++  height: number
++  top: number
++  left: number
++  right: number
++  bottom: number
++  toJSON(): BoundingRect
++}
++
++function splitSelectorList(selector: string): string[] {
++  const out: string[] = []
++  let start = 0
++  let quote: string | null = null
++  let bracket = 0
++  for (let i = 0; i < selector.length; i++) {
++    const ch = selector[i]!
++    if (quote !== null) {
++      if (ch === quote && selector[i - 1] !== '\\') quote = null
++      continue
++    }
++    if (ch === '"' || ch === "'") { quote = ch; continue }
++    if (ch === '[') bracket += 1
++    else if (ch === ']') bracket = Math.max(0, bracket - 1)
++    else if (ch === ',' && bracket === 0) {
++      out.push(selector.slice(start, i))
++      start = i + 1
++    }
++  }
++  out.push(selector.slice(start))
++  return out
++}
++
++function elementClassList(node: ElementNode): string[] {
++  const value = node.rawProps?.className ?? node.props.className
++  return typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : []
++}
++
++function elementAttr(node: ElementNode, name: string): string | null {
++  const key = name.trim().toLowerCase()
++  if (key === 'class') {
++    const value = node.rawProps?.className ?? node.props.className
++    return typeof value === 'string' ? value : null
++  }
++  if (key === 'id') {
++    const value = node.rawProps?.id ?? node.props.id
++    return value === undefined || value === null ? null : String(value)
++  }
++  if (key === 'value') {
++    const value = node.props.value
++    return value === undefined || value === null ? null : String(value)
++  }
++  if (key === 'checked') return node.props.checked === true ? 'checked' : null
++  if (node.props[name] !== undefined) return String(node.props[name])
++  const camel = key.replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())
++  if (node.props[camel] !== undefined) return String(node.props[camel])
++  if (node.rawProps?.[name] !== undefined) return String(node.rawProps[name])
++  if (node.rawProps?.[camel] !== undefined) return String(node.rawProps[camel])
++  return null
++}
++
++/** Compound selector subset matching the host-tree DOM shim (`closest`). */
++function matchesCompoundSelector(node: ElementNode, raw: string): boolean {
++  let rest = raw.trim()
++  if (rest === '' || rest === '*') return true
++  const tag = /^[a-zA-Z][\w-]*/.exec(rest)
++  if (tag !== null) {
++    if (node.type.toLowerCase() !== tag[0]!.toLowerCase()) return false
++    rest = rest.slice(tag[0]!.length)
++  }
++  let matchedAny = tag !== null
++  while (rest.length > 0) {
++    if (rest.startsWith('#')) {
++      const match = /^#([\w-]+)/.exec(rest)
++      if (match === null) return false
++      if (elementAttr(node, 'id') !== match[1]) return false
++      rest = rest.slice(match[0].length)
++    } else if (rest.startsWith('.')) {
++      const match = /^\.([\w-]+)/.exec(rest)
++      if (match === null) return false
++      if (!elementClassList(node).includes(match[1]!)) return false
++      rest = rest.slice(match[0].length)
++    } else if (rest.startsWith('[')) {
++      const end = rest.indexOf(']')
++      if (end === -1) return false
++      const inner = rest.slice(1, end).trim()
++      rest = rest.slice(end + 1)
++      const eq = inner.indexOf('=')
++      if (eq === -1) {
++        if (elementAttr(node, inner) === null) return false
++      } else {
++        const name = inner.slice(0, eq).trim()
++        let value = inner.slice(eq + 1).trim()
++        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
++          value = value.slice(1, -1)
++        }
++        if (elementAttr(node, name) !== value) return false
++      }
++    } else {
++      return false
++    }
++    matchedAny = true
++  }
++  return matchedAny
++}
++
++function matchesSelectorList(node: ElementNode, selector: string): boolean {
++  return splitSelectorList(String(selector)).some(part => matchesCompoundSelector(node, part))
 +}
 +
 +export class NativeHostTree {
@@ -68361,6 +69071,7 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +    const { props, handlers } = sanitizeProps(type, rawProps, this.ctx())
 +    const node: ElementNode = {
 +      kind: 'element', id, type, props, rawProps: { ...rawProps }, handlers, parent: null, children: [],
++      domListeners: {}, capturedPointers: new Set<number>(),
 +    }
 +    this.attachDomMethods(node)
 +    this.nodes.set(id, node)
@@ -68371,27 +69082,177 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +
 +  private attachDomMethods(node: ElementNode): void {
 +    const target = node as any
-+    target.addEventListener = () => {}
-+    target.removeEventListener = () => {}
++    target.addEventListener = (type: string, fn: unknown, options?: unknown) => {
++      if (typeof fn !== 'function') return
++      const capture = typeof options === 'boolean' ? options : (options as any)?.capture === true
++      const list = node.domListeners[type] ?? (node.domListeners[type] = [])
++      if (!list.some(item => item.fn === fn && item.capture === capture)) list.push({ fn: fn as (event: any) => void, capture })
++    }
++    target.removeEventListener = (type: string, fn: unknown, options?: unknown) => {
++      const list = node.domListeners[type]
++      if (list === undefined) return
++      const capture = typeof options === 'boolean' ? options : (options as any)?.capture === true
++      const index = list.findIndex(item => item.fn === fn && item.capture === capture)
++      if (index !== -1) list.splice(index, 1)
++      if (list.length === 0) delete node.domListeners[type]
++    }
 +    target.focus = () => {}
 +    target.blur = () => {}
 +    target.click = () => {}
 +    target.scrollIntoView = () => {}
 +    target.setAttribute = (name: string, value: unknown) => {
-+      if (name === 'id' || name === 'title' || name === 'href' || name === 'src' || name === 'alt' || name === 'name' || name === 'type') {
-+        node.props[name] = String(value)
++      const key = String(name)
++      if (key === 'class') { node.rawProps.className = String(value); node.props.className = String(value); return }
++      if (key === 'id') { node.rawProps.id = String(value); node.props.id = String(value); return }
++      if (key === 'style') return
++      if (key === 'title' || key === 'href' || key === 'src' || key === 'alt' || key === 'name' || key === 'type' || key.startsWith('data-') || key.startsWith('aria-')) {
++        node.rawProps[key] = String(value)
++        node.props[key] = String(value)
++        return
 +      }
++      const camel = key.replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())
++      node.rawProps[camel] = String(value)
++      node.props[camel] = String(value)
 +    }
-+    target.removeAttribute = (name: string) => { delete node.props[name] }
-+    target.getAttribute = (name: string) => node.props[name] === undefined ? null : String(node.props[name])
-+    target.contains = () => false
-+    target.getBoundingClientRect = () => ({ x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON: () => ({}) })
-+    target.style = {}
-+    target.dataset = {}
++    target.removeAttribute = (name: string) => {
++      const key = String(name)
++      if (key === 'class') { delete node.rawProps.className; delete node.props.className; return }
++      delete node.rawProps[key]
++      delete node.props[key]
++      const camel = key.replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())
++      delete node.rawProps[camel]
++      delete node.props[camel]
++    }
++    target.getAttribute = (name: string) => elementAttr(node, name)
++    target.contains = (other: unknown) => {
++      let current: any = other
++      while (current !== null && current !== undefined) {
++        if (current === node) return true
++        current = current.parent ?? null
++      }
++      return false
++    }
++    target.closest = (selector: string) => {
++      let current: any = node
++      while (current !== null && current !== undefined && current.kind === 'element') {
++        if (matchesSelectorList(current, selector)) return current
++        current = current.parent
++      }
++      return null
++    }
++    target.matches = (selector: string) => matchesSelectorList(node, selector)
++    const descendants = (): ElementNode[] => {
++      const out: ElementNode[] = []
++      const visit = (current: ElementNode): void => {
++        for (const child of current.children) {
++          if (child.kind !== 'element') continue
++          out.push(child)
++          visit(child)
++        }
++      }
++      visit(node)
++      return out
++    }
++    target.querySelectorAll = (selector: string) => descendants().filter(child => matchesSelectorList(child, selector))
++    target.querySelector = (selector: string) => target.querySelectorAll(selector)[0] ?? null
++    target.setPointerCapture = (pointerId: number) => { node.capturedPointers.add(Number(pointerId)) }
++    target.releasePointerCapture = (pointerId: number) => { node.capturedPointers.delete(Number(pointerId)) }
++    target.hasPointerCapture = (pointerId: number) => node.capturedPointers.has(Number(pointerId))
++    target.getBoundingClientRect = () => {
++      const rect = node.rect
++      const x = rect?.x ?? 0
++      const y = rect?.y ?? 0
++      const width = rect?.width ?? 0
++      const height = rect?.height ?? 0
++      const out: BoundingRect = {
++        x, y, width, height, top: y, left: x, right: x + width, bottom: y + height,
++        toJSON() { return { x, y, width, height, top: y, left: x, right: x + width, bottom: y + height } },
++      }
++      return out
++    }
 +    target.scrollTop = 0
 +    target.scrollLeft = 0
-+    target.clientWidth = 0
-+    target.clientHeight = 0
++    const width = () => Math.round(node.rect?.width ?? 0)
++    const height = () => Math.round(node.rect?.height ?? 0)
++    Object.defineProperties(target, {
++      tagName: { get: () => node.type.toUpperCase(), configurable: true },
++      nodeName: { get: () => node.type.toUpperCase(), configurable: true },
++      ownerDocument: { get: () => (globalThis as any).document ?? null, configurable: true },
++      parentElement: { get: () => node.parent !== null && node.parent.kind === 'element' ? node.parent : null, configurable: true },
++      parentNode: { get: () => node.parent ?? null, configurable: true },
++      firstElementChild: { get: () => node.children.find(child => child.kind === 'element') ?? null, configurable: true },
++      lastElementChild: { get: () => [...node.children].reverse().find(child => child.kind === 'element') ?? null, configurable: true },
++      nextElementSibling: {
++        get: () => {
++          const parent = node.parent
++          if (parent === null || parent.kind !== 'element') return null
++          const siblings = parent.children.filter(child => child.kind === 'element')
++          return siblings[siblings.indexOf(node) + 1] ?? null
++        },
++        configurable: true,
++      },
++      previousElementSibling: {
++        get: () => {
++          const parent = node.parent
++          if (parent === null || parent.kind !== 'element') return null
++          const siblings = parent.children.filter(child => child.kind === 'element')
++          const index = siblings.indexOf(node)
++          return index > 0 ? siblings[index - 1] ?? null : null
++        },
++        configurable: true,
++      },
++      className: {
++        get: () => String(node.rawProps?.className ?? node.props.className ?? ''),
++        set: (value: unknown) => { node.rawProps.className = String(value); node.props.className = String(value) },
++        configurable: true,
++      },
++      value: {
++        get: () => node.props.value ?? '',
++        set: (value: unknown) => { node.props.value = value as string },
++        configurable: true,
++      },
++      checked: {
++        get: () => node.props.checked === true,
++        set: (value: unknown) => { node.props.checked = value === true },
++        configurable: true,
++      },
++      clientWidth: { get: width, configurable: true },
++      clientHeight: { get: height, configurable: true },
++      offsetWidth: { get: width, configurable: true },
++      offsetHeight: { get: height, configurable: true },
++      scrollWidth: { get: width, configurable: true },
++      scrollHeight: { get: height, configurable: true },
++      style: { get: () => node.props.style ?? {}, configurable: true },
++      dataset: {
++        get: () => {
++          const data: Record<string, string> = {}
++          for (const [key, value] of Object.entries(node.props)) {
++            if (key.startsWith('data-') && typeof value === 'string') {
++              data[key.slice(5).replace(/-([a-z])/g, (_m, ch: string) => ch.toUpperCase())] = value
++            }
++          }
++          return data
++        },
++        configurable: true,
++      },
++    })
++  }
++
++  /** Store viewport-relative Flutter layout rectangles from a geometry frame. */
++  setGeometry(entries: unknown): void {
++    if (!Array.isArray(entries)) return
++    for (const entry of entries) {
++      if (!Array.isArray(entry) || entry.length < 5) continue
++      const id = Number(entry[0])
++      const x = Number(entry[1])
++      const y = Number(entry[2])
++      const width = Number(entry[3])
++      const height = Number(entry[4])
++      if (![id, x, y, width, height].every(Number.isFinite)) continue
++      const node = this.nodes.get(id)
++      if (node === undefined || node.kind !== 'element') continue
++      node.rect = { x, y, width: Math.max(0, width), height: Math.max(0, height) }
++    }
 +  }
 +
 +  createText(text: string): TextNode {
@@ -68506,61 +69367,166 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +  }
 +}
 +
-+/// Delivers one Flutter input event to the plugin's React handlers on the
-+/// committed node, bubbling through element ancestors and emulating a submit
-+/// button's form submission. The runtime flushes React after it.
++export type DocumentEventPhase = 'capture' | 'bubble'
++export type DocumentEventSink = (type: string, phase: DocumentEventPhase, event: any) => void
++
++export interface HostEventOptions {
++  documentListeners?: DocumentEventSink
++}
++
++export interface HostEventResult {
++  target: ElementNode | undefined
++  defaultPrevented: boolean
++  propagationStopped: boolean
++}
++
++function createSyntheticEvent(
++  type: string,
++  target: ElementNode,
++  payload: Record<string, unknown> | undefined,
++  path: ElementNode[],
++  state: { stopped: boolean; immediate: boolean },
++): any {
++  const performanceNow = (globalThis as any).performance?.now
++  const timestamp = typeof performanceNow === 'function' ? performanceNow.call((globalThis as any).performance) : Date.now()
++  return {
++    ...(payload ?? {}),
++    type,
++    target,
++    currentTarget: target,
++    bubbles: true,
++    cancelable: true,
++    timeStamp: timestamp,
++    isTrusted: true,
++    defaultPrevented: false,
++    cancelBubble: false,
++    nativeEvent: payload ?? {},
++    preventDefault(this: any) { this.defaultPrevented = true },
++    stopPropagation(this: any) { state.stopped = true; this.cancelBubble = true },
++    stopImmediatePropagation(this: any) { state.stopped = true; state.immediate = true; this.cancelBubble = true },
++    persist() {},
++    composedPath: () => [...path],
++    getModifierState: () => false,
++  }
++}
++
++function dispatchOneEvent(
++  hostTree: NativeHostTree,
++  node: ElementNode,
++  event: string,
++  payload: Record<string, unknown> | undefined,
++  options: HostEventOptions | undefined,
++): HostEventResult {
++  void hostTree
++  const patches: { key: 'value' | 'checked'; previous: unknown; owned: boolean }[] = []
++  if (payload !== null && payload !== undefined && typeof payload === 'object') {
++    for (const key of ['value', 'checked'] as const) {
++      if (!Object.prototype.hasOwnProperty.call(payload, key)) continue
++      patches.push({ key, previous: node.props[key], owned: Object.prototype.hasOwnProperty.call(node.props, key) })
++      node.props[key] = payload[key]
++    }
++  }
++  const path: ElementNode[] = []
++  let cursor: ElementNode | HostRoot | null = node
++  while (cursor !== null && cursor.kind === 'element') {
++    path.push(cursor)
++    cursor = cursor.parent
++  }
++  const state = { stopped: false, immediate: false }
++  const synthetic = createSyntheticEvent(event, node, payload, path, state)
++  const runDomListeners = (element: ElementNode, phase: DocumentEventPhase): void => {
++    const list = element.domListeners[event]
++    if (list === undefined) return
++    for (const listener of [...list]) {
++      if (listener.capture !== (phase === 'capture')) continue
++      synthetic.currentTarget = element
++      listener.fn.call(element, synthetic)
++      if (state.immediate) break
++    }
++  }
++  try {
++    if (options?.documentListeners !== undefined && !state.stopped) {
++      synthetic.currentTarget = (globalThis as any).document ?? null
++      options.documentListeners(event, 'capture', synthetic)
++    }
++    if (!state.stopped) {
++      for (let i = path.length - 1; i >= 0 && !state.stopped; i--) {
++        runDomListeners(path[i]!, 'capture')
++      }
++    }
++    if (!state.stopped) {
++      for (let i = 0; i < path.length && !state.stopped; i++) {
++        const element = path[i]!
++        synthetic.currentTarget = element
++        const handler = element.handlers[event]
++        if (handler !== undefined) {
++          handler(synthetic)
++          if (state.immediate || state.stopped) break
++        }
++        runDomListeners(element, 'bubble')
++        if (state.immediate || state.stopped) break
++      }
++    }
++    if (!state.stopped && options?.documentListeners !== undefined) {
++      synthetic.currentTarget = (globalThis as any).document ?? null
++      options.documentListeners(event, 'bubble', synthetic)
++    }
++    if (event === 'click' && node.type === 'button' && !state.stopped && synthetic.defaultPrevented !== true) {
++      const buttonType = String(node.rawProps?.type ?? 'submit').toLowerCase()
++      if (buttonType === 'submit') {
++        let parent: any = node.parent
++        while (parent !== null && parent !== undefined && parent.kind === 'element') {
++          if (parent.type === 'form') {
++            const handler = parent.handlers['submit']
++            if (handler !== undefined) {
++              const submitState = { stopped: false, immediate: false }
++              const submitEvent = createSyntheticEvent('submit', parent, payload, [parent], submitState)
++              submitEvent.target = parent
++              handler(submitEvent)
++            }
++            break
++          }
++          parent = parent.parent
++        }
++      }
++    }
++  } finally {
++    for (const patch of patches) {
++      if (patch.owned) node.props[patch.key] = patch.previous
++      else delete node.props[patch.key]
++    }
++  }
++  return { target: node, defaultPrevented: synthetic.defaultPrevented === true, propagationStopped: state.stopped }
++}
++
++/// Delivers one Flutter input event to the plugin's React handlers and DOM
++/// listeners on the committed node. Pointer events also emit their browser
++/// compatibility mouse event (mousedown/mousemove/mouseup) unless the pointer
++/// default was prevented, then bubble through element ancestors and the
++/// document capture/bubble listeners, and finally emulate submit buttons.
 +export function dispatchHostEvent(
 +  hostTree: NativeHostTree,
 +  nodeId: number,
 +  event: string,
 +  payload?: Record<string, unknown>,
-+): void {
++  options?: HostEventOptions,
++): HostEventResult {
 +  const node = hostTree.node(nodeId)
-+  if (node === undefined || node.kind !== 'element') return
-+  const target: Record<string, unknown> = {
-+    value: typeof payload?.value === 'string' ? payload.value : node.props.value ?? '',
-+    checked: typeof payload?.checked === 'boolean' ? payload.checked : node.props.checked ?? false,
-+    id: node.props.id ?? '',
-+    name: node.props.name ?? '',
-+    ...(payload ?? {}),
++  if (node === undefined || node.kind !== 'element') {
++    return { target: undefined, defaultPrevented: false, propagationStopped: false }
 +  }
-+  let propagationStopped = false
-+  let defaultPrevented = false
-+  const syntheticFor = (current: any) => ({
-+    type: event,
-+    target,
-+    currentTarget: current,
-+    defaultPrevented: false,
-+    preventDefault(this: any) { this.defaultPrevented = true },
-+    stopPropagation() { propagationStopped = true },
-+    persist() {},
-+    nativeEvent: payload ?? {},
-+  })
-+  let current: any = node
-+  while (current !== undefined && current !== null && current.kind === 'element') {
-+    const handler = current.handlers[event]
-+    if (handler !== undefined) {
-+      const synthetic = syntheticFor(current)
-+      handler(synthetic as any)
-+      if (synthetic.defaultPrevented) defaultPrevented = true
-+      if (propagationStopped) break
-+    }
-+    current = current.parent
-+  }
-+  if (event === 'click' && node.type === 'button' && !propagationStopped && !defaultPrevented) {
-+    const buttonType = String(node.rawProps?.type ?? 'submit').toLowerCase()
-+    if (buttonType === 'submit') {
-+      let parent: any = node.parent
-+      while (parent !== undefined && parent !== null && parent.kind === 'element') {
-+        if (parent.type === 'form') {
-+          const handler = parent.handlers['submit']
-+          if (handler !== undefined) handler(syntheticFor(parent) as any)
-+          break
-+        }
-+        parent = parent.parent
-+      }
++  if (event === 'pointerdown' || event === 'pointermove' || event === 'pointerup') {
++    const compat = event === 'pointerdown' ? 'mousedown' : event === 'pointerup' ? 'mouseup' : 'mousemove'
++    const primary = dispatchOneEvent(hostTree, node, event, payload, options)
++    if (primary.defaultPrevented) return primary
++    const mouse = dispatchOneEvent(hostTree, node, compat, payload, options)
++    return {
++      target: node,
++      defaultPrevented: mouse.defaultPrevented,
++      propagationStopped: primary.propagationStopped,
 +    }
 +  }
++  return dispatchOneEvent(hostTree, node, event, payload, options)
 +}
 +
 +export interface ReactNativeRoot {
@@ -68682,10 +69648,10 @@ index 0000000000000000000000000000000000000000..35e78f9aabd4d063538f74e7c22de4ae
 +}
 diff --git a/app/cordis_native/src/runtime.ts b/app/cordis_native/src/runtime.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f30352a1f
+index 0000000000000000000000000000000000000000..bfb6ee06cfd2b13f60436864fd29cd4c5c239a11
 --- /dev/null
 +++ b/app/cordis_native/src/runtime.ts
-@@ -0,0 +1,1556 @@
+@@ -0,0 +1,1701 @@
 +import * as React from 'react'
 +import { Context } from '@deepseek-ai/cordis'
 +import Loader from '@deepseek-ai/cordis-plugin-loader'
@@ -68918,6 +69884,8 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +    resolve(value: { status: number; text: string; headers?: Record<string, string> }): void
 +    reject(error: Error): void
 +  }>()
++  private readonly documentListeners = new Map<string, { fn: (event: any) => void; capture: boolean }[]>()
++  private readonly resizeObservers = new Set<{ notify(): void; targets: Set<any> }>()
 +
 +  constructor(private readonly callbacks: RuntimeCallbacks = {}) {
 +    this.ctx = new Context()
@@ -68951,6 +69919,33 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +      documentElement.clientHeight = height
 +    }
 +    try { this.standard?.refreshSurfaces() } catch { /* the next render uses the new viewport */ }
++    this.notifyResizeObservers()
++  }
++
++  private dispatchDocumentListeners(type: string, phase: 'capture' | 'bubble', event: any): void {
++    const list = this.documentListeners.get(type)
++    if (list === undefined) return
++    const capture = phase === 'capture'
++    const documentObject = (globalThis as any).document ?? null
++    for (const listener of [...list]) {
++      if (listener.capture !== capture) continue
++      event.currentTarget = documentObject
++      try {
++        listener.fn.call(documentObject, event)
++      } catch (error) {
++        this.callbacks.onLog?.('error', ['document listener failed', error])
++      }
++    }
++  }
++
++  private notifyResizeObservers(): void {
++    for (const observer of [...this.resizeObservers]) {
++      try {
++        observer.notify()
++      } catch (error) {
++        this.callbacks.onLog?.('error', ['resize observer failed', error])
++      }
++    }
 +  }
 +
 +  private post(message: OutgoingMessage): void {
@@ -69139,6 +70134,9 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +        if (generation !== this.standardGeneration || this.standard !== host) return
 +        this.post({ type: 'inputAction', sessionId, action, args, engineEpoch })
 +      },
++      onDocumentEvent: (type, phase, event) => {
++        this.dispatchDocumentListeners(type, phase, event)
++      },
 +    })
 +    this.standard = host
 +    let activeResult: StandardClientResult | undefined
@@ -69272,10 +70270,6 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +    // still fail loudly.
 +    const runtime = this
 +    ;(globalThis as any).fetch = (input: unknown, init?: unknown) => runtime.hostFetch(input, init)
-+    if (typeof (globalThis as any).addEventListener !== 'function') {
-+      ;(globalThis as any).addEventListener = () => {}
-+      ;(globalThis as any).removeEventListener = () => {}
-+    }
 +    const styleIds = new Map<string, any>()
 +    const styleNodes = new Set<any>()
 +    const styleStores = new WeakMap<object, StyleScopes>()
@@ -69590,7 +70584,90 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +        width: '0px', height: '0px', overflow: 'visible', position: 'static',
 +      })
 +    }
-+    for (const name of ['ResizeObserver', 'IntersectionObserver', 'MutationObserver']) {
++    class NativeResizeObserver {
++      readonly targets = new Set<any>()
++      private readonly sizes = new WeakMap<object, { width: number; height: number }>()
++      private records: any[] = []
++      constructor(private readonly callback: (entries: any[], observer: NativeResizeObserver) => void) {}
++
++      private entry(target: any): any | null {
++        if (target === null || typeof target !== 'object') return null
++        const rect = typeof target.getBoundingClientRect === 'function'
++          ? target.getBoundingClientRect()
++          : { x: 0, y: 0, width: Number(target.clientWidth) || 0, height: Number(target.clientHeight) || 0 }
++        const width = Number(rect?.width) || 0
++        const height = Number(rect?.height) || 0
++        return {
++          target,
++          contentRect: { x: rect?.x ?? 0, y: rect?.y ?? 0, width, height, top: rect?.top ?? rect?.y ?? 0, left: rect?.left ?? rect?.x ?? 0, right: rect?.right ?? (rect?.x ?? 0) + width, bottom: rect?.bottom ?? (rect?.y ?? 0) + height },
++          borderBoxSize: [{ inlineSize: width, blockSize: height }],
++          contentBoxSize: [{ inlineSize: width, blockSize: height }],
++          devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }],
++        }
++      }
++
++      private sizeOf(target: any): { width: number; height: number } {
++        const rect = typeof target?.getBoundingClientRect === 'function' ? target.getBoundingClientRect() : null
++        return { width: Number(rect?.width) || 0, height: Number(rect?.height) || 0 }
++      }
++
++      observe(target: any): void {
++        if (target === null || typeof target !== 'object' || this.targets.has(target)) return
++        this.targets.add(target)
++        this.sizes.set(target, { width: 0, height: 0 })
++        runtime.resizeObservers.add(this)
++        const entry = this.entry(target)
++        if (entry !== null) this.records.push(entry)
++        setTimeout(() => {
++          if (!this.targets.has(target)) return
++          const pending = this.records.splice(0)
++          if (pending.length > 0) this.deliver(pending)
++        }, 0)
++      }
++
++      unobserve(target: any): void {
++        this.targets.delete(target)
++        if (this.targets.size === 0) runtime.resizeObservers.delete(this)
++      }
++
++      disconnect(): void {
++        this.targets.clear()
++        runtime.resizeObservers.delete(this)
++      }
++
++      takeRecords(): any[] {
++        return this.records.splice(0)
++      }
++
++      private deliver(entries: any[]): void {
++        if (entries.length === 0) return
++        try {
++          this.callback(entries, this)
++        } catch (error) {
++          runtime.callbacks.onLog?.('error', ['resize observer callback failed', error])
++        }
++      }
++
++      notify(): void {
++        if (this.targets.size === 0) return
++        const entries: any[] = []
++        for (const target of [...this.targets]) {
++          const previous = this.sizes.get(target) ?? { width: 0, height: 0 }
++          const size = this.sizeOf(target)
++          if (size.width === previous.width && size.height === previous.height) continue
++          this.sizes.set(target, size)
++          const entry = this.entry(target)
++          if (entry !== null) entries.push(entry)
++        }
++        if (entries.length > 0) this.deliver(entries)
++      }
++    }
++    try {
++      Object.defineProperty(g, 'ResizeObserver', { value: NativeResizeObserver, configurable: true, writable: true })
++    } catch {
++      g.ResizeObserver = NativeResizeObserver
++    }
++    for (const name of ['IntersectionObserver', 'MutationObserver']) {
 +      if (typeof g[name] !== 'function') {
 +        g[name] = class {
 +          observe() {}
@@ -69643,12 +70720,30 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +      }
 +    }
 +
++    const addDocumentListener = (type: string, fn: unknown, options?: unknown): void => {
++      if (typeof fn !== 'function') return
++      const capture = typeof options === 'boolean' ? options : (options as any)?.capture === true
++      const list = this.documentListeners.get(type) ?? []
++      if (!list.some(item => item.fn === fn && item.capture === capture)) list.push({ fn: fn as (event: any) => void, capture })
++      this.documentListeners.set(type, list)
++    }
++    const removeDocumentListener = (type: string, fn: unknown, options?: unknown): void => {
++      const list = this.documentListeners.get(type)
++      if (list === undefined) return
++      const capture = typeof options === 'boolean' ? options : (options as any)?.capture === true
++      const index = list.findIndex(item => item.fn === fn && item.capture === capture)
++      if (index !== -1) list.splice(index, 1)
++      if (list.length === 0) this.documentListeners.delete(type)
++    }
++    const globalObject = globalThis as any
++    globalObject.addEventListener = addDocumentListener
++    globalObject.removeEventListener = removeDocumentListener
 +    ;(globalThis as any).document = {
 +      activeElement: null,
 +      hidden: false,
 +      documentElement: { lang: 'zh' },
-+      addEventListener: () => {},
-+      removeEventListener: () => {},
++      addEventListener: addDocumentListener,
++      removeEventListener: removeDocumentListener,
 +      body: {
 +        appendChild: (node: unknown) => node,
 +        removeChild: (node: unknown) => node,
@@ -69940,7 +71035,9 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +    const selected = key === null ? this.roots.values().next().value : this.roots.get(key)
 +    if (selected === undefined) return
 +    this.target = selected.target
-+    dispatchHostEvent(selected.reactRoot.hostTree, nodeId, event, payload)
++    dispatchHostEvent(selected.reactRoot.hostTree, nodeId, event, payload, {
++      documentListeners: (type, phase, synthetic) => this.dispatchDocumentListeners(type, phase, synthetic),
++    })
 +    if (this.mounted) this.syncRender()
 +  }
 +
@@ -70118,6 +71215,20 @@ index 0000000000000000000000000000000000000000..c0c8450920712e0925354ed5fc2d592f
 +          }
 +          break
 +        }
++        case 'slotGeometry': {
++          const surface = typeof message.surface === 'string' ? message.surface : ''
++          if (surface === '' || this.standard === null) break
++          try {
++            const changed = this.standard.setSurfaceGeometry(
++              surface,
++              Array.isArray(message.rects) ? message.rects : [],
++            )
++            if (changed) this.notifyResizeObservers()
++          } catch (error) {
++            this.reportSlotError(surface, error)
++          }
++          break
++        }
 +        case 'event':
 +          this.dispatchEvent(
 +            Number(message.nodeId),
@@ -70255,10 +71366,10 @@ index 0000000000000000000000000000000000000000..a76a91983484f1d664339622114c9e03
 +}
 diff --git a/app/cordis_native/src/standard.ts b/app/cordis_native/src/standard.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c0380894c5e
+index 0000000000000000000000000000000000000000..bc21d5f46bca43c927420dc99a1d81ace8b12808
 --- /dev/null
 +++ b/app/cordis_native/src/standard.ts
-@@ -0,0 +1,1656 @@
+@@ -0,0 +1,1738 @@
 +import * as React from 'react'
 +import * as ReactJsxRuntime from 'react/jsx-runtime'
 +import * as Cordis from '@deepseek-ai/cordis'
@@ -70849,11 +71960,27 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +    get: (id: string) => tabTypes.get(id),
 +    has: (id: string) => tabTypes.has(id),
 +  }
++  const sidebarRightMounted = {
++    getSnapshot: () => undefined as string | undefined,
++    subscribe: (_listener: () => void) => () => {},
++  }
 +  const sidebarRight = {
++    mounted: sidebarRightMounted,
 +    openResource: (_address: string, _options?: unknown) => {},
 +    openTab: (_kind: string, _options?: unknown) => {},
-+    openContent: (_options: unknown) => {},
++    openContent: (_content: unknown, _options?: unknown) => {},
 +    close: (_tabId: unknown) => {},
++    hide: (_tabId: unknown) => {},
++    active: () => undefined,
++    isExpanded: () => false,
++    toggleExpanded: () => {},
++    isFullscreen: () => false,
++    enterFullscreen: () => {},
++    exitFullscreen: () => {},
++    focus: (_tabId: unknown) => {},
++    split: (_paneId?: unknown) => undefined,
++    float: (_tabId: unknown, _rect?: unknown) => {},
++    dock: (_paneId: unknown) => {},
 +  }
 +  const uiWorkspace = {
 +    openWorkspace: async (_workspaceId: unknown, _beforeOpen?: unknown, _options?: unknown) => false,
@@ -70957,6 +72084,8 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +  onSlotsChanged?(slots: ClientSlotStateRow[]): void
 +  /** A mounted client changed the conversation draft through inputActions. */
 +  onInputAction?(sessionId: string, action: string, args: Record<string, unknown>): void
++  /** Run a document-level capture/bubble listener for one dispatched event. */
++  onDocumentEvent?(type: string, phase: 'capture' | 'bubble', event: any): void
 +}
 +
 +export class NativeLocaleService {
@@ -71302,6 +72431,7 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +export class StandardClientHost {
 +  private generation = 0
 +  private disposed = false
++  private readonly bundleIds = new Map<string, string>()
 +  private ctx: Context | undefined
 +  private loader: any
 +  private slots: SlotRegistry | undefined
@@ -71462,7 +72592,18 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +    }
 +    const global = globalThis as any
 +    global.window = globalThis
-+    global.__ModuleLoader__ = this.registrationTarget
++    const target = this.registrationTarget
++    const expectedId = this.bundleIds.get(normalized)
++    const captured: ClientBundleRegistration[] = []
++    global.__ModuleLoader__ = expectedId === undefined
++      ? target
++      : {
++          get mode() { return target.mode },
++          set mode(value: ClientModuleLoaderTarget['mode']) { target.mode = value },
++          get pendingQueue() { return target.pendingQueue },
++          load(registration: ClientBundleRegistration) { captured.push(registration) },
++          create() { return target.create() },
++        }
 +    global.__cordisNativeImport = (specifier: string) => this.importDynamicModule(specifier)
 +    // The official bundle format is a classic script that calls
 +    // `window.__ModuleLoader__.load({id, factory})`; it is the package's own
@@ -71471,7 +72612,21 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +    const source = /(^|[^.\w$])import\s*\(/.test(text)
 +      ? text.replace(/(^|[^.\w$])import\s*\(/g, (_m: string, prefix: string) => `${prefix}__cordisNativeImport(`)
 +      : text
-+    ;(0, eval)(source)
++    try {
++      ;(0, eval)(source)
++    } finally {
++      global.__ModuleLoader__ = target
++    }
++    if (captured.length > 0) {
++      // A few community bundles register a display id that differs from
++      // their package name (for example `TH-web-root` in `dsh-ran-scope`).
++      // The official Web loader rejects those; when a one-resource bundle
++      // registers exactly one factory, bind it to the selected package row.
++      const registrations = expectedId !== undefined && captured.length === 1 && captured[0]!.id !== expectedId
++        ? [{ ...captured[0]!, id: expectedId }]
++        : captured
++      for (const registration of registrations) target.load(registration)
++    }
 +  }
 +
 +  private registrationTarget: ClientModuleLoaderTarget = {
@@ -71524,6 +72679,12 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +        )
 +      }
 +      const selected = projectManifest(manifest, available)
++      this.bundleIds.clear()
++      for (const row of selected.modules) {
++        for (const url of [row.initialUrl, row.url]) {
++          try { this.bundleIds.set(normalizeBundleUrl(url), row.id) } catch {}
++        }
++      }
 +      const wire = projectedWire(selected)
 +      const modules = createClientModuleSystem(
 +        this.registrationTarget,
@@ -71858,13 +73019,45 @@ index 0000000000000000000000000000000000000000..48d401857c5020a4632077a231c98c03
 +  dispatchSurfaceEvent(surface: string, nodeId: number, event: string, payload?: Record<string, unknown>): boolean {
 +    const entry = this.surfaceRoots.get(surface)
 +    if (entry === undefined || this.disposed) return false
-+    dispatchHostEvent(entry.root.hostTree, nodeId, event, payload)
++    dispatchHostEvent(entry.root.hostTree, nodeId, event, payload, {
++      documentListeners: (type, phase, synthetic) => this.hooks.onDocumentEvent?.(type, phase, synthetic),
++    })
 +    try {
 +      this.updateSurface(surface, entry.slot, entry.owner, entry.sessionId, entry.entryKey)
 +    } catch (error) {
 +      this.hooks.onSlotError?.(surface, error)
 +    }
 +    return true
++  }
++
++  /** Apply one measured layout frame for a mounted surface; true when any rect changed. */
++  setSurfaceGeometry(surface: string, rects: unknown): boolean {
++    const entry = this.surfaceRoots.get(surface)
++    if (entry === undefined || this.disposed) return false
++    const hostTree = entry.root.hostTree
++    const previous = (id: number) => {
++      const node = hostTree.node(id)
++      return node !== undefined && node.kind === 'element' ? node.rect : undefined
++    }
++    let changed = false
++    if (Array.isArray(rects)) {
++      for (const rect of rects) {
++        if (!Array.isArray(rect) || rect.length < 5) continue
++        const before = previous(Number(rect[0]))
++        if (
++          before === undefined ||
++          before.x !== Number(rect[1]) ||
++          before.y !== Number(rect[2]) ||
++          before.width !== Number(rect[3]) ||
++          before.height !== Number(rect[4])
++        ) {
++          changed = true
++          break
++        }
++      }
++    }
++    hostTree.setGeometry(rects)
++    return changed
 +  }
 +
 +  unmountSurface(surface: string): void {
@@ -72931,10 +74124,10 @@ index 0000000000000000000000000000000000000000..23c3e2c7db465f09fd43e14ce1abb088
 +console.log('ALL ORCHESTRATOR CHECKS PASSED')
 diff --git a/app/cordis_native/test/protocol.mjs b/app/cordis_native/test/protocol.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..70a2dc4600432a665b8fb7a620e5e4f455e9babf
+index 0000000000000000000000000000000000000000..574d8821ce53a166ce1c84a00fd71fdd67c302b8
 --- /dev/null
 +++ b/app/cordis_native/test/protocol.mjs
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,257 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -73072,7 +74265,125 @@ index 0000000000000000000000000000000000000000..70a2dc4600432a665b8fb7a620e5e4f4
 +
 +// styles + class removal on retract
 +messages.length = 0
-+await send({ type: 'dispose' })
++
++// Generic element events: click bubbling, DOM closest/contains, pointer drag
++// fields, pointer capture, compatibility mouse events and document capture.
++{
++  const EVENTS = `
++return {
++  inject: ['slots'],
++  apply(ctx) {
++    const h = React.createElement
++    const { useState, useEffect, useRef } = React
++    function Probe() {
++      const rootRef = useRef(null)
++      const [click, setClick] = useState('click:none')
++      const [child, setChild] = useState('child:none')
++      const [drag, setDrag] = useState('drag:none')
++      const [rootDown, setRootDown] = useState('rootDown:none')
++      const [mouse, setMouse] = useState('mouse:0')
++      const [move, setMove] = useState('move:none')
++      const [doc, setDoc] = useState('doc:none')
++      const [q, setQ] = useState('q:none')
++      useEffect(() => {
++        const root = rootRef.current
++        if (!root) return
++        const rings = root.querySelectorAll('button[aria-haspopup="dialog"]')
++        const svg = rings.length === 1 ? rings[0].querySelector('svg[viewBox="0 0 14 14"]') : null
++        const circles = svg ? svg.querySelectorAll('circle').length : -1
++        setQ('q:' + rings.length + ':' + (circles === 2) + ':' + (root.querySelector('.child') !== null) + ':' + (root.querySelector('.missing') === null))
++      }, [])
++      useEffect(() => {
++        const onDown = (e) => {
++          const inRoot = !!(e.target && typeof e.target.closest === 'function' && e.target.closest('.root'))
++          setDoc('doc:' + (inRoot ? 'in' : 'out') + ':' + e.type)
++        }
++        document.addEventListener('pointerdown', onDown, true)
++        return () => document.removeEventListener('pointerdown', onDown, true)
++      }, [])
++      return h('div', {
++        className: 'root',
++        ref: rootRef,
++        onClick: (e) => setClick('click:' + (e.target === e.currentTarget ? 'self' : 'child') + ':prevented=' + e.defaultPrevented),
++        onPointerDown: (e) => setRootDown('rootDown:' + !!(rootRef.current && rootRef.current.contains(e.target))),
++      },
++        h('span', {
++          className: 'child',
++          onClick: (e) => {
++            e.preventDefault()
++            setChild('child:' + (e.target.closest('.child') ? 'yes' : 'no') + ':' + e.currentTarget.className)
++          },
++        }, 'child'),
++        h('button', { className: 'ring', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
++          h('svg', { viewBox: '0 0 14 14' }, h('circle', {}), h('circle', {}))),
++        h('div', {
++          className: 'drag',
++          onPointerDown: (e) => {
++            e.currentTarget.setPointerCapture(e.pointerId)
++            setDrag('down:' + e.clientX + ',' + e.clientY + ':p' + e.pointerId + ':cap' + e.currentTarget.hasPointerCapture(e.pointerId))
++          },
++          onMouseDown: () => setMouse('mouse:1'),
++          onPointerMove: (e) => setMove('move:' + e.clientX + ',' + e.clientY),
++          onPointerUp: (e) => {
++            e.currentTarget.releasePointerCapture(e.pointerId)
++            setDrag('up:cap' + e.currentTarget.hasPointerCapture(e.pointerId))
++          },
++        }, 'drag'),
++        h('span', { className: 'state' }, [click, child, drag, rootDown, mouse, move, doc, q].join('|')),
++      )
++    }
++    ctx.slots.register({ name: 'tool.view.cordis', key: 'self' }, Probe)
++  },
++}
++`
++  messages.length = 0
++  await send({ type: 'setTarget', target: { sessionId: 'S4', pluginId: 'p12', packageId: 'v1', pluginRunId: 'run12' } })
++  await send({ type: 'load', requestId: 9, half: { pluginId: 'p12', packageId: 'v1', pluginRunId: 'run12', agentId: 'S4', name: 'events', code: EVENTS } })
++  await new Promise(r => setTimeout(r, 20))
++  const eventOps = () => messages.filter(m => m.type === 'ops').flatMap(m => m.ops)
++  const opOf = (kind, match) => eventOps().find(op => op[0] === kind && match(op))
++  const created = (tag, cls) => opOf(1, op => op[2] === tag && op[3]?.className === cls)
++  const rootNode = created('div', 'root')
++  const childNode = created('span', 'child')
++  const dragNode = created('div', 'drag')
++  assert.ok(rootNode && childNode && dragNode, 'event probe nodes created')
++  const waitText = async (fragment, label) => {
++    for (let i = 0; i < 400; i++) {
++      const texts = eventOps().filter(op => op[0] === 2 || op[0] === 4).map(op => String(op[2]))
++      if (texts.some(text => text.includes(fragment))) return texts.join('\n')
++      await new Promise(r => setTimeout(r, 5))
++    }
++    throw new Error('timeout waiting for ' + label)
++  }
++  messages.length = 0
++  await send({ type: 'event', nodeId: childNode[1], event: 'click', payload: {} })
++  const clicked = await waitText('click:child:prevented=true', 'click bubbling')
++  assert.match(clicked, /child:yes:child/, 'event.target.closest and currentTarget work')
++  assert.match(clicked, /q:1:true:true:true/, 'querySelector/querySelectorAll match compound selectors')
++  assert.equal(eventOps().filter(op => op[0] === 1).length, 0, 'click does not recreate nodes')
++
++  messages.length = 0
++  await send({
++    type: 'event', nodeId: dragNode[1], event: 'pointerdown',
++    payload: { clientX: 10, clientY: 20, pointerId: 7, button: 0, buttons: 1, isPrimary: true, pointerType: 'touch' },
++  })
++  const down = await waitText('down:10,20:p7:captrue', 'pointerdown drag')
++  assert.match(down, /rootDown:true/, 'pointerdown bubbles with contains')
++  assert.match(down, /mouse:1/, 'pointerdown emits compatibility mousedown')
++  assert.match(down, /doc:in:(pointerdown|mousedown)/, 'document capture listener receives target')
++
++  messages.length = 0
++  await send({ type: 'event', nodeId: dragNode[1], event: 'pointermove', payload: { clientX: 15, clientY: 30, pointerId: 7, buttons: 1 } })
++  await waitText('move:15,30', 'pointermove')
++
++  messages.length = 0
++  await send({ type: 'event', nodeId: dragNode[1], event: 'pointerup', payload: { clientX: 18, clientY: 32, pointerId: 7, button: 0, buttons: 0 } })
++  await waitText('up:capfalse', 'pointerup releases capture')
++
++  messages.length = 0
++  await send({ type: 'dispose' })
++  // Dispose above; keep the final protocol marker at the end.
++}
 +console.log('ALL PROTOCOL CHECKS PASSED')
 diff --git a/app/cordis_native/test/quickjs-smoke.mjs b/app/cordis_native/test/quickjs-smoke.mjs
 new file mode 100644
@@ -73237,10 +74548,10 @@ index 0000000000000000000000000000000000000000..eab4754e481740575378e3580eac3c9c
 +await runtime.dispose()
 diff --git a/app/cordis_native/test/standard.mjs b/app/cordis_native/test/standard.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a1399ca93b93961aacdffde1457945ef112f706
+index 0000000000000000000000000000000000000000..1a5caeba13220e52bd5bd837bf3a80832d0e0403
 --- /dev/null
 +++ b/app/cordis_native/test/standard.mjs
-@@ -0,0 +1,1216 @@
+@@ -0,0 +1,1366 @@
 +import fs from 'node:fs'
 +import vm from 'node:vm'
 +import assert from 'node:assert/strict'
@@ -74111,6 +75422,156 @@ index 0000000000000000000000000000000000000000..2a1399ca93b93961aacdffde1457945e
 +  }
 +  await versionRuntime.dispose()
 +  assert.equal(globalThis.__versionCleanup, cleanups + 1, 'dispose cleans up the final mount')
++}
++
++
++// Standard surface layout geometry, ResizeObserver and generic DOM events:
++// `slotGeometry` feeds getBoundingClientRect/clientWidth/offsetWidth, a click on
++// a plain div bubbles through React handlers, and pointer events also reach
++// document capture listeners.
++{
++  const geoGraph = {
++    rev: 'g-geo',
++    release: { version: '0.3.0-rc.4', commit: 'geo' },
++    entries: [
++      {
++        id: '@deepseek-ai/dsh-client-modules',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        immediately: true,
++      },
++      { id: 'test-geo-plugin', url: 'plugins/??test-geo-plugin/client.js&rev=g1', rev: 'g1' },
++    ],
++    batches: [
++      {
++        phase: 'bootstrap',
++        url: 'plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=m1',
++        rev: 'm1',
++        entries: ['@deepseek-ai/dsh-client-modules'],
++      },
++      {
++        phase: 'application',
++        url: 'plugins/??test/client.js&rev=gb1',
++        rev: 'gb1',
++        entries: ['test-geo-plugin'],
++      },
++    ],
++  }
++  const geoBundle = `
++window.__ModuleLoader__.load({
++  id: 'test-geo-plugin',
++  factory: function (require) {
++    var React = require('react')
++    return {
++      inject: ['slots'],
++      apply: function (ctx) {
++        function Geo() {
++          var ref = React.useRef(null)
++          var s = React.useState({ rect: 'none', observed: 'none', size: 'none', doc: 'none', click: 0, down: 0, mouse: 0 })
++          var state = s[0], set = s[1]
++          function merge(patch) {
++            set(function (prev) { return Object.assign({}, prev, patch) })
++          }
++          function measure(observed) {
++            var el = ref.current
++            if (!el) return
++            var r = el.getBoundingClientRect()
++            var patch = {
++              rect: [r.left, r.top, r.width, r.height].join(','),
++              size: el.clientWidth + 'x' + el.clientHeight + ':' + el.offsetWidth + 'x' + el.offsetHeight,
++            }
++            if (observed !== undefined) patch.observed = observed
++            merge(patch)
++          }
++          React.useEffect(function () {
++            var el = ref.current
++            measure('pending')
++            var ro = new ResizeObserver(function (entries) {
++              var entry = entries && entries[0]
++              if (!entry) return
++              measure(Math.round(entry.contentRect.width) + 'x' + Math.round(entry.contentRect.height))
++            })
++            ro.observe(el)
++            return function () { ro.disconnect() }
++          }, [])
++          React.useEffect(function () {
++            var onDown = function (e) {
++              var inside = !!(e.target && typeof e.target.closest === 'function' && e.target.closest('.geo-root'))
++              merge({ doc: inside ? 'inside' : 'outside' })
++            }
++            document.addEventListener('pointerdown', onDown, true)
++            return function () { document.removeEventListener('pointerdown', onDown, true) }
++          }, [])
++          return React.createElement('div', {
++            ref: ref,
++            className: 'geo-root',
++            onClick: function () { merge({ click: state.click + 1 }) },
++            onPointerDown: function () { merge({ down: state.down + 1 }) },
++            onMouseDown: function () { merge({ mouse: state.mouse + 1 }) },
++          }, [
++            'rect=' + state.rect,
++            'observed=' + state.observed,
++            'size=' + state.size,
++            'doc=' + state.doc,
++            'click=' + state.click,
++            'down=' + state.down,
++            'mouse=' + state.mouse,
++          ].join('|'))
++        }
++        ctx.slots.register({ name: 'settings.section', id: 'geo', order: 5 }, Geo)
++      },
++    }
++  },
++})
++`
++  const geoMessages = []
++  const geoRuntime = await createNativeCordisRuntime({
++    post: (message) => geoMessages.push(message),
++    fetchBundle: async (url) => {
++      if (url === '/plugins/??test-geo-plugin/client.js&rev=g1') return geoBundle
++      throw new Error('unexpected bundle ' + url)
++    },
++  })
++  const geoLoaded = await geoRuntime.loadStandardClients(geoGraph, ['test-geo-plugin'], {
++    locale: 'zh', requestId: 41, engineEpoch: 23,
++  })
++  assert.equal(geoLoaded.ok, true, JSON.stringify(geoLoaded.error))
++  await geoRuntime.handleMessage({ type: 'slotMount', surface: 'geo.s1', slot: 'settings.section', owner: {} })
++  const geoOps = () => geoMessages.filter((m) => m.type === 'slotOps' && m.surface === 'geo.s1').flatMap((m) => m.ops)
++  const geoText = () => geoOps().filter((op) => op[0] === 2 || op[0] === 4).map((op) => String(op[2])).join('\n')
++  const waitGeo = async (fragment, label) => {
++    for (let i = 0; i < 400; i++) {
++      if (geoText().includes(fragment)) return
++      await new Promise((r) => setTimeout(r, 5))
++    }
++    throw new Error('timeout waiting for ' + label + ' (have: ' + geoText().slice(-300) + ')')
++  }
++  let rootId
++  for (let i = 0; i < 400; i++) {
++    rootId = geoOps().find((op) => op[0] === 1 && op[2] === 'div' && op[3]?.className === 'geo-root')?.[1]
++    if (rootId !== undefined) break
++    await new Promise((r) => setTimeout(r, 5))
++  }
++  assert.ok(rootId !== undefined, 'geo root rendered')
++  await waitGeo('rect=0,0,0,0|observed=pending|size=0x0:0x0', 'initial zero geometry')
++  await geoRuntime.handleMessage({
++    type: 'slotGeometry', surface: 'geo.s1', rects: [[rootId, 10, 20, 300, 120]],
++  })
++  await waitGeo('rect=10,20,300,120', 'slotGeometry rect')
++  await waitGeo('observed=300x120', 'ResizeObserver updates on geometry')
++  await waitGeo('size=300x120:300x120', 'client and offset sizes')
++  await geoRuntime.handleMessage({
++    type: 'slotEvent', surface: 'geo.s1', nodeId: rootId, event: 'pointerdown',
++    payload: { clientX: 5, clientY: 6, pointerId: 3, button: 0, buttons: 1, isPrimary: true, pointerType: 'touch' },
++  })
++  await waitGeo('down=1', 'generic div pointerdown')
++  await waitGeo('mouse=1', 'compat mousedown')
++  await waitGeo('doc=inside', 'document capture listener')
++  await geoRuntime.handleMessage({
++    type: 'slotEvent', surface: 'geo.s1', nodeId: rootId, event: 'click', payload: {},
++  })
++  await waitGeo('click=1', 'generic div click')
++  await geoRuntime.dispose()
 +}
 +
 +console.log('standard: ok')
@@ -111459,16 +112920,17 @@ index 0000000000000000000000000000000000000000..361caa34709fda91cbe9dba21160ad09
 +}
 diff --git a/app/lib/plugins/native/cordis/cordis_native_engine.dart b/app/lib/plugins/native/cordis/cordis_native_engine.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea5699941b2f7
+index 0000000000000000000000000000000000000000..4de438770d86327127cd1e42fd29c7f3c30a445f
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_engine.dart
-@@ -0,0 +1,1232 @@
+@@ -0,0 +1,1266 @@
 +// The app-side driver of the isolated Cordis runtime: starts the QuickJS
 +// engine lazily, forwards Host events and Remote calls, and keeps the
 +// committed native tree and the official orchestrator's run state.
 +
 +import 'dart:async';
 +import 'dart:convert';
++import 'dart:ui' show Rect;
 +
 +import 'package:dsh_client/dsh_client.dart';
 +import 'package:flutter/foundation.dart';
@@ -111526,6 +112988,7 @@ index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea569
 +  final _standardSurfaceTrees = <String, CordisNativeTree>{};
 +  final _standardSurfaceErrors = <String, String>{};
 +  final _standardSurfaceSent = <String, int>{};
++  final _standardGeometry = <String, String>{};
 +  double? _standardViewportWidth;
 +  double? _standardViewportHeight;
 +  final _workerExitTimes = <DateTime>[];
@@ -111716,6 +113179,7 @@ index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea569
 +    _standardSurfaceTrees.clear();
 +    _standardSurfaceErrors.clear();
 +    _standardSurfaceSent.clear();
++    _standardGeometry.clear();
 +  }
 +
 +  /// Keep [slot] rendered on the standard client runtime for the lifetime of
@@ -111749,6 +113213,7 @@ index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea569
 +    _standardSurfaceSent.remove(surface);
 +    _standardSurfaceTrees.remove(surface);
 +    _standardSurfaceErrors.remove(surface);
++    _standardGeometry.remove(surface);
 +    _syncStandardSurfaces();
 +  }
 +
@@ -111758,6 +113223,7 @@ index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea569
 +    _standardSurfaceTrees.remove(surface);
 +    _standardSurfaceSent.remove(surface);
 +    _standardSurfaceErrors.remove(surface);
++    _standardGeometry.remove(surface);
 +    if (existed && _ready) _send({'type': 'slotRelease', 'surface': surface});
 +  }
 +
@@ -111812,6 +113278,35 @@ index 0000000000000000000000000000000000000000..2a7399b67775ada19e26806808fea569
 +      'engineEpoch': _engineEpoch,
 +    });
 +  }
++
++  /// Publish measured Flutter layout rectangles for a mounted standard surface.
++  void sendStandardGeometry(String surface, Map<int, Rect> rects) {
++    if (_disposed || !_ready || !standardClientState.active) return;
++    final request = _standardSurfaceRequests[surface];
++    if (request == null || _standardSurfaceSent[surface] != standardClientState.generation) return;
++    final encoded = <List<num>>[
++      for (final entry in rects.entries)
++        <num>[
++          entry.key,
++          _roundGeometry(entry.value.left),
++          _roundGeometry(entry.value.top),
++          _roundGeometry(entry.value.width),
++          _roundGeometry(entry.value.height),
++        ],
++    ];
++    final key = jsonEncode(encoded);
++    if (_standardGeometry[surface] == key) return;
++    _standardGeometry[surface] = key;
++    _send({
++      'type': 'slotGeometry',
++      'surface': surface,
++      'rects': encoded,
++      'generation': standardClientState.generation,
++      'engineEpoch': _engineEpoch,
++    });
++  }
++
++  static double _roundGeometry(double value) => (value * 100).round() / 100;
 +
 +  static bool _sameOwner(Map<String, Object?> a, Map<String, Object?> b) {
 +    if (identical(a, b)) return true;
@@ -113430,10 +114925,10 @@ index 0000000000000000000000000000000000000000..c738b3f81b8196050bf476c7e0e93330
 +String encodeNativeMessage(Map<String, Object?> message) => jsonEncode(message);
 diff --git a/app/lib/plugins/native/cordis/cordis_native_renderer.dart b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa1ecd071f
+index 0000000000000000000000000000000000000000..23dd9125f6a73294915cc4417e7161ee04703df3
 --- /dev/null
 +++ b/app/lib/plugins/native/cordis/cordis_native_renderer.dart
-@@ -0,0 +1,1990 @@
+@@ -0,0 +1,2413 @@
 +// Flutter widgets for the isolated Cordis runtime's committed tree
 +// (`HostOp` [1..7] reduced in cordis_native_protocol.dart).
 +//
@@ -113446,21 +114941,412 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +import 'dart:convert';
 +import 'dart:math' as math;
 +
++import 'package:flutter/gestures.dart';
 +import 'package:flutter/material.dart';
++import 'package:flutter/rendering.dart';
 +
 +import '../../../themes/semantic_colors.dart';
 +import '../../../ui/theme/typography.dart';
 +import 'cordis_native_protocol.dart';
 +
 +typedef CordisNativeEventSink = void Function(int nodeId, String event, Map<String, Object?> payload);
++typedef CordisNativeGeometrySink = void Function(Map<int, Rect> rects);
 +
 +const _inlineTags = {'span', 'strong', 'em', 'b', 'i', 'u', 's', 'code', 'small', 'mark', 'br', 'a'};
 +
-+class CordisNativeRenderer extends StatelessWidget {
-+  const CordisNativeRenderer({super.key, required this.tree, required this.onEvent});
++/// Remembers which node claimed each active pointer so nested raw Listeners
++/// do not deliver the same pointerdown/move/up sequence to JS more than once.
++class _PointerTracker {
++  final Map<int, int> _targets = <int, int>{};
++
++  bool claim(int pointerId, int nodeId) {
++    if (_targets.containsKey(pointerId)) return false;
++    _targets[pointerId] = nodeId;
++    return true;
++  }
++
++  bool owns(int pointerId, int nodeId) => _targets[pointerId] == nodeId;
++
++  bool release(int pointerId, int nodeId) {
++    if (_targets[pointerId] != nodeId) return false;
++    _targets.remove(pointerId);
++    return true;
++  }
++
++  void clear() => _targets.clear();
++}
++
++/// Records, for each active pointer, whether the Cordis node under the finger
++/// opted into owning horizontal or vertical drags (CSS `touch-action` or a
++/// pointermove listener). A surface-level recognizer uses this to win the
++/// gesture arena against the app's drawer/scroll recognizers when needed.
++class _TouchCapture {
++  final Map<int, (bool, bool)> _modes = <int, (bool, bool)>{};
++
++  void set(int pointerId, bool horizontal, bool vertical) {
++    if (horizontal || vertical) {
++      _modes[pointerId] = (horizontal, vertical);
++    } else {
++      _modes.remove(pointerId);
++    }
++  }
++
++  (bool, bool) mode(int pointerId) => _modes[pointerId] ?? (false, false);
++
++  void release(int pointerId) => _modes.remove(pointerId);
++
++  void clear() => _modes.clear();
++}
++
++class _TouchCaptureRecognizer extends OneSequenceGestureRecognizer {
++  _TouchCaptureRecognizer(this.capture);
++
++  _TouchCapture capture;
++  final Map<int, Offset> _accum = <int, Offset>{};
++  final Set<int> _accepted = <int>{};
++  static const double _slop = 8.0;
++
++  @override
++  void addAllowedPointer(PointerDownEvent event) {
++    final mode = capture.mode(event.pointer);
++    if (!mode.$1 && !mode.$2) return;
++    _accum[event.pointer] = Offset.zero;
++    startTrackingPointer(event.pointer, event.transform);
++  }
++
++  @override
++  void handleEvent(PointerEvent event) {
++    final id = event.pointer;
++    final last = _accum[id];
++    if (last == null) return;
++    if (event is PointerMoveEvent) {
++      if (_accepted.contains(id)) return;
++      final next = last + event.delta;
++      _accum[id] = next;
++      final mode = capture.mode(id);
++      final horizontal = mode.$1 && next.dx.abs() >= _slop && next.dx.abs() >= next.dy.abs();
++      final vertical = mode.$2 && next.dy.abs() >= _slop && next.dy.abs() > next.dx.abs();
++      if (horizontal || vertical) {
++        _accepted.add(id);
++        resolve(GestureDisposition.accepted);
++      }
++    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
++      _accum.remove(id);
++      _accepted.remove(id);
++      capture.release(id);
++      stopTrackingPointer(id);
++    }
++  }
++
++  @override
++  void acceptGesture(int pointer) {}
++
++  @override
++  void rejectGesture(int pointer) {
++    _accum.remove(pointer);
++    _accepted.remove(pointer);
++    capture.release(pointer);
++    stopTrackingPointer(pointer);
++  }
++
++  @override
++  void didStopTrackingLastPointer(int pointer) {}
++
++  @override
++  String get debugDescription => 'cordis native touch action';
++}
++
++/// Collects measured viewport rectangles of rendered nodes after each layout
++/// frame and publishes only changed frames to the JS runtime.
++class _GeometryCollector {
++  _GeometryCollector(this._sink);
++
++  final CordisNativeGeometrySink _sink;
++  final Map<int, _RenderGeometryProbe> _probes = <int, _RenderGeometryProbe>{};
++  Map<int, List<double>> _last = <int, List<double>>{};
++  bool _scheduled = false;
++  bool _disposed = false;
++
++  void attach(int nodeId, _RenderGeometryProbe probe) {
++    if (_disposed) return;
++    _probes[nodeId] = probe;
++    _schedule();
++  }
++
++  void detach(int nodeId, _RenderGeometryProbe probe) {
++    if (!identical(_probes[nodeId], probe)) return;
++    _probes.remove(nodeId);
++    _schedule();
++  }
++
++  void dispose() {
++    _disposed = true;
++    _probes.clear();
++  }
++
++  void _schedule() {
++    if (_scheduled || _disposed) return;
++    _scheduled = true;
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      _scheduled = false;
++      if (!_disposed) _report();
++    });
++  }
++
++  static double _round(double value) => (value * 100).roundToDouble() / 100;
++
++  static bool _same(Map<int, List<double>> a, Map<int, List<double>> b) {
++    if (a.length != b.length) return false;
++    for (final entry in a.entries) {
++      final other = b[entry.key];
++      if (other == null || other.length != entry.value.length) return false;
++      for (var i = 0; i < entry.value.length; i++) {
++        if ((other[i] - entry.value[i]).abs() > 0.02) return false;
++      }
++    }
++    return true;
++  }
++
++  void _report() {
++    final next = <int, List<double>>{};
++    for (final entry in _probes.entries) {
++      final probe = entry.value;
++      if (!probe.attached || !probe.hasSize) continue;
++      final offset = probe.localToGlobal(Offset.zero);
++      next[entry.key] = <double>[
++        _round(offset.dx),
++        _round(offset.dy),
++        _round(probe.size.width),
++        _round(probe.size.height),
++      ];
++    }
++    if (_same(next, _last)) return;
++    _last = next;
++    _sink(<int, Rect>{
++      for (final entry in next.entries)
++        entry.key: Rect.fromLTWH(entry.value[0], entry.value[1], entry.value[2], entry.value[3]),
++    });
++  }
++}
++
++class _RenderGeometryProbe extends RenderProxyBox {
++  _RenderGeometryProbe(this._nodeId, this._collector);
++
++  int _nodeId;
++  _GeometryCollector _collector;
++
++  set nodeId(int value) {
++    if (_nodeId == value) return;
++    _collector.detach(_nodeId, this);
++    _nodeId = value;
++    _collector.attach(_nodeId, this);
++  }
++
++  set collector(_GeometryCollector value) {
++    if (identical(_collector, value)) return;
++    _collector.detach(_nodeId, this);
++    _collector = value;
++    _collector.attach(_nodeId, this);
++  }
++
++  @override
++  void performLayout() {
++    super.performLayout();
++    _collector.attach(_nodeId, this);
++  }
++
++  @override
++  void dispose() {
++    _collector.detach(_nodeId, this);
++    super.dispose();
++  }
++}
++
++class _GeometryProbe extends SingleChildRenderObjectWidget {
++  const _GeometryProbe({required this.nodeId, required this.collector, super.child});
++
++  final int nodeId;
++  final _GeometryCollector collector;
++
++  @override
++  _RenderGeometryProbe createRenderObject(BuildContext context) => _RenderGeometryProbe(nodeId, collector);
++
++  @override
++  void updateRenderObject(BuildContext context, _RenderGeometryProbe renderObject) {
++    renderObject
++      ..nodeId = nodeId
++      ..collector = collector;
++  }
++}
++
++Set<String> _nodeEvents(CordisNativeNode node) {
++  final raw = node.props['__events'];
++  if (raw is! List) return const <String>{};
++  return <String>{
++    for (final item in raw)
++      if (item is String) item,
++  };
++}
++
++bool _chainHasEvent(CordisNativeTree tree, CordisNativeNode node, bool Function(Set<String> events) test) {
++  CordisNativeNode? current = node;
++  while (current != null) {
++    if (!current.isText && test(_nodeEvents(current))) return true;
++    final parent = current.parent;
++    current = parent == null ? null : tree.node(parent);
++  }
++  return false;
++}
++
++(bool, bool) _touchActionCapture(CordisNativeTree tree, CordisNativeNode node) {
++  var hasDrag = false;
++  CordisNativeNode? current = node;
++  while (current != null) {
++    if (!current.isText) {
++      final events = _nodeEvents(current);
++      if (events.contains('pointermove') || events.contains('mousemove')) hasDrag = true;
++      final raw = _styleOf(current)['touchAction'];
++      if (raw is String) {
++        final value = raw.trim().toLowerCase();
++        if (value.isNotEmpty && value != 'auto') {
++          final tokens = value.split(RegExp(r'\s+'));
++          if (tokens.contains('none')) return (true, true);
++          final panX = tokens.contains('pan-x');
++          final panY = tokens.contains('pan-y');
++          if (panX && panY) return (false, false);
++          if (panY) return (true, false);
++          if (panX) return (false, true);
++          return (false, false);
++        }
++      }
++    }
++    final parent = current.parent;
++    current = parent == null ? null : tree.node(parent);
++  }
++  return hasDrag ? (true, true) : (false, false);
++}
++
++Map<String, Object?> _pointerPayload(PointerEvent event, {required int buttons}) {
++  final kind = switch (event.kind) {
++    PointerDeviceKind.mouse => 'mouse',
++    PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => 'pen',
++    _ => 'touch',
++  };
++  final button = (event.buttons & 2) != 0
++      ? 2
++      : (event.buttons & 4) != 0
++      ? 1
++      : 0;
++  return <String, Object?>{
++    'clientX': event.position.dx,
++    'clientY': event.position.dy,
++    'pageX': event.position.dx,
++    'pageY': event.position.dy,
++    'pointerId': event.pointer,
++    'button': button,
++    'buttons': buttons,
++    'isPrimary': true,
++    'pointerType': kind,
++    'timeStamp': event.timeStamp.inMicroseconds / 1000.0,
++  };
++}
++
++Widget _applyInteraction(CordisNativeNode node, CordisNativeTree tree, _RenderContext ctx, Widget child) {
++  final events = _nodeEvents(node);
++  final tag = node.tag ?? 'div';
++  final ownsClick = tag != 'button' && tag != 'input' && tag != 'textarea' && tag != 'select';
++  final clickable = ownsClick && events.contains('click');
++  final doubleClick = events.contains('dblclick');
++  final contextMenu = events.contains('contextmenu');
++  var result = child;
++  if (clickable || doubleClick || contextMenu) {
++    result = GestureDetector(
++      behavior: (clickable || doubleClick || contextMenu) ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
++      onTap: clickable ? () => ctx.onEvent(node.id, 'click', const <String, Object?>{}) : null,
++      onDoubleTap: doubleClick ? () => ctx.onEvent(node.id, 'dblclick', const <String, Object?>{}) : null,
++      onSecondaryTap: contextMenu ? () => ctx.onEvent(node.id, 'contextmenu', const <String, Object?>{}) : null,
++      onLongPress: contextMenu ? () => ctx.onEvent(node.id, 'contextmenu', const <String, Object?>{}) : null,
++      child: result,
++    );
++  }
++  final wantsMove = _chainHasEvent(
++    tree,
++    node,
++    (set) => set.contains('pointermove') || set.contains('mousemove'),
++  );
++  return Listener(
++    behavior: HitTestBehavior.translucent,
++    onPointerDown: (event) {
++      if (!ctx.pointer.claim(event.pointer, node.id)) return;
++      final capture = _touchActionCapture(tree, node);
++      ctx.touch.set(event.pointer, capture.$1, capture.$2);
++      ctx.onEvent(
++        node.id,
++        'pointerdown',
++        _pointerPayload(event, buttons: event.buttons == 0 ? 1 : event.buttons),
++      );
++    },
++    onPointerMove: (event) {
++      if (!wantsMove || !ctx.pointer.owns(event.pointer, node.id)) return;
++      ctx.onEvent(node.id, 'pointermove', _pointerPayload(event, buttons: event.buttons));
++    },
++    onPointerUp: (event) {
++      if (!ctx.pointer.release(event.pointer, node.id)) return;
++      ctx.onEvent(node.id, 'pointerup', _pointerPayload(event, buttons: 0));
++    },
++    onPointerCancel: (event) {
++      if (!ctx.pointer.release(event.pointer, node.id)) return;
++      ctx.onEvent(node.id, 'pointercancel', _pointerPayload(event, buttons: 0));
++    },
++    child: result,
++  );
++}
++
++class CordisNativeRenderer extends StatefulWidget {
++  const CordisNativeRenderer({super.key, required this.tree, required this.onEvent, this.onGeometry});
 +
 +  final CordisNativeTree tree;
 +  final CordisNativeEventSink onEvent;
++  final CordisNativeGeometrySink? onGeometry;
++
++  @override
++  State<CordisNativeRenderer> createState() => _CordisNativeRendererState();
++}
++
++class _CordisNativeRendererState extends State<CordisNativeRenderer> {
++  final _PointerTracker _pointer = _PointerTracker();
++  final _TouchCapture _touch = _TouchCapture();
++  _GeometryCollector? _geometry;
++
++  @override
++  void initState() {
++    super.initState();
++    _syncGeometry();
++  }
++
++  @override
++  void didUpdateWidget(covariant CordisNativeRenderer oldWidget) {
++    super.didUpdateWidget(oldWidget);
++    if ((oldWidget.onGeometry == null) != (widget.onGeometry == null)) _syncGeometry();
++  }
++
++  void _syncGeometry() {
++    if (widget.onGeometry == null) {
++      _geometry?.dispose();
++      _geometry = null;
++    } else {
++      _geometry ??= _GeometryCollector((rects) => widget.onGeometry?.call(rects));
++    }
++  }
++
++  @override
++  void dispose() {
++    _pointer.clear();
++    _touch.clear();
++    _geometry?.dispose();
++    _geometry = null;
++    super.dispose();
++  }
 +
 +  @override
 +  Widget build(BuildContext context) {
@@ -113477,10 +115363,14 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +        final ctx = _RenderContext(
 +          theme: theme,
 +          colors: colors,
-+          onEvent: onEvent,
++          onEvent: widget.onEvent,
++          pointer: _pointer,
++          touch: _touch,
++          geometry: _geometry,
 +          boundedHeight: constraints.hasBoundedHeight,
 +          boundedWidth: constraints.hasBoundedWidth,
 +        );
++        final tree = widget.tree;
 +        final children = _expandChildren(tree, tree.root);
 +        if (constraints.hasBoundedWidth &&
 +            constraints.hasBoundedHeight &&
@@ -113496,19 +115386,21 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +              if (widget != null) normal.add(widget);
 +            }
 +          }
-+          return Stack(
-+            clipBehavior: Clip.none,
-+            children: [
-+              if (normal.isNotEmpty)
-+                Positioned.fill(
-+                  child: Column(
-+                    mainAxisSize: MainAxisSize.min,
-+                    crossAxisAlignment: CrossAxisAlignment.stretch,
-+                    children: normal,
++          return _withTouchCapture(
++            Stack(
++              clipBehavior: Clip.none,
++              children: [
++                if (normal.isNotEmpty)
++                  Positioned.fill(
++                    child: Column(
++                      mainAxisSize: MainAxisSize.min,
++                      crossAxisAlignment: CrossAxisAlignment.stretch,
++                      children: normal,
++                    ),
 +                  ),
-+                ),
-+              ...stackChildren,
-+            ],
++                ...stackChildren,
++              ],
++            ),
 +          );
 +        }
 +        final widgets = <Widget>[];
@@ -113516,12 +115408,27 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +          final widget = _buildNode(child, tree, ctx, base, stretchWidth: true, inHorizontalFlex: false);
 +          if (widget != null) widgets.add(widget);
 +        }
-+        return Column(
-+          mainAxisSize: MainAxisSize.min,
-+          crossAxisAlignment: CrossAxisAlignment.stretch,
-+          children: widgets,
++        return _withTouchCapture(
++          Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: widgets,
++          ),
 +        );
 +      },
++    );
++  }
++
++  Widget _withTouchCapture(Widget child) {
++    return RawGestureDetector(
++      behavior: HitTestBehavior.translucent,
++      gestures: <Type, GestureRecognizerFactory>{
++        _TouchCaptureRecognizer: GestureRecognizerFactoryWithHandlers<_TouchCaptureRecognizer>(
++          () => _TouchCaptureRecognizer(_touch),
++          (instance) => instance.capture = _touch,
++        ),
++      },
++      child: child,
 +    );
 +  }
 +}
@@ -113531,6 +115438,9 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +    required this.theme,
 +    required this.colors,
 +    required this.onEvent,
++    required this.pointer,
++    required this.touch,
++    required this.geometry,
 +    required this.boundedHeight,
 +    required this.boundedWidth,
 +  });
@@ -113538,6 +115448,9 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +  final ThemeData theme;
 +  final DshColors colors;
 +  final CordisNativeEventSink onEvent;
++  final _PointerTracker pointer;
++  final _TouchCapture touch;
++  final _GeometryCollector? geometry;
 +  final bool boundedHeight;
 +  final bool boundedWidth;
 +}
@@ -113722,7 +115635,7 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +  required bool stretchWidth,
 +  required bool inHorizontalFlex,
 +}) {
-+  final widget = _buildNodeCore(
++  var widget = _buildNodeCore(
 +    node,
 +    tree,
 +    ctx,
@@ -113731,6 +115644,11 @@ index 0000000000000000000000000000000000000000..551cea0e56d56ca9939e569b52b077fa
 +    inHorizontalFlex: inHorizontalFlex,
 +  );
 +  if (widget == null || node.isText) return widget;
++  widget = _applyInteraction(node, tree, ctx, widget);
++  final geometry = ctx.geometry;
++  if (geometry != null) {
++    widget = _GeometryProbe(nodeId: node.id, collector: geometry, child: widget);
++  }
 +  return _applyAccessibility(node, widget);
 +}
 +
@@ -162329,10 +164247,10 @@ index 0000000000000000000000000000000000000000..8a049f1ae8711d9fca6766fca9292fc8
 +}
 diff --git a/app/lib/ui/plugins/seats/cordis_standard_slot.dart b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..10fa1ae403f98919de7d84e478563d9118dd9ec3
+index 0000000000000000000000000000000000000000..4f828e0e3dfd68e6a03beb890c4ad2a063379095
 --- /dev/null
 +++ b/app/lib/ui/plugins/seats/cordis_standard_slot.dart
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,527 @@
 +// Native surfaces for the standard client slots (docs/cordis-native-rendering.md
 +// §3.3-§3.4): one official slot is rendered by the isolated Cordis runtime and
 +// committed as HostOps into the shared Flutter node renderer.
@@ -162511,6 +164429,7 @@ index 0000000000000000000000000000000000000000..10fa1ae403f98919de7d84e478563d91
 +            event,
 +            payload,
 +          ),
++          onGeometry: (rects) => _engine.sendStandardGeometry(widget.surface, rects),
 +        );
 +      },
 +    );
@@ -269506,7 +271425,7 @@ index 0000000000000000000000000000000000000000..2c26dfc7dda77a64b3d58b381d414505
 +}
 diff --git a/app/test/plugins/native/cordis_native_input_test.dart b/app/test/plugins/native/cordis_native_input_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..b861ef1d825004f1d69688ca03796703fdb4f500
+index 0000000000000000000000000000000000000000..6e61f5ab80423f0783fed84adb817469d6a993e0
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_input_test.dart
 @@ -0,0 +1,172 @@
@@ -269618,7 +271537,7 @@ index 0000000000000000000000000000000000000000..b861ef1d825004f1d69688ca03796703
 +      [5, 2, 3, null],
 +      [5, 1, 2, null],
 +    ]);
-+    final events = <Object?>[];
++    final events = <(String, Object?)>[];
 +    await tester.pumpWidget(_app(tree, (_, event, payload) => events.add((event, payload['value']))));
 +    expect(find.text('乙'), findsOneWidget);
 +    await tester.tap(find.byType(DropdownButton<String>));
@@ -269626,7 +271545,7 @@ index 0000000000000000000000000000000000000000..b861ef1d825004f1d69688ca03796703
 +    expect(find.text('甲'), findsWidgets);
 +    await tester.tap(find.text('甲').last);
 +    await tester.pumpAndSettle();
-+    expect(events, [('change', 'a')]);
++    expect(events.where((e) => e.$1 == 'change').toList(), [('change', 'a')]);
 +  });
 +
 +  testWidgets('exposes aria labels and roles without leaking hidden text', (tester) async {
@@ -269967,13 +271886,14 @@ index 0000000000000000000000000000000000000000..5c23f757a7db9ce0b17baffde7fe3b4d
 +}
 diff --git a/app/test/plugins/native/cordis_native_standard_test.dart b/app/test/plugins/native/cordis_native_standard_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b288c082884d6b566f68efdc5469d82e11d2ff9
+index 0000000000000000000000000000000000000000..ac371053eb87b3841f4b8eb3b7a9d1d1e04d6e0e
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_standard_test.dart
-@@ -0,0 +1,944 @@
+@@ -0,0 +1,963 @@
 +import 'dart:async';
 +import 'dart:convert';
 +import 'dart:io';
++import 'dart:ui' show Rect;
 +
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_engine.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_platform.dart';
@@ -270432,6 +272352,24 @@ index 0000000000000000000000000000000000000000..1b288c082884d6b566f68efdc5469d82
 +      'generation': 2,
 +      'engineEpoch': load['engineEpoch'],
 +    });
++
++    engine.sendStandardGeometry('dock.s2', {
++      2: const Rect.fromLTWH(10, 20, 30, 40),
++    });
++    expect(platform.ofType('slotGeometry').last, {
++      'type': 'slotGeometry',
++      'surface': 'dock.s2',
++      'rects': [
++        [2, 10.0, 20.0, 30.0, 40.0],
++      ],
++      'generation': 2,
++      'engineEpoch': load['engineEpoch'],
++    });
++    final geometryBefore = platform.ofType('slotGeometry').length;
++    engine.sendStandardGeometry('dock.s2', {
++      2: const Rect.fromLTWH(10, 20, 30, 40),
++    });
++    expect(platform.ofType('slotGeometry').length, geometryBefore, reason: 'identical geometry is not resent');
 +
 +    engine.releaseStandardSurface('dock.s1');
 +    platform.emit({
@@ -270917,12 +272855,13 @@ index 0000000000000000000000000000000000000000..1b288c082884d6b566f68efdc5469d82
 +}
 diff --git a/app/test/plugins/native/cordis_native_tree_test.dart b/app/test/plugins/native/cordis_native_tree_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..557dd2bb4806be2ad3befc4d7e1e24771bb2b7b1
+index 0000000000000000000000000000000000000000..1bff566e1f92e8532abbbd32cad87a0288994053
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_native_tree_test.dart
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,469 @@
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_protocol.dart';
 +import 'package:dsh_app/plugins/native/cordis/cordis_native_renderer.dart';
++import 'package:flutter/gestures.dart';
 +import 'package:flutter/material.dart';
 +import 'package:flutter_test/flutter_test.dart';
 +
@@ -271066,7 +273005,7 @@ index 0000000000000000000000000000000000000000..557dd2bb4806be2ad3befc4d7e1e2477
 +
 +    // Disabled button ignores taps.
 +    await tester.tap(find.text('Say hi'));
-+    expect(events, isEmpty);
++    expect(events.where((e) => e.$2 == 'click'), isEmpty);
 +
 +    // Enable and type: input and change fire with the current value.
 +    tree.apply([
@@ -271204,6 +273143,189 @@ index 0000000000000000000000000000000000000000..557dd2bb4806be2ad3befc4d7e1e2477
 +
 +    await tester.tap(find.text('Center'));
 +    expect(events, contains((9, 'click', const <String, Object?>{})));
++  });
++
++  testWidgets('forwards clicks on non-button nodes and pointer drags once', (tester) async {
++    final tree = CordisNativeTree();
++    final events = <(int, String, Map<String, Object?>)>[];
++    tree.apply([
++      [
++        1,
++        2,
++        'div',
++        {
++          'className': 'root',
++          '__events': ['click', 'pointerdown'],
++          'style': {'width': '300px', 'height': '200px'},
++        },
++      ],
++      [
++        1,
++        3,
++        'span',
++        {
++          'className': 'child',
++          '__events': ['click'],
++        },
++      ],
++      [2, 4, 'child'],
++      [5, 3, 4, null],
++      [
++        1,
++        5,
++        'div',
++        {
++          'className': 'drag',
++          '__events': ['pointerdown', 'pointermove', 'pointerup'],
++        },
++      ],
++      [2, 6, 'drag'],
++      [5, 5, 6, null],
++      [5, 2, 3, null],
++      [5, 2, 5, null],
++      [5, 1, 2, null],
++    ]);
++    await tester.pumpWidget(_app(tree, (id, event, payload) => events.add((id, event, payload))));
++
++    await tester.tap(find.text('child'));
++    await tester.pump();
++    final childClicks = events.where((e) => e.$2 == 'click').toList();
++    expect(childClicks.length, 1);
++    expect(childClicks.single.$1, 3, reason: 'the JS host bubbles the click to ancestors');
++    final childDowns = events.where((e) => e.$2 == 'pointerdown').toList();
++    expect(childDowns.length, 1, reason: 'nested listeners claim the pointer once');
++    expect(childDowns.single.$1, 3);
++
++    events.clear();
++    final center = tester.getCenter(find.text('drag'));
++    final gesture = await tester.startGesture(center, kind: PointerDeviceKind.touch);
++    await tester.pump();
++    await gesture.moveBy(const Offset(20, 15));
++    await tester.pump();
++    await gesture.up();
++    await tester.pump();
++    final downs = events.where((e) => e.$2 == 'pointerdown').toList();
++    final moves = events.where((e) => e.$2 == 'pointermove').toList();
++    final ups = events.where((e) => e.$2 == 'pointerup').toList();
++    expect(downs.length, 1);
++    expect(downs.single.$1, 5);
++    expect(downs.single.$3['button'], 0);
++    expect(downs.single.$3['buttons'], 1);
++    expect(downs.single.$3['pointerType'], 'touch');
++    expect(moves, isNotEmpty);
++    expect(moves.last.$1, 5);
++    expect((moves.last.$3['clientX'] as num).toDouble(), closeTo(center.dx + 20, 1));
++    expect((moves.last.$3['clientY'] as num).toDouble(), closeTo(center.dy + 15, 1));
++    expect(ups.length, 1);
++    expect(ups.single.$1, 5);
++    expect(ups.single.$3['buttons'], 0);
++
++    events.clear();
++    final rootTopLeft = tester.getTopLeft(find.byKey(const ValueKey<int>(2)));
++    await tester.tapAt(rootTopLeft + const Offset(250, 170));
++    await tester.pump();
++    final rootClicks = events.where((e) => e.$2 == 'click').toList();
++    expect(rootClicks.length, 1);
++    expect(rootClicks.single.$1, 2);
++  });
++
++  testWidgets('claims drags when touchAction is none so outer gestures do not steal them', (tester) async {
++    final tree = CordisNativeTree();
++    final events = <(int, String, Map<String, Object?>)>[];
++    tree.apply([
++      [
++        1,
++        2,
++        'div',
++        {
++          'className': 'drag',
++          '__events': ['pointerdown', 'pointermove', 'pointerup'],
++          'style': {'width': '200px', 'height': '120px', 'touchAction': 'none'},
++        },
++      ],
++      [5, 1, 2, null],
++    ]);
++    var outerDrags = 0;
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: GestureDetector(
++            behavior: HitTestBehavior.translucent,
++            onHorizontalDragStart: (_) => outerDrags++,
++            child: CordisNativeRenderer(tree: tree, onEvent: (id, event, payload) => events.add((id, event, payload))),
++          ),
++        ),
++      ),
++    );
++    final center = tester.getCenter(find.byKey(const ValueKey<int>(2)));
++    final gesture = await tester.startGesture(center, kind: PointerDeviceKind.touch);
++    await tester.pump();
++    await gesture.moveBy(const Offset(40, 0));
++    await tester.pump();
++    await gesture.up();
++    await tester.pump();
++    expect(outerDrags, 0);
++    expect(events.any((e) => e.$2 == 'pointermove'), isTrue);
++    expect(events.any((e) => e.$2 == 'pointerup'), isTrue);
++  });
++
++  testWidgets('reports measured layout rectangles through onGeometry', (tester) async {
++    final tree = CordisNativeTree();
++    tree.apply([
++      [
++        1,
++        2,
++        'div',
++        {
++          'style': {'display': 'flex', 'flexDirection': 'column', 'alignItems': 'flex-start'},
++        },
++      ],
++      [
++        1,
++        3,
++        'div',
++        {
++          'className': 'box',
++          'style': {'width': '200px', 'height': '80px'},
++        },
++      ],
++      [1, 4, 'span', {}],
++      [2, 5, 'geo'],
++      [5, 4, 5, null],
++      [5, 3, 4, null],
++      [5, 2, 3, null],
++      [5, 1, 2, null],
++    ]);
++    final frames = <Map<int, Rect>>[];
++    Widget app() => MaterialApp(
++      home: Scaffold(
++        body: SizedBox(
++          width: 300,
++          height: 300,
++          child: CordisNativeRenderer(tree: tree, onEvent: (_, _, _) {}, onGeometry: frames.add),
++        ),
++      ),
++    );
++    await tester.pumpWidget(app());
++    await tester.pump();
++    final first = frames.lastWhere((frame) => frame.containsKey(3));
++    expect(first[3]!.width, closeTo(200, 1));
++    expect(first[3]!.height, closeTo(80, 1));
++
++    tree.apply([
++      [
++        3,
++        3,
++        {
++          'className': 'box',
++          'style': {'width': '200px', 'height': '120px'},
++        },
++      ],
++    ]);
++    await tester.pumpWidget(app());
++    await tester.pump();
++    final updated = frames.lastWhere((frame) => frame.containsKey(3));
++    expect(updated[3]!.height, closeTo(120, 1));
 +  });
 +}
 diff --git a/app/test/plugins/native/cordis_session_slots_test.dart b/app/test/plugins/native/cordis_session_slots_test.dart
@@ -271352,7 +273474,7 @@ index 0000000000000000000000000000000000000000..59d84a79e4b2465af4cc094560508cf5
 +}
 diff --git a/app/test/plugins/native/cordis_standard_slot_test.dart b/app/test/plugins/native/cordis_standard_slot_test.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e79a11b662492a6aff593c87d4e59e839fcecdb
+index 0000000000000000000000000000000000000000..47979ffb3cc1427339d121efe16ca68917a38f7f
 --- /dev/null
 +++ b/app/test/plugins/native/cordis_standard_slot_test.dart
 @@ -0,0 +1,557 @@
@@ -271711,7 +273833,7 @@ index 0000000000000000000000000000000000000000..9e79a11b662492a6aff593c87d4e59e8
 +    expect(find.text('two'), findsOneWidget);
 +    await tester.tap(find.text('one-go'));
 +    await tester.pump();
-+    final event = platform.ofType('slotEvent').single;
++    final event = platform.ofType('slotEvent').where((m) => m['event'] == 'click').single;
 +    expect(event['surface'], s1);
 +    expect(event['nodeId'], 4);
 +
@@ -271910,7 +274032,7 @@ index 0000000000000000000000000000000000000000..9e79a11b662492a6aff593c87d4e59e8
 +    expect(inc, findsOneWidget);
 +    expect(tester.getRect(inc).right, lessThanOrEqualTo(336));
 +    await tester.tap(inc);
-+    expect(events, ['7:click']);
++    expect(events.where((e) => e.endsWith(':click')).toList(), ['7:click']);
 +  });
 +}
 diff --git a/app/test/plugins/native/message_menu_plugins_test.dart b/app/test/plugins/native/message_menu_plugins_test.dart
